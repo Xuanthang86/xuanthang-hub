@@ -1,15 +1,20 @@
 import {
   hashPassword,
   randomHex,
+  sha256Hex,
   signHmac,
   timingSafeEqualHex,
 } from '../_lib/crypto';
 import {
   CONTENT_KEYS,
+  USER_ROLES,
+  UserRole,
+  hasPermission,
   isSafeWebhookUrl,
   validateContentPayload,
   validateLeadInput,
   validateLeadUpdate,
+  validateMediaInput,
 } from '../_lib/validation';
 
 interface Env {
@@ -20,16 +25,17 @@ interface Env {
   WEBHOOK_URL?: string;
 }
 
-interface AuthConfig {
-  mode: 'env' | 'claimed' | 'setup';
-  salt: string;
-  hash: string;
-  sessionSecret: string;
+interface SessionUser {
+  id: number;
+  username: string;
+  display_name: string;
+  email: string;
+  role: UserRole;
+  source: 'db' | 'env';
 }
 
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const RATE_WINDOW_MS = 15 * 60 * 1000;
-const ADMIN_AUTH_KEY = '__admin_auth';
 
 const json = (
   data: unknown,
@@ -45,13 +51,10 @@ const json = (
     },
   });
 
-function getClientIp(req: Request): string {
-  return (
-    req.headers.get('CF-Connecting-IP') ||
-    req.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
-    'local'
-  );
-}
+const getClientIp = (req: Request): string =>
+  req.headers.get('CF-Connecting-IP') ||
+  req.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
+  'local';
 
 function checkCsrf(req: Request, url: URL): boolean {
   const origin = req.headers.get('Origin');
@@ -65,77 +68,155 @@ function checkCsrf(req: Request, url: URL): boolean {
   return req.headers.get('X-Requested-With') === 'xuanthang-hub';
 }
 
+function makeCookie(value: string, maxAgeSec: number): string {
+  return `xt_sid=${value}; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=${maxAgeSec}`;
+}
+
+function getCookieToken(req: Request): string {
+  const raw = req.headers.get('Cookie') || '';
+  const match = raw.match(/(?:^|;\s*)xt_sid=([a-f0-9]+)/);
+  return match?.[1] || '';
+}
+
 async function isRateLimited(env: Env, key: string, max: number): Promise<boolean> {
   const now = Date.now();
   const slot = Math.floor(now / RATE_WINDOW_MS);
   const expiresAt = (slot + 2) * RATE_WINDOW_MS;
-  const fullKey = `${key}:${slot}`;
-
-  // Prune expired buckets opportunistically
   await env.DB.prepare('DELETE FROM hits WHERE expires_at > 0 AND expires_at < ?')
     .bind(now)
     .run()
     .catch(() => {});
-
   const row = await env.DB.prepare(
     'INSERT INTO hits(k, n, expires_at) VALUES(?, 1, ?) ON CONFLICT(k) DO UPDATE SET n = n + 1 RETURNING n'
   )
-    .bind(fullKey, expiresAt)
+    .bind(`${key}:${slot}`, expiresAt)
     .first<{ n: number }>();
-
   return (row?.n ?? 0) > max;
 }
 
-async function getAuthConfig(env: Env): Promise<AuthConfig> {
-  if (env.ADMIN_HASH && env.ADMIN_SALT && env.SESSION_SECRET) {
-    return {
-      mode: 'env',
-      salt: env.ADMIN_SALT,
-      hash: env.ADMIN_HASH,
-      sessionSecret: env.SESSION_SECRET,
-    };
-  }
+async function logAudit(
+  env: Env,
+  user: SessionUser | null,
+  action: string,
+  target: string,
+  detail: string,
+  ip: string
+): Promise<void> {
+  await env.DB.prepare(
+    'INSERT INTO audit_logs(user_id, username, action, target, detail, ip) VALUES(?, ?, ?, ?, ?, ?)'
+  )
+    .bind(
+      user?.id && user.id > 0 ? user.id : null,
+      user?.username || 'system',
+      action.slice(0, 80),
+      target.slice(0, 120),
+      detail.slice(0, 500),
+      ip.slice(0, 64)
+    )
+    .run()
+    .catch(() => {});
+}
 
-  const saved = await env.DB.prepare('SELECT v FROM content WHERE k = ?')
-    .bind(ADMIN_AUTH_KEY)
-    .first<{ v: string }>();
+async function getUserCount(env: Env): Promise<number> {
+  const row = await env.DB.prepare('SELECT COUNT(*) AS c FROM users').first<{ c: number }>();
+  return Number(row?.c ?? 0);
+}
 
-  if (saved?.v) {
-    try {
-      const parsed = JSON.parse(saved.v) as {
-        salt?: string;
-        hash?: string;
-        sessionSecret?: string;
-      };
-      if (parsed.salt && parsed.hash && (env.SESSION_SECRET || parsed.sessionSecret)) {
+async function getAuthMode(env: Env): Promise<'env' | 'db' | 'setup'> {
+  const userCount = await getUserCount(env);
+  if (userCount > 0) return 'db';
+  if (env.ADMIN_HASH && env.ADMIN_SALT && env.SESSION_SECRET) return 'env';
+  return 'setup';
+}
+
+async function verifySession(req: Request, env: Env): Promise<SessionUser | null> {
+  // Check env-based fallback signed cookie (`s=<exp>.<sig>`)
+  const rawCookie = req.headers.get('Cookie') || '';
+  if (env.SESSION_SECRET) {
+    const mEnv = rawCookie.match(/(?:^|;\s*)s=(\d+)\.([a-f0-9]+)/);
+    if (mEnv && Number(mEnv[1]) > Date.now()) {
+      const sig = await signHmac(mEnv[1], env.SESSION_SECRET);
+      if (timingSafeEqualHex(mEnv[2], sig)) {
         return {
-          mode: 'claimed',
-          salt: parsed.salt,
-          hash: parsed.hash,
-          sessionSecret: env.SESSION_SECRET || parsed.sessionSecret || '',
+          id: 0,
+          username: 'env-admin',
+          display_name: 'Quản trị viên (Env)',
+          email: '',
+          role: 'super_admin',
+          source: 'env',
         };
       }
-    } catch {
-      // ignore corrupted record
     }
   }
 
-  return { mode: 'setup', salt: '', hash: '', sessionSecret: env.SESSION_SECRET || '' };
+  const token = getCookieToken(req);
+  if (!token) return null;
+  const tokenHash = await sha256Hex(token);
+  const now = Date.now();
+  await env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now).run().catch(() => {});
+  const row = await env.DB.prepare(
+    'SELECT u.id, u.username, u.display_name, u.email, u.role, u.active FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?'
+  )
+    .bind(tokenHash, now)
+    .first<{
+      id: number;
+      username: string;
+      display_name: string;
+      email: string;
+      role: UserRole;
+      active: number;
+    }>();
+
+  if (!row || !row.active) return null;
+  return {
+    id: row.id,
+    username: row.username,
+    display_name: row.display_name,
+    email: row.email,
+    role: row.role,
+    source: 'db',
+  };
 }
 
-function makeSessionCookie(value: string, maxAgeSec: number): string {
-  return `s=${value}; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=${maxAgeSec}`;
+async function createDbSession(
+  env: Env,
+  userId: number,
+  ip: string,
+  ua: string
+): Promise<string> {
+  const token = randomHex(32);
+  const tokenHash = await sha256Hex(token);
+  const expiresAt = Date.now() + SESSION_TTL_MS;
+  await env.DB.prepare(
+    'INSERT INTO sessions(token_hash, user_id, expires_at, ip, user_agent) VALUES(?, ?, ?, ?, ?)'
+  )
+    .bind(tokenHash, userId, expiresAt, ip.slice(0, 64), ua.slice(0, 200))
+    .run();
+  return token;
 }
 
-async function verifySession(req: Request, secret: string): Promise<boolean> {
-  if (!secret) return false;
-  const cookieHeader = req.headers.get('Cookie') || '';
-  const match = cookieHeader.match(/(?:^|;\s*)s=(\d+)\.([a-f0-9]+)/);
-  if (!match) return false;
-  const [, exp, sig] = match;
-  if (!exp || Number(exp) < Date.now()) return false;
-  const expected = await signHmac(exp, secret);
-  return timingSafeEqualHex(sig, expected);
+async function getAllContent(env: Env): Promise<Record<string, unknown>> {
+  const placeholders = CONTENT_KEYS.map(() => '?').join(', ');
+  const { results } = await env.DB.prepare(
+    `SELECT k, v FROM content WHERE k IN (${placeholders})`
+  )
+    .bind(...CONTENT_KEYS)
+    .all<{ k: string; v: string }>();
+  const out: Record<string, unknown> = {};
+  for (const row of results) {
+    try {
+      out[row.k] = JSON.parse(row.v);
+    } catch {
+      // ignore corrupted row
+    }
+  }
+  return out;
+}
+
+function countMediaUsage(content: Record<string, unknown>, url: string): number {
+  const blob = JSON.stringify(content);
+  if (!url) return 0;
+  return blob.split(url).length - 1;
 }
 
 function csvCell(v: unknown): string {
@@ -152,24 +233,24 @@ export const onRequest: PagesFunction<Env> = async ({
   const path = url.pathname.replace(/^\/api\/?/, '').replace(/\/+$/, '');
   const isPost = req.method === 'POST';
   const ip = getClientIp(req);
+  const ua = req.headers.get('User-Agent') || '';
 
   if (req.method !== 'GET' && req.method !== 'POST') {
     return json({ error: 'Phương thức không được hỗ trợ.' }, 405);
   }
-
   if (isPost && !checkCsrf(req, url)) {
     return json({ error: 'Nguồn yêu cầu không hợp lệ.' }, 403);
   }
 
   let body: Record<string, unknown> = {};
   if (isPost) {
-    const rawText = await req.text();
-    if (rawText.length > 1024 * 1024) {
+    const raw = await req.text();
+    if (raw.length > 2 * 1024 * 1024) {
       return json({ error: 'Dữ liệu gửi lên quá lớn.' }, 413);
     }
-    if (rawText.trim()) {
+    if (raw.trim()) {
       try {
-        const parsed = JSON.parse(rawText);
+        const parsed = JSON.parse(raw);
         body = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
       } catch {
         return json({ error: 'Dữ liệu JSON không hợp lệ.' }, 400);
@@ -177,38 +258,57 @@ export const onRequest: PagesFunction<Env> = async ({
     }
   }
 
-  // Public content endpoint (explicitly allowlisted keys only)
+  // Public content endpoint
   if (path === 'content' && !isPost) {
-    const { results } = await env.DB.prepare(
-      'SELECT k, v FROM content WHERE k IN (?, ?, ?, ?, ?)'
-    )
-      .bind(...CONTENT_KEYS)
-      .all<{ k: string; v: string }>();
-    const out: Record<string, unknown> = {};
-    for (const row of results) {
-      try {
-        out[row.k] = JSON.parse(row.v);
-      } catch {
-        // skip unreadable entry
-      }
-    }
-    return json(out);
+    return json(await getAllContent(env));
   }
 
-  // Public lead submission endpoint
+  // Public lead submission with rate-limit and 60s duplicate protection
   if (path === 'leads' && isPost) {
-    if (await isRateLimited(env, `lead:${ip}`, 5)) {
+    if (await isRateLimited(env, `lead:${ip}`, 8)) {
       return json({ error: 'Bạn đã gửi nhiều lần. Vui lòng thử lại sau 15 phút.' }, 429);
     }
     const checked = validateLeadInput(body);
     if (!checked.ok) return json({ error: checked.error }, 400);
+    const d = checked.data;
 
-    const { name, contact, pick, note } = checked.data;
-    await env.DB.prepare(
-      'INSERT INTO leads(name, contact, pick, note) VALUES(?, ?, ?, ?)'
+    const dup = await env.DB.prepare(
+      "SELECT id FROM leads WHERE contact = ? AND pick = ? AND created >= datetime('now', '-60 seconds') LIMIT 1"
     )
-      .bind(name, contact, pick, note)
+      .bind(d.contact, d.pick)
+      .first<{ id: number }>();
+    if (dup) {
+      return json({ error: 'Yêu cầu tương tự vừa được gửi. Vui lòng chờ ít phút.' }, 429);
+    }
+
+    const res = await env.DB.prepare(
+      'INSERT INTO leads(name, contact, phone, zalo, email, customer_type, industry, pick, budget, timeline, note, consent) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    )
+      .bind(
+        d.name,
+        d.contact,
+        d.phone,
+        d.zalo,
+        d.email,
+        d.customer_type,
+        d.industry,
+        d.pick,
+        d.budget,
+        d.timeline,
+        d.note,
+        d.consent
+      )
       .run();
+
+    const newId = Number(res.meta?.last_row_id ?? 0);
+    if (newId > 0) {
+      await env.DB.prepare(
+        'INSERT INTO lead_history(lead_id, actor, from_status, to_status, note) VALUES(?, ?, ?, ?, ?)'
+      )
+        .bind(newId, 'Khách truy cập', '', 'Mới', 'Gửi biểu mẫu tư vấn từ website')
+        .run()
+        .catch(() => {});
+    }
 
     if (env.WEBHOOK_URL && isSafeWebhookUrl(env.WEBHOOK_URL)) {
       waitUntil(
@@ -216,143 +316,293 @@ export const onRequest: PagesFunction<Env> = async ({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            text: `Yêu cầu tư vấn mới: ${name} | ${contact} | ${pick || 'Chưa chọn mẫu'}`,
+            text: `Yêu cầu tư vấn mới: ${d.name} | ${d.contact} | ${d.pick || 'Tư vấn chung'}`,
           }),
           signal: AbortSignal.timeout(5000),
         }).catch(() => {})
       );
     }
-    return json({ ok: true });
+    return json({ ok: true, id: newId });
   }
 
-  // Auth status (non-sensitive state only)
-  const auth = await getAuthConfig(env);
+  // Auth status
+  const mode = await getAuthMode(env);
   if (path === 'auth-status' && !isPost) {
-    const authenticated =
-      auth.mode !== 'setup' ? await verifySession(req, auth.sessionSecret) : false;
+    const user = mode === 'setup' ? null : await verifySession(req, env);
     return json({
-      configured: auth.mode !== 'setup',
-      authenticated,
-      mode: auth.mode,
+      configured: mode !== 'setup',
+      authenticated: Boolean(user),
+      mode,
+      user,
     });
   }
 
-  // Logout
+  // Logout (revoke server-side session)
   if (path === 'logout' && isPost) {
-    return json({ ok: true }, 200, { 'Set-Cookie': makeSessionCookie('', 0) });
+    const token = getCookieToken(req);
+    if (token) {
+      await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?')
+        .bind(await sha256Hex(token))
+        .run()
+        .catch(() => {});
+    }
+    return json({ ok: true }, 200, {
+      'Set-Cookie': makeCookie('', 0),
+    });
   }
 
-  // One-time first-run admin claim (disabled permanently once env secrets or claimed hash exist)
+  // One-time first-run super_admin setup (permanently disabled once any user exists or env secrets set)
   if (path === 'setup' && isPost) {
-    if (auth.mode !== 'setup') {
+    if (mode !== 'setup') {
       return json({ error: 'Tài khoản quản trị đã được thiết lập.' }, 403);
     }
     if (await isRateLimited(env, `setup:${ip}`, 5)) {
       return json({ error: 'Thử lại sau 15 phút.' }, 429);
     }
-    const password = String(body.password ?? '');
-    if (password.length < 10) {
-      return json({ error: 'Mật khẩu quản trị cần ít nhất 10 ký tự.' }, 400);
-    }
+    const username = String(body.username || 'admin')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]/g, '')
+      .slice(0, 60);
+    const displayName = String(body.display_name || 'Quản trị viên').trim().slice(0, 80);
+    const password = String(body.password || '');
+    if (username.length < 3) return json({ error: 'Tên đăng nhập tối thiểu 3 ký tự.' }, 400);
+    if (password.length < 10) return json({ error: 'Mật khẩu quản trị cần ít nhất 10 ký tự.' }, 400);
+
     const salt = randomHex(16);
     const hash = await hashPassword(password, salt);
-    const sessionSecret = env.SESSION_SECRET || randomHex(32);
-    const record = JSON.stringify({ salt, hash, sessionSecret });
-
-    // Atomic first-write wins
     const inserted = await env.DB.prepare(
-      'INSERT OR IGNORE INTO content(k, v) VALUES(?, ?)'
+      'INSERT OR IGNORE INTO users(username, display_name, role, password_salt, password_hash, active, last_login) VALUES(?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP)'
     )
-      .bind(ADMIN_AUTH_KEY, record)
+      .bind(username, displayName, 'super_admin', salt, hash)
       .run();
-
     if ((inserted.meta?.changes ?? 0) === 0) {
       return json({ error: 'Tài khoản quản trị đã được thiết lập.' }, 403);
     }
-    const exp = String(Date.now() + SESSION_TTL_MS);
-    const sig = await signHmac(exp, sessionSecret);
+    const userId = Number(inserted.meta?.last_row_id ?? 0);
+    const token = await createDbSession(env, userId, ip, ua);
+    await logAudit(
+      env,
+      { id: userId, username, display_name: displayName, email: '', role: 'super_admin', source: 'db' },
+      'auth.setup',
+      `user:${userId}`,
+      'Khởi tạo tài khoản Super Admin đầu tiên',
+      ip
+    );
     return json({ ok: true }, 200, {
-      'Set-Cookie': makeSessionCookie(`${exp}.${sig}`, SESSION_TTL_MS / 1000),
+      'Set-Cookie': makeCookie(token, SESSION_TTL_MS / 1000),
     });
   }
 
-  // Login
+  // Login (DB users first, env secrets fallback)
   if (path === 'login' && isPost) {
-    if (auth.mode === 'setup') {
-      return json({ error: 'Chưa thiết lập mật khẩu quản trị.' }, 503);
+    if (mode === 'setup') {
+      return json({ error: 'Chưa thiết lập tài khoản quản trị.' }, 503);
     }
-    if (await isRateLimited(env, `login:${ip}`, 5)) {
+    if (await isRateLimited(env, `login:${ip}`, 6)) {
       return json({ error: 'Sai quá nhiều lần. Vui lòng thử lại sau 15 phút.' }, 429);
     }
-    const candidate = await hashPassword(String(body.password ?? ''), auth.salt);
-    if (!timingSafeEqualHex(candidate, auth.hash)) {
-      return json({ error: 'Mật khẩu không đúng.' }, 401);
+    const username = String(body.username || '').trim().toLowerCase();
+    const password = String(body.password || '');
+
+    if (mode === 'db') {
+      const user = username
+        ? await env.DB.prepare(
+            'SELECT id, username, display_name, email, role, password_salt, password_hash, active FROM users WHERE username = ?'
+          )
+            .bind(username)
+            .first<{
+              id: number;
+              username: string;
+              display_name: string;
+              email: string;
+              role: UserRole;
+              password_salt: string;
+              password_hash: string;
+              active: number;
+            }>()
+        : await env.DB.prepare(
+            'SELECT id, username, display_name, email, role, password_salt, password_hash, active FROM users ORDER BY id ASC LIMIT 1'
+          ).first<{
+            id: number;
+            username: string;
+            display_name: string;
+            email: string;
+            role: UserRole;
+            password_salt: string;
+            password_hash: string;
+            active: number;
+          }>();
+
+      if (!user || !user.active) {
+        return json({ error: 'Tài khoản hoặc mật khẩu không đúng.' }, 401);
+      }
+      const candidate = await hashPassword(password, user.password_salt);
+      if (!timingSafeEqualHex(candidate, user.password_hash)) {
+        return json({ error: 'Tài khoản hoặc mật khẩu không đúng.' }, 401);
+      }
+      await env.DB.prepare('UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?')
+        .bind(user.id)
+        .run();
+      const token = await createDbSession(env, user.id, ip, ua);
+      await logAudit(
+        env,
+        { id: user.id, username: user.username, display_name: user.display_name, email: user.email, role: user.role, source: 'db' },
+        'auth.login',
+        `user:${user.id}`,
+        'Đăng nhập quản trị thành công',
+        ip
+      );
+      return json({ ok: true }, 200, {
+        'Set-Cookie': makeCookie(token, SESSION_TTL_MS / 1000),
+      });
     }
-    const exp = String(Date.now() + SESSION_TTL_MS);
-    const sig = await signHmac(exp, auth.sessionSecret);
-    return json({ ok: true }, 200, {
-      'Set-Cookie': makeSessionCookie(`${exp}.${sig}`, SESSION_TTL_MS / 1000),
+
+    // Env secret fallback
+    if (env.ADMIN_HASH && env.ADMIN_SALT && env.SESSION_SECRET) {
+      const candidate = await hashPassword(password, env.ADMIN_SALT);
+      if (!timingSafeEqualHex(candidate, env.ADMIN_HASH)) {
+        return json({ error: 'Mật khẩu không đúng.' }, 401);
+      }
+      const exp = String(Date.now() + SESSION_TTL_MS);
+      const sig = await signHmac(exp, env.SESSION_SECRET);
+      return json({ ok: true }, 200, {
+        'Set-Cookie': `s=${exp}.${sig}; HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=${SESSION_TTL_MS / 1000}`,
+      });
+    }
+    return json({ error: 'Chưa cấu hình quản trị.' }, 503);
+  }
+
+  // Protected admin boundary
+  const user = await verifySession(req, env);
+  if (!user) return json({ error: 'Cần đăng nhập quản trị.' }, 401);
+
+  const requirePerm = (perm: string): Response | null =>
+    hasPermission(user.role, perm)
+      ? null
+      : json({ error: 'Bạn không có quyền thực hiện thao tác này.' }, 403);
+
+  // Admin: System health
+  if (path === 'admin/health' && !isPost) {
+    const [leadRow, userRow, mediaRow, auditRow] = await Promise.all([
+      env.DB.prepare('SELECT COUNT(*) AS c FROM leads').first<{ c: number }>(),
+      env.DB.prepare('SELECT COUNT(*) AS c FROM users').first<{ c: number }>(),
+      env.DB.prepare('SELECT COUNT(*) AS c FROM media').first<{ c: number }>(),
+      env.DB.prepare('SELECT COUNT(*) AS c FROM audit_logs').first<{ c: number }>(),
+    ]);
+    return json({
+      database: 'Cloudflare D1 (connected)',
+      storageMode: 'persistent_d1',
+      counts: {
+        leads: Number(leadRow?.c ?? 0),
+        users: Number(userRow?.c ?? 0),
+        media: Number(mediaRow?.c ?? 0),
+        auditLogs: Number(auditRow?.c ?? 0),
+      },
+      webhookConfigured: Boolean(env.WEBHOOK_URL && isSafeWebhookUrl(env.WEBHOOK_URL)),
     });
   }
 
-  // All admin routes require verified session
-  if (auth.mode === 'setup' || !(await verifySession(req, auth.sessionSecret))) {
-    return json({ error: 'Cần đăng nhập quản trị.' }, 401);
-  }
-
+  // Admin: Leads list
   if (path === 'admin/leads' && !isPost) {
+    const denied = requirePerm('leads');
+    if (denied) return denied;
     const { results } = await env.DB.prepare(
-      'SELECT id, name, contact, pick, note, status, memo, created, updated FROM leads ORDER BY id DESC LIMIT 500'
+      'SELECT id, name, contact, phone, zalo, email, customer_type, industry, pick, budget, timeline, note, status, memo, assigned_to, created, updated FROM leads ORDER BY id DESC LIMIT 500'
     ).all();
     return json(results);
   }
 
+  // Admin: Lead detail with notes & history
+  if (path.startsWith('admin/lead/') && !isPost) {
+    const denied = requirePerm('leads');
+    if (denied) return denied;
+    const id = Number(path.slice('admin/lead/'.length));
+    if (!Number.isInteger(id) || id <= 0) return json({ error: 'Mã yêu cầu không hợp lệ.' }, 400);
+    const [lead, notesRes, histRes] = await Promise.all([
+      env.DB.prepare('SELECT * FROM leads WHERE id = ?').bind(id).first(),
+      env.DB.prepare('SELECT id, author, content, created FROM lead_notes WHERE lead_id = ? ORDER BY id DESC').bind(id).all(),
+      env.DB.prepare('SELECT id, actor, from_status, to_status, note, created FROM lead_history WHERE lead_id = ? ORDER BY id DESC').bind(id).all(),
+    ]);
+    if (!lead) return json({ error: 'Không tìm thấy yêu cầu.' }, 404);
+    return json({ lead, notes: notesRes.results, history: histRes.results });
+  }
+
+  // Admin: Update lead
   if (path === 'admin/lead' && isPost) {
+    const denied = requirePerm('leads');
+    if (denied) return denied;
     const checked = validateLeadUpdate(body);
     if (!checked.ok) return json({ error: checked.error }, 400);
-    const { id, status, memo } = checked.data;
-    const res = await env.DB.prepare(
-      'UPDATE leads SET status = ?, memo = ?, updated = CURRENT_TIMESTAMP WHERE id = ?'
-    )
-      .bind(status, memo, id)
-      .run();
-    if ((res.meta?.changes ?? 0) === 0) {
-      return json({ error: 'Không tìm thấy yêu cầu.' }, 404);
-    }
-    return json({ ok: true });
-  }
-
-  if (path === 'admin/lead/delete' && isPost) {
-    const id = Number(body.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      return json({ error: 'Mã yêu cầu không hợp lệ.' }, 400);
-    }
-    await env.DB.prepare('DELETE FROM leads WHERE id = ?').bind(id).run();
-    return json({ ok: true });
-  }
-
-  if (path === 'admin/content' && isPost) {
-    const checked = validateContentPayload(body.key, body.value);
-    if (!checked.ok) return json({ error: checked.error }, 400);
+    const { id, status, memo, assigned_to } = checked.data;
+    const prev = await env.DB.prepare('SELECT status FROM leads WHERE id = ?')
+      .bind(id)
+      .first<{ status: string }>();
+    if (!prev) return json({ error: 'Không tìm thấy yêu cầu.' }, 404);
     await env.DB.prepare(
-      'INSERT INTO content(k, v, updated) VALUES(?, ?, CURRENT_TIMESTAMP) ON CONFLICT(k) DO UPDATE SET v = excluded.v, updated = CURRENT_TIMESTAMP'
+      'UPDATE leads SET status = ?, memo = ?, assigned_to = ?, updated = CURRENT_TIMESTAMP WHERE id = ?'
     )
-      .bind(checked.key, JSON.stringify(checked.value))
+      .bind(status, memo, assigned_to, id)
       .run();
-    return json({ ok: true, value: checked.value });
+    if (prev.status !== status) {
+      await env.DB.prepare(
+        'INSERT INTO lead_history(lead_id, actor, from_status, to_status, note) VALUES(?, ?, ?, ?, ?)'
+      )
+        .bind(id, user.display_name, prev.status, status, memo)
+        .run();
+    }
+    await logAudit(env, user, 'lead.update', `lead:${id}`, `${prev.status} -> ${status}`, ip);
+    return json({ ok: true });
   }
 
+  // Admin: Add lead note
+  if (path === 'admin/lead/note' && isPost) {
+    const denied = requirePerm('leads');
+    if (denied) return denied;
+    const leadId = Number(body.lead_id);
+    const content = String(body.content || '').trim().slice(0, 1500);
+    if (!Number.isInteger(leadId) || leadId <= 0 || !content) {
+      return json({ error: 'Vui lòng nhập nội dung ghi chú.' }, 400);
+    }
+    await env.DB.prepare(
+      'INSERT INTO lead_notes(lead_id, user_id, author, content) VALUES(?, ?, ?, ?)'
+    )
+      .bind(leadId, user.id > 0 ? user.id : null, user.display_name, content)
+      .run();
+    await logAudit(env, user, 'lead.note', `lead:${leadId}`, content.slice(0, 120), ip);
+    return json({ ok: true });
+  }
+
+  // Admin: Delete lead
+  if (path === 'admin/lead/delete' && isPost) {
+    const denied = requirePerm('leads_delete');
+    if (denied) return denied;
+    const id = Number(body.id);
+    if (!Number.isInteger(id) || id <= 0) return json({ error: 'Mã yêu cầu không hợp lệ.' }, 400);
+    await env.DB.prepare('DELETE FROM leads WHERE id = ?').bind(id).run();
+    await logAudit(env, user, 'lead.delete', `lead:${id}`, 'Xóa yêu cầu tư vấn', ip);
+    return json({ ok: true });
+  }
+
+  // Admin: Export CSV
   if (path === 'admin/csv' && !isPost) {
+    const denied = requirePerm('leads');
+    if (denied) return denied;
     const { results } = await env.DB.prepare(
-      'SELECT id, name, contact, pick, note, status, memo, created FROM leads ORDER BY id DESC'
+      'SELECT id, name, contact, phone, zalo, email, customer_type, industry, pick, budget, timeline, note, status, assigned_to, memo, created FROM leads ORDER BY id DESC'
     ).all<Record<string, unknown>>();
     const rows = results.map((r) =>
-      [r.id, r.name, r.contact, r.pick, r.note, r.status, r.memo, r.created]
+      [
+        r.id, r.name, r.contact, r.phone, r.zalo, r.email, r.customer_type,
+        r.industry, r.pick, r.budget, r.timeline, r.note, r.status,
+        r.assigned_to, r.memo, r.created,
+      ]
         .map(csvCell)
         .join(',')
     );
     return new Response(
-      '\uFEFFid,name,contact,pick,note,status,memo,created\n' + rows.join('\n'),
+      '\uFEFFid,name,contact,phone,zalo,email,customer_type,industry,pick,budget,timeline,note,status,assigned_to,memo,created\n' +
+        rows.join('\n'),
       {
         headers: {
           'Content-Type': 'text/csv; charset=utf-8',
@@ -362,6 +612,218 @@ export const onRequest: PagesFunction<Env> = async ({
         },
       }
     );
+  }
+
+  // Admin: Save CMS content
+  if (path === 'admin/content' && isPost) {
+    const denied = requirePerm('content');
+    if (denied) return denied;
+    const checked = validateContentPayload(body.key, body.value);
+    if (!checked.ok) return json({ error: checked.error }, 400);
+    await env.DB.prepare(
+      'INSERT INTO content(k, v, updated) VALUES(?, ?, CURRENT_TIMESTAMP) ON CONFLICT(k) DO UPDATE SET v = excluded.v, updated = CURRENT_TIMESTAMP'
+    )
+      .bind(checked.key, JSON.stringify(checked.value))
+      .run();
+    await logAudit(env, user, 'content.save', checked.key, 'Cập nhật nội dung CMS', ip);
+    return json({ ok: true, value: checked.value });
+  }
+
+  // Admin: Media Library
+  if (path === 'admin/media' && !isPost) {
+    const denied = requirePerm('media');
+    if (denied) return denied;
+    const [mediaRes, content] = await Promise.all([
+      env.DB.prepare('SELECT id, url, name, category, alt, mime, size, created_by, created FROM media ORDER BY id DESC').all<{
+        id: number; url: string; name: string; category: string; alt: string; mime: string; size: number; created_by: string; created: string;
+      }>(),
+      getAllContent(env),
+    ]);
+    return json(
+      mediaRes.results.map((m) => ({
+        ...m,
+        usageCount: countMediaUsage(content, m.url),
+      }))
+    );
+  }
+
+  if (path === 'admin/media' && isPost) {
+    const denied = requirePerm('media');
+    if (denied) return denied;
+    const checked = validateMediaInput(body);
+    if (!checked.ok) return json({ error: checked.error }, 400);
+    const d = checked.data;
+    await env.DB.prepare(
+      'INSERT INTO media(url, name, category, alt, mime, created_by) VALUES(?, ?, ?, ?, ?, ?) ON CONFLICT(url) DO UPDATE SET name = excluded.name, category = excluded.category, alt = excluded.alt'
+    )
+      .bind(d.url, d.name, d.category, d.alt, d.mime, user.username)
+      .run();
+    await logAudit(env, user, 'media.save', d.url, d.name, ip);
+    return json({ ok: true });
+  }
+
+  if (path === 'admin/media/delete' && isPost) {
+    const denied = requirePerm('media');
+    if (denied) return denied;
+    const id = Number(body.id);
+    const row = await env.DB.prepare('SELECT id, url FROM media WHERE id = ?')
+      .bind(id)
+      .first<{ id: number; url: string }>();
+    if (!row) return json({ error: 'Không tìm thấy ảnh.' }, 404);
+    const content = await getAllContent(env);
+    if (countMediaUsage(content, row.url) > 0) {
+      return json({ error: 'Ảnh đang được sử dụng trong nội dung. Hãy gỡ liên kết trước khi xóa.' }, 409);
+    }
+    await env.DB.prepare('DELETE FROM media WHERE id = ?').bind(id).run();
+    await logAudit(env, user, 'media.delete', row.url, 'Xóa khỏi thư viện media', ip);
+    return json({ ok: true });
+  }
+
+  // Admin: Users & RBAC (super_admin only)
+  if (path === 'admin/users' && !isPost) {
+    const denied = requirePerm('users');
+    if (denied) return denied;
+    const { results } = await env.DB.prepare(
+      'SELECT id, username, display_name, email, role, active, last_login, created FROM users ORDER BY id ASC'
+    ).all();
+    return json(results);
+  }
+
+  if (path === 'admin/users' && isPost) {
+    const denied = requirePerm('users');
+    if (denied) return denied;
+    const id = Number(body.id || 0);
+    const username = String(body.username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 60);
+    const displayName = String(body.display_name || '').trim().slice(0, 80);
+    const email = String(body.email || '').trim().slice(0, 160);
+    const roleRaw = String(body.role || 'content_manager');
+    const role: UserRole = (USER_ROLES as readonly string[]).includes(roleRaw)
+      ? (roleRaw as UserRole)
+      : 'content_manager';
+    const active = body.active === false || body.active === 0 ? 0 : 1;
+    const password = String(body.password || '');
+
+    if (id > 0) {
+      if (id === user.id && (!active || role !== 'super_admin')) {
+        return json({ error: 'Không thể tự khóa hoặc hạ quyền tài khoản đang đăng nhập.' }, 400);
+      }
+      if (password && password.length < 10) {
+        return json({ error: 'Mật khẩu mới cần ít nhất 10 ký tự.' }, 400);
+      }
+      if (password) {
+        const salt = randomHex(16);
+        const hash = await hashPassword(password, salt);
+        await env.DB.prepare(
+          'UPDATE users SET display_name = ?, email = ?, role = ?, active = ?, password_salt = ?, password_hash = ?, updated = CURRENT_TIMESTAMP WHERE id = ?'
+        )
+          .bind(displayName || username, email, role, active, salt, hash, id)
+          .run();
+      } else {
+        await env.DB.prepare(
+          'UPDATE users SET display_name = ?, email = ?, role = ?, active = ?, updated = CURRENT_TIMESTAMP WHERE id = ?'
+        )
+          .bind(displayName || username, email, role, active, id)
+          .run();
+      }
+      if (!active) {
+        await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id).run();
+      }
+      await logAudit(env, user, 'user.update', `user:${id}`, `role=${role}, active=${active}`, ip);
+      return json({ ok: true });
+    }
+
+    if (username.length < 3 || password.length < 10) {
+      return json({ error: 'Tên đăng nhập ≥ 3 ký tự và mật khẩu ≥ 10 ký tự.' }, 400);
+    }
+    const salt = randomHex(16);
+    const hash = await hashPassword(password, salt);
+    await env.DB.prepare(
+      'INSERT INTO users(username, display_name, email, role, password_salt, password_hash, active) VALUES(?, ?, ?, ?, ?, ?, 1)'
+    )
+      .bind(username, displayName || username, email, role, salt, hash)
+      .run();
+    await logAudit(env, user, 'user.create', username, `role=${role}`, ip);
+    return json({ ok: true });
+  }
+
+  if (path === 'admin/users/revoke' && isPost) {
+    const denied = requirePerm('users');
+    if (denied) return denied;
+    const id = Number(body.id);
+    if (!Number.isInteger(id) || id <= 0) return json({ error: 'Mã tài khoản không hợp lệ.' }, 400);
+    await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id).run();
+    await logAudit(env, user, 'user.revoke_sessions', `user:${id}`, 'Thu hồi toàn bộ phiên đăng nhập', ip);
+    return json({ ok: true });
+  }
+
+  // Admin: Audit Logs
+  if (path === 'admin/audit' && !isPost) {
+    const denied = requirePerm('audit');
+    if (denied) return denied;
+    const { results } = await env.DB.prepare(
+      'SELECT id, username, action, target, detail, ip, created FROM audit_logs ORDER BY id DESC LIMIT 150'
+    ).all();
+    return json(results);
+  }
+
+  // Admin: Safe Backup (excludes passwords, salts, and session tokens)
+  if (path === 'admin/backup' && !isPost) {
+    const denied = requirePerm('backup');
+    if (denied) return denied;
+    const [content, leadsRes, notesRes, histRes, mediaRes] = await Promise.all([
+      getAllContent(env),
+      env.DB.prepare('SELECT * FROM leads ORDER BY id ASC').all(),
+      env.DB.prepare('SELECT * FROM lead_notes ORDER BY id ASC').all(),
+      env.DB.prepare('SELECT * FROM lead_history ORDER BY id ASC').all(),
+      env.DB.prepare('SELECT id, url, name, category, alt, mime, created_by, created FROM media ORDER BY id ASC').all(),
+    ]);
+    await logAudit(env, user, 'system.backup', 'full-json', 'Xuất bản sao lưu JSON', ip);
+    return new Response(
+      JSON.stringify(
+        {
+          exportedAt: new Date().toISOString(),
+          version: 2,
+          content,
+          leads: leadsRes.results,
+          lead_notes: notesRes.results,
+          lead_history: histRes.results,
+          media: mediaRes.results,
+        },
+        null,
+        2
+      ),
+      {
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Content-Disposition': 'attachment; filename="xuanthang-hub-backup.json"',
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      }
+    );
+  }
+
+  // Admin: Safe Restore (CMS content only, requires explicit confirmation)
+  if (path === 'admin/restore' && isPost) {
+    const denied = requirePerm('restore');
+    if (denied) return denied;
+    if (body.confirm !== true || !body.content || typeof body.content !== 'object') {
+      return json({ error: 'Cần xác nhận khôi phục và dữ liệu content hợp lệ.' }, 400);
+    }
+    const entries = Object.entries(body.content as Record<string, unknown>);
+    const restoredKeys: string[] = [];
+    for (const [k, v] of entries) {
+      const checked = validateContentPayload(k, v);
+      if (!checked.ok) return json({ error: `Lỗi ở mục ${k}: ${checked.error}` }, 400);
+      await env.DB.prepare(
+        'INSERT INTO content(k, v, updated) VALUES(?, ?, CURRENT_TIMESTAMP) ON CONFLICT(k) DO UPDATE SET v = excluded.v, updated = CURRENT_TIMESTAMP'
+      )
+        .bind(checked.key, JSON.stringify(checked.value))
+        .run();
+      restoredKeys.push(checked.key);
+    }
+    await logAudit(env, user, 'system.restore', 'content', `Khôi phục: ${restoredKeys.join(', ')}`, ip);
+    return json({ ok: true, restoredKeys });
   }
 
   return json({ error: 'Không tìm thấy API.' }, 404);

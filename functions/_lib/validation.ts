@@ -1,22 +1,58 @@
 export const LEAD_STATUSES = [
   'Mới',
+  'Đã tiếp nhận',
   'Đang tư vấn',
+  'Đang khảo sát',
   'Đã báo giá',
+  'Đang thương lượng',
   'Chốt',
+  'Không tiếp tục',
   'Lưu trữ',
 ] as const;
 
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
 
-export const CONTENT_KEYS = ['projects', 'plans', 'posts', 'pages', 'settings'] as const;
-export type ContentKey = (typeof CONTENT_KEYS)[number];
+export const PROJECT_STATUSES = [
+  'Đang phát triển',
+  'Đã triển khai',
+  'Đang vận hành',
+  'Tạm ẩn',
+] as const;
 
-export interface ValidatedLeadInput {
-  name: string;
-  contact: string;
-  pick: string;
-  note: string;
+export const USER_ROLES = [
+  'super_admin',
+  'admin',
+  'content_manager',
+  'sales',
+] as const;
+
+export type UserRole = (typeof USER_ROLES)[number];
+
+export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
+  super_admin: ['dashboard', 'content', 'media', 'leads', 'leads_delete', 'users', 'audit', 'backup', 'restore'],
+  admin: ['dashboard', 'content', 'media', 'leads', 'leads_delete', 'audit', 'backup'],
+  content_manager: ['dashboard', 'content', 'media'],
+  sales: ['dashboard', 'leads'],
+};
+
+export function hasPermission(role: UserRole, perm: string): boolean {
+  return (ROLE_PERMISSIONS[role] || []).includes(perm);
 }
+
+export const CONTENT_KEYS = [
+  'settings',
+  'home',
+  'capabilities',
+  'projects',
+  'solutions',
+  'services',
+  'plans',
+  'process',
+  'posts',
+  'pages',
+] as const;
+
+export type ContentKey = (typeof CONTENT_KEYS)[number];
 
 const cleanStr = (v: unknown, max: number): string =>
   String(v ?? '')
@@ -24,24 +60,33 @@ const cleanStr = (v: unknown, max: number): string =>
     .trim()
     .slice(0, max);
 
+const cleanSlug = (v: unknown, max = 80): string =>
+  cleanStr(v, max)
+    .toLowerCase()
+    .replace(/[^a-z0-9-_]/g, '');
+
 export function isValidContact(contact: string): boolean {
   if (!contact || contact.length < 5 || contact.length > 160) return false;
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact);
   const digits = contact.replace(/[^\d]/g, '');
-  const phoneOk = digits.length >= 8 && digits.length <= 15 && /^[+\d\s().-]+$/.test(contact);
-  const handleOk = /^(zalo[:\s]*)?@?[a-zA-Z0-9._-]{4,}$/i.test(contact) && !/\s/.test(contact);
+  const phoneOk =
+    digits.length >= 8 && digits.length <= 15 && /^[+\d\s().-]+$/.test(contact);
+  const handleOk =
+    /^(zalo[:\s]*)?@?[a-zA-Z0-9._-]{4,}$/i.test(contact) && !/\s/.test(contact);
   return emailOk || phoneOk || handleOk;
 }
 
 export function isSafeLinkUrl(raw: unknown, allowRelativeAsset = false): boolean {
   const s = String(raw ?? '').trim();
   if (!s) return true;
-  if (allowRelativeAsset && /^\/assets\/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp|svg)$/i.test(s)) {
+  if (
+    allowRelativeAsset &&
+    /^\/assets\/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp|svg|ico)$/i.test(s)
+  ) {
     return true;
   }
   try {
-    const parsed = new URL(s);
-    return parsed.protocol === 'https:';
+    return new URL(s).protocol === 'https:';
   } catch {
     return false;
   }
@@ -72,32 +117,84 @@ export function isSafeWebhookUrl(raw: string): boolean {
   }
 }
 
+export interface ValidatedLeadInput {
+  name: string;
+  contact: string;
+  phone: string;
+  zalo: string;
+  email: string;
+  customer_type: string;
+  industry: string;
+  pick: string;
+  budget: string;
+  timeline: string;
+  note: string;
+  consent: number;
+}
+
 export function validateLeadInput(
   body: Record<string, unknown>
 ): { ok: true; data: ValidatedLeadInput } | { ok: false; error: string } {
   const name = cleanStr(body.name, 120);
-  const contact = cleanStr(body.contact, 160);
+  const phone = cleanStr(body.phone, 40);
+  const zalo = cleanStr(body.zalo, 40);
+  const email = cleanStr(body.email, 160);
+  const contact = cleanStr(body.contact || phone || zalo || email, 160);
+  const customer_type = cleanStr(body.customer_type, 60);
+  const industry = cleanStr(body.industry, 120);
   const pick = cleanStr(body.pick, 160);
-  const note = cleanStr(body.note, 1000);
+  const budget = cleanStr(body.budget, 80);
+  const timeline = cleanStr(body.timeline, 80);
+  const note = cleanStr(body.note, 1500);
+  const consent = body.consent === false || body.consent === 0 ? 0 : 1;
 
-  if (name.length < 2) return { ok: false, error: 'Vui lòng nhập họ tên (ít nhất 2 ký tự).' };
+  if (name.length < 2) {
+    return { ok: false, error: 'Vui lòng nhập họ tên (ít nhất 2 ký tự).' };
+  }
   if (!isValidContact(contact)) {
     return { ok: false, error: 'Vui lòng nhập SĐT, Zalo hoặc email hợp lệ.' };
   }
-  return { ok: true, data: { name, contact, pick, note } };
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    return { ok: false, error: 'Địa chỉ email không hợp lệ.' };
+  }
+  if (!consent) {
+    return { ok: false, error: 'Vui lòng đồng ý chính sách bảo mật để gửi yêu cầu.' };
+  }
+  return {
+    ok: true,
+    data: {
+      name,
+      contact,
+      phone,
+      zalo,
+      email,
+      customer_type,
+      industry,
+      pick,
+      budget,
+      timeline,
+      note,
+      consent,
+    },
+  };
 }
 
 export function validateLeadUpdate(
   body: Record<string, unknown>
-): { ok: true; data: { id: number; status: LeadStatus; memo: string } } | { ok: false; error: string } {
+):
+  | { ok: true; data: { id: number; status: LeadStatus; memo: string; assigned_to: string } }
+  | { ok: false; error: string } {
   const id = Number(body.id);
   const status = String(body.status ?? '');
-  const memo = cleanStr(body.memo, 1000);
-  if (!Number.isInteger(id) || id <= 0) return { ok: false, error: 'Mã yêu cầu không hợp lệ.' };
+  const memo = cleanStr(body.memo, 1500);
+  const assigned_to = cleanStr(body.assigned_to, 80);
+  if (!Number.isInteger(id) || id <= 0) {
+    return { ok: false, error: 'Mã yêu cầu không hợp lệ.' };
+  }
   if (!LEAD_STATUSES.includes(status as LeadStatus)) {
     return { ok: false, error: 'Trạng thái không hợp lệ.' };
   }
-  return { ok: true, data: { id, status: status as LeadStatus, memo } };
+  return { ok: true, data: { id, status: status as LeadStatus, memo, assigned_to } };
 }
 
 export function validateContentPayload(
@@ -114,11 +211,11 @@ export function validateContentPayload(
       return { ok: false, error: 'Danh sách dự án không hợp lệ.' };
     }
     const ids = new Set<string>();
-    const out = [];
+    const out: Array<Record<string, unknown>> = [];
     for (const raw of value) {
       if (!raw || typeof raw !== 'object') return { ok: false, error: 'Dữ liệu dự án sai định dạng.' };
       const p = raw as Record<string, unknown>;
-      const id = cleanStr(p.id, 60).toLowerCase().replace(/[^a-z0-9-_]/g, '');
+      const id = cleanSlug(p.id, 60);
       const title = cleanStr(p.title, 160);
       if (!id || !title) return { ok: false, error: 'Mỗi dự án cần có mã (id) và tiêu đề.' };
       if (ids.has(id)) return { ok: false, error: `Trùng mã dự án: ${id}` };
@@ -126,20 +223,87 @@ export function validateContentPayload(
       if (!isSafeLinkUrl(p.demo) || !isSafeLinkUrl(p.repo) || !isSafeLinkUrl(p.img, true)) {
         return { ok: false, error: `Đường dẫn ở dự án "${title}" phải bắt đầu bằng https:// hoặc /assets/.` };
       }
+      const statusRaw = cleanStr(p.status, 40);
+      const status = (PROJECT_STATUSES as readonly string[]).includes(statusRaw)
+        ? statusRaw
+        : 'Đang phát triển';
       out.push({
         id,
         group: cleanStr(p.group, 80) || 'Khác',
+        status,
         title,
         desc: cleanStr(p.desc, 600),
-        mods: Array.isArray(p.mods) ? p.mods.map((m) => cleanStr(m, 160)).filter(Boolean).slice(0, 30) : [],
+        detail: cleanStr(p.detail, 4000),
+        mods: Array.isArray(p.mods)
+          ? p.mods.map((m) => cleanStr(m, 160)).filter(Boolean).slice(0, 30)
+          : [],
         arch: cleanStr(p.arch, 240),
         fit: cleanStr(p.fit, 400),
         repo: cleanStr(p.repo, 300),
         demo: cleanStr(p.demo, 300),
         img: cleanStr(p.img, 300),
         imgNote: cleanStr(p.imgNote, 80),
+        order: Number.isFinite(Number(p.order)) ? Number(p.order) : out.length + 1,
         pin: Boolean(p.pin),
         hidden: Boolean(p.hidden),
+      });
+    }
+    return { ok: true, key: k, value: out };
+  }
+
+  if (k === 'solutions') {
+    if (!Array.isArray(value) || value.length > 50) {
+      return { ok: false, error: 'Danh sách giải pháp không hợp lệ.' };
+    }
+    const out: Array<Record<string, unknown>> = [];
+    const ids = new Set<string>();
+    for (const raw of value) {
+      if (!raw || typeof raw !== 'object') return { ok: false, error: 'Dữ liệu giải pháp sai định dạng.' };
+      const s = raw as Record<string, unknown>;
+      const id = cleanSlug(s.id, 80) || `giai-phap-${out.length + 1}`;
+      const title = cleanStr(s.title, 160);
+      if (!title) return { ok: false, error: 'Mỗi giải pháp cần có tiêu đề.' };
+      if (ids.has(id)) return { ok: false, error: `Trùng mã giải pháp: ${id}` };
+      ids.add(id);
+      if (!isSafeLinkUrl(s.img, true)) {
+        return { ok: false, error: `Ảnh giải pháp "${title}" không hợp lệ.` };
+      }
+      out.push({
+        id,
+        title,
+        summary: cleanStr(s.summary, 400),
+        benefits: cleanStr(s.benefits, 1000),
+        features: Array.isArray(s.features)
+          ? s.features.map((f) => cleanStr(f, 200)).filter(Boolean).slice(0, 30)
+          : [],
+        fit: cleanStr(s.fit, 400),
+        scope: cleanStr(s.scope, 600),
+        img: cleanStr(s.img, 300),
+        order: Number.isFinite(Number(s.order)) ? Number(s.order) : out.length + 1,
+        published: s.published !== false,
+      });
+    }
+    return { ok: true, key: k, value: out };
+  }
+
+  if (k === 'services') {
+    if (!Array.isArray(value) || value.length > 60) {
+      return { ok: false, error: 'Danh sách dịch vụ không hợp lệ.' };
+    }
+    const out: Array<Record<string, unknown>> = [];
+    for (const raw of value) {
+      if (!raw || typeof raw !== 'object') return { ok: false, error: 'Dữ liệu dịch vụ sai định dạng.' };
+      const s = raw as Record<string, unknown>;
+      const title = cleanStr(s.title, 160);
+      if (!title) return { ok: false, error: 'Mỗi dịch vụ cần có tiêu đề.' };
+      out.push({
+        id: cleanSlug(s.id, 80) || `dich-vu-${out.length + 1}`,
+        group: cleanStr(s.group, 80) || 'Dịch vụ',
+        title,
+        desc: cleanStr(s.desc, 600),
+        scope: cleanStr(s.scope, 400),
+        published: s.published !== false,
+        order: Number.isFinite(Number(s.order)) ? Number(s.order) : out.length + 1,
       });
     }
     return { ok: true, key: k, value: out };
@@ -149,17 +313,26 @@ export function validateContentPayload(
     if (!Array.isArray(value) || value.length > 20) {
       return { ok: false, error: 'Danh sách gói không hợp lệ.' };
     }
-    const out = [];
+    const out: Array<Record<string, unknown>> = [];
     for (const raw of value) {
       if (!raw || typeof raw !== 'object') return { ok: false, error: 'Dữ liệu gói sai định dạng.' };
       const x = raw as Record<string, unknown>;
       const name = cleanStr(x.name, 80);
       if (!name) return { ok: false, error: 'Mỗi gói cần có tên.' };
+      const priceType = ['contact', 'fixed', 'range', 'from'].includes(String(x.priceType))
+        ? String(x.priceType)
+        : 'contact';
       out.push({
+        id: cleanSlug(x.id, 60) || `goi-${out.length + 1}`,
         name,
-        price: cleanStr(x.price, 80) || 'Liên hệ',
+        desc: cleanStr(x.desc, 400),
+        priceType,
+        price: cleanStr(x.price, 80) || 'Liên hệ báo giá',
         features: cleanStr(x.features, 1500),
+        ctaLabel: cleanStr(x.ctaLabel, 80) || `Chọn gói ${name}`,
         hot: Boolean(x.hot),
+        published: x.published !== false,
+        order: Number.isFinite(Number(x.order)) ? Number(x.order) : out.length + 1,
       });
     }
     return { ok: true, key: k, value: out };
@@ -169,43 +342,119 @@ export function validateContentPayload(
     if (!Array.isArray(value) || value.length > 200) {
       return { ok: false, error: 'Danh sách bài viết không hợp lệ.' };
     }
-    const out: Array<{
-      id: string;
-      title: string;
-      date: string;
-      excerpt: string;
-      body: string;
-      published: boolean;
-    }> = [];
+    const out: Array<Record<string, unknown>> = [];
     for (const raw of value) {
       if (!raw || typeof raw !== 'object') return { ok: false, error: 'Dữ liệu bài viết sai định dạng.' };
       const x = raw as Record<string, unknown>;
       const title = cleanStr(x.title, 200);
       if (!title) return { ok: false, error: 'Mỗi bài viết cần có tiêu đề.' };
-      const id: string =
-        cleanStr(x.id, 80).toLowerCase().replace(/[^a-z0-9-_]/g, '') ||
-        `bai-${out.length + 1}`;
+      if (!isSafeLinkUrl(x.img, true)) {
+        return { ok: false, error: `Ảnh bài viết "${title}" không hợp lệ.` };
+      }
+      const id: string = cleanSlug(x.id, 80) || `bai-${out.length + 1}`;
       out.push({
         id,
+        category: cleanStr(x.category, 80) || 'Kiến thức website',
         title,
         date: cleanStr(x.date, 20),
+        img: cleanStr(x.img, 300),
         excerpt: cleanStr(x.excerpt, 360),
-        body: cleanStr(x.body, 8000),
+        body: cleanStr(x.body, 12000),
+        seoTitle: cleanStr(x.seoTitle, 160),
+        seoDescription: cleanStr(x.seoDescription, 320),
         published: Boolean(x.published),
       });
     }
     return { ok: true, key: k, value: out };
   }
 
+  if (k === 'capabilities') {
+    if (!Array.isArray(value) || value.length > 24) {
+      return { ok: false, error: 'Danh sách năng lực không hợp lệ.' };
+    }
+    const out: Array<{ title: string; desc: string }> = [];
+    for (const raw of value) {
+      if (!raw || typeof raw !== 'object') continue;
+      const c = raw as Record<string, unknown>;
+      const title = cleanStr(c.title, 120);
+      if (title) out.push({ title, desc: cleanStr(c.desc, 400) });
+    }
+    return { ok: true, key: k, value: out };
+  }
+
+  if (k === 'process') {
+    if (!Array.isArray(value) || value.length > 16) {
+      return { ok: false, error: 'Quy trình triển khai không hợp lệ.' };
+    }
+    const out: Array<{ step: string; title: string; desc: string }> = [];
+    for (const raw of value) {
+      if (!raw || typeof raw !== 'object') continue;
+      const p = raw as Record<string, unknown>;
+      const title = cleanStr(p.title, 120);
+      if (title) {
+        out.push({
+          step: cleanStr(p.step, 10) || String(out.length + 1).padStart(2, '0'),
+          title,
+          desc: cleanStr(p.desc, 400),
+        });
+      }
+    }
+    return { ok: true, key: k, value: out };
+  }
+
+  if (k === 'home') {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      return { ok: false, error: 'Cấu hình trang chủ không hợp lệ.' };
+    }
+    const h = value as Record<string, unknown>;
+    if (
+      !isSafeLinkUrl(h.heroImageMain, true) ||
+      !isSafeLinkUrl(h.heroImageSub1, true) ||
+      !isSafeLinkUrl(h.heroImageSub2, true)
+    ) {
+      return { ok: false, error: 'Ảnh Hero phải bắt đầu bằng https:// hoặc /assets/.' };
+    }
+    const sections = Array.isArray(h.sections)
+      ? h.sections
+          .map((s) => {
+            if (!s || typeof s !== 'object') return null;
+            const item = s as Record<string, unknown>;
+            const id = cleanSlug(item.id, 40);
+            if (!id) return null;
+            return {
+              id,
+              label: cleanStr(item.label, 80) || id,
+              visible: item.visible !== false,
+            };
+          })
+          .filter(Boolean)
+      : [];
+    return {
+      ok: true,
+      key: k,
+      value: {
+        heroKicker: cleanStr(h.heroKicker, 120),
+        heroTitle: cleanStr(h.heroTitle, 200),
+        heroLead: cleanStr(h.heroLead, 500),
+        heroPrimaryCta: cleanStr(h.heroPrimaryCta, 60) || 'Khám phá sản phẩm',
+        heroSecondaryCta: cleanStr(h.heroSecondaryCta, 60) || 'Xem giải pháp',
+        heroTertiaryCta: cleanStr(h.heroTertiaryCta, 60) || 'Nhận tư vấn',
+        heroImageMain: cleanStr(h.heroImageMain, 300),
+        heroImageSub1: cleanStr(h.heroImageSub1, 300),
+        heroImageSub2: cleanStr(h.heroImageSub2, 300),
+        sections,
+      },
+    };
+  }
+
   if (k === 'pages') {
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
       return { ok: false, error: 'Dữ liệu trang pháp lý không hợp lệ.' };
     }
-    const entries = Object.entries(value as Record<string, unknown>).slice(0, 20);
     const out: Record<string, string> = {};
-    for (const [pk, pv] of entries) {
+    for (const [pk, pv] of Object.entries(value as Record<string, unknown>).slice(0, 20)) {
       const ck = cleanStr(pk, 120);
-      if (ck) out[ck] = cleanStr(pv, 8000);
+      if (ck) out[ck] = cleanStr(pv, 10000);
     }
     return { ok: true, key: k, value: out };
   }
@@ -216,8 +465,14 @@ export function validateContentPayload(
   }
   const s = value as Record<string, unknown>;
   const domain = cleanStr(s.domain, 200);
-  if (domain && !isSafeLinkUrl(domain)) {
-    return { ok: false, error: 'Domain phải bắt đầu bằng https://' };
+  if (domain && !isSafeLinkUrl(domain)) return { ok: false, error: 'Domain phải bắt đầu bằng https://' };
+  const facebook = cleanStr(s.facebook, 300);
+  if (facebook && !isSafeLinkUrl(facebook)) return { ok: false, error: 'Link Facebook phải bắt đầu bằng https://' };
+  const logoUrl = cleanStr(s.logoUrl, 300);
+  const faviconUrl = cleanStr(s.faviconUrl, 300);
+  const ogImage = cleanStr(s.ogImage, 300);
+  if (!isSafeLinkUrl(logoUrl, true) || !isSafeLinkUrl(faviconUrl, true) || !isSafeLinkUrl(ogImage, true)) {
+    return { ok: false, error: 'Đường dẫn ảnh logo/favicon/OG không hợp lệ.' };
   }
   const email = cleanStr(s.email, 160);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
@@ -229,9 +484,38 @@ export function validateContentPayload(
     value: {
       name: cleanStr(s.name, 80) || 'Xuân Thắng',
       tagline: cleanStr(s.tagline, 200),
-      zalo: cleanStr(s.zalo, 30),
-      email,
       domain: domain || 'https://xuanthang.io.vn',
+      email,
+      phone: cleanStr(s.phone, 40),
+      zalo: cleanStr(s.zalo, 40),
+      facebook,
+      address: cleanStr(s.address, 240),
+      logoUrl,
+      faviconUrl,
+      seoTitle: cleanStr(s.seoTitle, 160),
+      seoDescription: cleanStr(s.seoDescription, 320),
+      ogImage,
+      footerNote: cleanStr(s.footerNote, 300),
     },
   };
+}
+
+export function validateMediaInput(
+  body: Record<string, unknown>
+):
+  | { ok: true; data: { url: string; name: string; category: string; alt: string; mime: string } }
+  | { ok: false; error: string } {
+  const url = cleanStr(body.url, 400);
+  const name = cleanStr(body.name, 120);
+  const category = cleanStr(body.category, 60) || 'Chung';
+  const alt = cleanStr(body.alt, 200);
+  const mimeRaw = cleanStr(body.mime, 60);
+  const allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'image/avif'];
+  const mime = allowedMimes.includes(mimeRaw) ? mimeRaw : 'image/jpeg';
+
+  if (!url || !isSafeLinkUrl(url, true)) {
+    return { ok: false, error: 'URL ảnh phải bắt đầu bằng https:// hoặc /assets/.' };
+  }
+  if (!name) return { ok: false, error: 'Vui lòng nhập tên gợi nhớ cho ảnh.' };
+  return { ok: true, data: { url, name, category, alt: alt || name, mime } };
 }

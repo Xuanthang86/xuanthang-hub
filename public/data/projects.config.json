@@ -1,134 +1,355 @@
 {
   "settings": {
     "name": "Xuân Thắng",
-    "tagline": "Website và công cụ số gọn nhẹ cho cá nhân, hộ kinh doanh",
-    "zalo": "",
+    "tagline": "Giải pháp số thiết thực cho cá nhân và hộ kinh doanh.",
+    "domain": "https://xuanthang.io.vn",
     "email": "",
-    "domain": "https://xuanthang.io.vn"
+    "phone": "",
+    "zalo": "",
+    "facebook": "",
+    "address": "",
+    "logoUrl": "",
+    "faviconUrl": "",
+    "seoTitle": "Xuân Thắng | Giải pháp số thiết thực cho cá nhân và hộ kinh doanh",
+    "seoDescription": "Thiết kế website, phát triển công cụ số và ứng dụng AI giúp cá nhân, hộ kinh doanh và doanh nghiệp nhỏ kinh doanh trực tuyến hiệu quả hơn.",
+    "ogImage": "/assets/dadexplore.jpg",
+    "footerNote": "Giải pháp website, công cụ số và tự động hóa triển khai gọn nhẹ trên Cloudflare."
   },
+  "home": {
+    "heroKicker": "Xuân Thắng · xuanthang.io.vn",
+    "heroTitle": "Giải pháp số thiết thực cho cá nhân và hộ kinh doanh.",
+    "heroLead": "Thiết kế website, phát triển công cụ số và ứng dụng AI giúp hoạt động kinh doanh trực tuyến thuận tiện, hiệu quả hơn.",
+    "heroPrimaryCta": "Khám phá sản phẩm",
+    "heroSecondaryCta": "Xem giải pháp",
+    "heroTertiaryCta": "Nhận tư vấn",
+    "heroImageMain": "/assets/tflora.jpg",
+    "heroImageSub1": "/assets/dadexplore.jpg",
+    "heroImageSub2": "/assets/autopost.jpg",
+    "sections": [
+      { "id": "capabilities", "label": "Năng lực", "visible": true },
+      { "id": "products", "label": "Sản phẩm đã triển khai", "visible": true },
+      { "id": "solutions", "label": "Giải pháp", "visible": true },
+      { "id": "services", "label": "Dịch vụ", "visible": true },
+      { "id": "process", "label": "Quy trình triển khai", "visible": true },
+      { "id": "plans", "label": "Bảng giá", "visible": true },
+      { "id": "faq", "label": "Câu hỏi thường gặp", "visible": true }
+    ]
+  },
+  "capabilities": [
+    { "title": "Thiết kế và phát triển website", "desc": "Giao diện tối giản, tốc độ tải nhanh, hiển thị rõ trên điện thoại và máy tính." },
+    { "title": "Website thương mại điện tử", "desc": "Danh mục, lọc sản phẩm, giỏ hàng/đặt hàng và quy trình quản trị đơn giản." },
+    { "title": "Website doanh nghiệp và dịch vụ", "desc": "Giới thiệu năng lực, dịch vụ, dự án và thu nhận khách hàng tiềm năng qua biểu mẫu." },
+    { "title": "Công cụ marketing và đăng bài", "desc": "Soạn thảo, duyệt nháp, xử lý ảnh và lên lịch đăng bài qua API chính thức." },
+    { "title": "Tích hợp AI", "desc": "Ứng dụng Gemini, OpenAI hoặc Claude vào biên tập nội dung khi có API hợp lệ." },
+    { "title": "Tự động hóa nghiệp vụ", "desc": "Đồng bộ dữ liệu sang Google Sheets, webhook hoặc email thông báo theo quy trình." },
+    { "title": "Hệ thống CMS và quản trị", "desc": "Chủ động sửa nội dung, giá, bài viết, hình ảnh và theo dõi leads không cần sửa code." },
+    { "title": "Triển khai trên Cloudflare", "desc": "Sử dụng Pages, Functions, D1 và DNS/TLS giúp tối ưu chi phí vận hành ban đầu." }
+  ],
   "projects": [
     {
       "id": "tflora",
-      "group": "Bán hàng",
-      "title": "T Flora — Hoa tươi và giỏ quà",
-      "desc": "Website bán hàng chuẩn SEO, có quản trị phân quyền và quy trình duyệt nội dung.",
+      "group": "Website bán hàng",
+      "status": "Đã triển khai",
+      "title": "T Flora – Hoa tươi và giỏ quà",
+      "desc": "Website thương mại điện tử cho sản phẩm hoa tươi và giỏ quà.",
+      "detail": "Hệ thống bán hàng chuẩn SEO được xây dựng để cửa hàng hoa và giỏ quà quản lý danh mục, phân quyền quản trị, theo dõi dữ liệu kinh doanh và hỗ trợ quy trình nội dung marketing.",
       "mods": [
-        "Danh mục sản phẩm",
-        "Phân quyền quản trị",
+        "Quản lý sản phẩm và danh mục",
+        "Quản trị tài khoản và phân quyền RBAC",
         "Đồng bộ Google Sheets",
-        "API tích hợp AI",
-        "Duyệt nội dung marketing"
+        "Quản lý đơn hàng và dữ liệu kinh doanh",
+        "API tích hợp AI Marketing và duyệt lịch đăng bài",
+        "Tích hợp Cloudflare Workers, D1 và ImageKit"
       ],
       "arch": "Cloudflare Workers, D1, ImageKit",
-      "fit": "Cửa hàng hoa tươi, giỏ quà, sản phẩm đặt theo dịp cần quản trị nội dung và đơn hỏi mua.",
+      "fit": "Shop hoa tươi, giỏ quà, cửa hàng bán lẻ cần quản lý danh mục, đơn hỏi mua và phân quyền nhân viên.",
       "repo": "https://github.com/Xuanthang86/tflora2612",
       "demo": "https://tflora.xuanthang.io.vn",
       "img": "/assets/tflora.jpg",
       "imgNote": "Ảnh minh họa",
+      "order": 1,
       "pin": true,
       "hidden": false
     },
     {
       "id": "dadexplore",
-      "group": "Du lịch",
-      "title": "DAD Explore — Tour Đà Nẵng, Hội An, Huế",
-      "desc": "Website giới thiệu tour riêng song ngữ Anh–Việt với quản trị nội dung và bảng giá USD/VND.",
+      "group": "Website du lịch và dịch vụ",
+      "status": "Đã triển khai",
+      "title": "DAD Explore – Tour Đà Nẵng, Hội An, Huế",
+      "desc": "Website giới thiệu tour, dịch vụ du lịch, hỗ trợ khách hàng trong nước và quốc tế.",
+      "detail": "Website dịch vụ du lịch hỗ trợ song ngữ Anh–Việt, hiển thị giá USD/VND, quản lý tour, phương tiện, khuyến mãi, đánh giá khách hàng và thống kê truy cập trên Cloudflare.",
       "mods": [
-        "Song ngữ EN/VI",
-        "Hiển thị giá USD/VND",
-        "CMS quản trị",
+        "Song ngữ Việt / Anh",
+        "Quản lý tour, dịch vụ và phương tiện",
+        "Quản lý giá và khuyến mãi (USD/VND)",
+        "CMS quản trị nội dung và media",
         "Đánh giá khách hàng",
-        "Thống kê truy cập"
+        "SEO và thống kê truy cập"
       ],
-      "arch": "React, TypeScript, Cloudflare Workers, D1",
-      "fit": "Đơn vị tổ chức tour riêng, dịch vụ đón khách quốc tế và nội địa tại miền Trung.",
+      "arch": "React, TypeScript, Vite, Cloudflare Workers, D1",
+      "fit": "Đơn vị tổ chức tour riêng, dịch vụ vận chuyển du lịch đón khách nội địa và quốc tế.",
       "repo": "https://github.com/Xuanthang86/dadexplore",
-      "demo": "https://dadexplore.xuanthang.io.vn",
+      "demo": "https://dadexplore.com",
       "img": "/assets/dadexplore.jpg",
       "imgNote": "Ảnh minh họa",
+      "order": 2,
       "pin": true,
       "hidden": false
     },
     {
       "id": "autopost",
-      "group": "Tự động đăng bài",
-      "title": "Autopost — Lên lịch đăng bài Fanpage",
-      "desc": "Công cụ hỗ trợ soạn, duyệt và xếp lịch đăng bài cho Fanpage.",
+      "group": "Công cụ marketing",
+      "status": "Đang phát triển",
+      "title": "Autopost – Công cụ hỗ trợ đăng bài",
+      "desc": "Công cụ hỗ trợ soạn thảo, biên tập nội dung, xử lý hình ảnh và lên lịch đăng bài.",
+      "detail": "Sản phẩm số độc lập giúp chủ shop và hộ kinh doanh tổ chức quy trình soạn thảo bài viết, biên tập với AI (khi cấu hình API hợp lệ), duyệt bản nháp và xếp lịch đăng bài Fanpage.",
       "mods": [
-        "Kết nối Fanpage",
-        "Tải ảnh hàng loạt",
-        "Biên tập nội dung với AI",
-        "Xếp lịch đăng",
-        "Duyệt bản nháp"
+        "Giao diện soạn thảo và quản lý bài viết",
+        "Hỗ trợ AI Gemini, OpenAI và Claude",
+        "Xử lý hình ảnh hàng loạt",
+        "Kết nối Fanpage theo API Meta chính thức",
+        "Lên lịch đăng bài và duyệt bản nháp"
       ],
-      "arch": "Chưa cập nhật kiến trúc (chỉnh trong Quản trị)",
-      "fit": "Hộ kinh doanh, shop online tự vận hành kênh Facebook cần lên lịch nội dung đều đặn.",
+      "arch": "Chưa xác minh kiến trúc triển khai production (cập nhật trong Admin)",
+      "fit": "Cá nhân kinh doanh online, hộ kinh doanh tự quản trị kênh Fanpage cần giữ lịch nội dung đều đặn.",
       "repo": "https://github.com/Xuanthang86/autopost",
       "demo": "",
       "img": "/assets/autopost.jpg",
       "imgNote": "Ảnh minh họa",
+      "order": 3,
       "pin": false,
       "hidden": false
     },
     {
       "id": "webdulich",
-      "group": "Du lịch",
-      "title": "WebDuLich — Website du lịch và hành trình",
-      "desc": "Dự án website du lịch. Chưa đọc được chi tiết repository — vui lòng cập nhật mô tả thực tế trong trang Quản trị.",
+      "group": "Website dịch vụ và nghỉ dưỡng",
+      "status": "Đang phát triển",
+      "title": "Wanderer’s Journeys",
+      "desc": "Website giới thiệu dịch vụ nghỉ dưỡng, lưu trú và giải pháp hỗ trợ khách hàng quốc tế tại Việt Nam.",
+      "detail": "Repository ở chế độ Private. Hệ thống tập trung vào quản trị nội dung (CMS), quản lý khách hàng tiềm năng (CRM), biểu mẫu tùy chỉnh, phân quyền quản trị và nhật ký kiểm tra (Audit Logs).",
       "mods": [
-        "Chưa cập nhật danh sách module (chỉnh trong Quản trị)"
+        "CMS quản lý nội dung và media",
+        "CRM quản lý khách hàng tiềm năng",
+        "Form Builder và quản lý biểu mẫu",
+        "Phân quyền quản trị và nhân viên",
+        "Email Outbox và Audit Logs"
       ],
-      "arch": "Chưa cập nhật kiến trúc (chỉnh trong Quản trị)",
-      "fit": "Chưa cập nhật đối tượng phù hợp (chỉnh trong Quản trị)",
+      "arch": "Chưa công bố công khai (repository Private — cập nhật trong Admin)",
+      "fit": "Đơn vị lưu trú, nghỉ dưỡng và dịch vụ cần quản lý nội dung kèm CRM khách hàng tiềm năng.",
       "repo": "https://github.com/Xuanthang86/WebDuLich",
       "demo": "",
       "img": "/assets/webdulich.jpg",
       "imgNote": "Ảnh minh họa",
+      "order": 4,
       "pin": false,
       "hidden": false
     }
   ],
-  "plans": [
+  "solutions": [
     {
-      "name": "Cơ bản",
-      "price": "Liên hệ",
-      "features": "Phù hợp cá nhân, shop mới bắt đầu cần trang giới thiệu gọn nhẹ.\nCập nhật phạm vi và mức phí cụ thể trong Quản trị.",
-      "hot": false
-    },
-    {
-      "name": "Tiêu chuẩn",
-      "price": "Liên hệ",
-      "features": "Dành cho hộ kinh doanh cần website bán hàng hoặc dịch vụ kèm trang quản trị.\nCập nhật phạm vi và mức phí cụ thể trong Quản trị.",
-      "hot": true
-    },
-    {
-      "name": "Theo yêu cầu",
-      "price": "Báo giá riêng",
-      "features": "Khảo sát quy trình thực tế trước khi đề xuất tính năng, kiến trúc và tiến độ.",
-      "hot": false
-    }
-  ],
-  "posts": [
-    {
-      "id": "chon-loai-website",
-      "title": "Chọn loại website phù hợp cho hộ kinh doanh",
-      "date": "2026-12-01",
-      "excerpt": "Phân biệt nhanh giữa web bán sản phẩm, web dịch vụ/tour và công cụ tự động đăng bài.",
-      "body": "Bán sản phẩm có nhiều danh mục: nên chọn website bán hàng có bộ lọc, trang chi tiết sản phẩm và quản trị dễ cập nhật.\n\nBán dịch vụ hoặc tour du lịch: nên ưu tiên trang giới thiệu rõ lịch trình, song ngữ nếu đón khách nước ngoài và biểu mẫu nhận tư vấn/đặt lịch nhanh.\n\nCần duy trì kênh Fanpage đều đặn: kết hợp công cụ soạn và xếp lịch đăng bài để tiết kiệm thời gian vận hành.",
+      "id": "website-ban-hang",
+      "title": "Website bán hàng",
+      "summary": "Danh mục rõ ràng, tìm kiếm nhanh, đặt hàng thuận tiện và trang quản trị dễ dùng.",
+      "benefits": "Giúp cửa hàng chủ động trưng bày sản phẩm, giảm phụ thuộc hoàn toàn vào mạng xã hội và lưu trữ dữ liệu khách hàng tập trung.",
+      "features": [
+        "Trang chủ, danh mục sản phẩm, tìm kiếm và lọc",
+        "Trang chi tiết sản phẩm, giá và khuyến mãi",
+        "Giỏ hàng, đặt hàng và quản lý đơn hàng",
+        "Quản lý khách hàng và tồn kho khi nghiệp vụ yêu cầu",
+        "Thanh toán theo phương thức khách hàng lựa chọn",
+        "Quản trị sản phẩm, hình ảnh và nội dung"
+      ],
+      "fit": "Shop hoa, quà tặng, thời trang, mỹ phẩm, thực phẩm và cửa hàng bán lẻ.",
+      "scope": "Khảo sát danh mục thực tế, thiết kế giao diện mobile-first, cấu hình CMS, SEO cơ bản và hướng dẫn vận hành.",
+      "img": "/assets/tflora.jpg",
+      "order": 1,
       "published": true
     },
     {
-      "id": "checklist-ban-giao",
-      "title": "Checklist bàn giao website và công cụ số",
+      "id": "website-doanh-nghiep",
+      "title": "Website giới thiệu doanh nghiệp",
+      "summary": "Trình bày uy tín năng lực, dịch vụ, dự án và biểu mẫu nhận tư vấn chuẩn SEO.",
+      "benefits": "Tạo điểm chạm chuyên nghiệp khi khách hàng tìm kiếm thông tin trên Google hoặc nhận đường dẫn qua Zalo/Facebook.",
+      "features": [
+        "Trang giới thiệu, dịch vụ, sản phẩm và dự án",
+        "Thư viện hình ảnh và chuyên mục tin tức/hướng dẫn",
+        "Trang liên hệ và form tư vấn lưu trực tiếp về CRM",
+        "Cấu hình SEO cơ bản (title, description, Open Graph, sitemap)"
+      ],
+      "fit": "Hộ kinh doanh dịch vụ, doanh nghiệp nhỏ và cá nhân xây dựng thương hiệu riêng.",
+      "scope": "Xây dựng cấu trúc nội dung rõ ràng, tối ưu hiển thị trên mọi màn hình và triển khai trên tên miền riêng.",
+      "img": "/assets/autopost.jpg",
+      "order": 2,
+      "published": true
+    },
+    {
+      "id": "website-du-lich-dich-vu",
+      "title": "Website du lịch và dịch vụ",
+      "summary": "Quản lý lịch trình, tour, phương tiện, bảng giá đa tiền tệ và đa ngôn ngữ.",
+      "benefits": "Hỗ trợ khách trong nước và quốc tế xem thông tin lịch trình minh bạch và gửi yêu cầu đặt dịch vụ nhanh chóng.",
+      "features": [
+        "Danh sách tour, lịch trình chi tiết và phương tiện",
+        "Bảng giá linh hoạt và hỗ trợ đa ngôn ngữ (Việt/Anh)",
+        "Form đặt dịch vụ và quản lý khách hàng tiềm năng",
+        "Đánh giá khách hàng và quản trị nội dung (CMS)"
+      ],
+      "fit": "Đơn vị tour địa phương, dịch vụ vận chuyển, lưu trú và nghỉ dưỡng.",
+      "scope": "Thiết kế theo hành trình đặt dịch vụ thực tế, tối ưu tải nhanh cho khách truy cập từ di động.",
+      "img": "/assets/dadexplore.jpg",
+      "order": 3,
+      "published": true
+    },
+    {
+      "id": "cong-cu-marketing-dang-bai",
+      "title": "Công cụ marketing và đăng bài",
+      "summary": "Quy trình soạn thảo, duyệt nháp, xử lý ảnh và lên lịch đăng bài tập trung.",
+      "benefits": "Tiết kiệm thời gian lặp lại khi vận hành nội dung đều đặn trên Fanpage hoặc các kênh được cấp quyền.",
+      "features": [
+        "Trình soạn thảo và quản lý kho nội dung",
+        "Hỗ trợ biên tập với AI khi người dùng cấu hình API hợp lệ",
+        "Xử lý hình ảnh và lên lịch đăng bài",
+        "Kết nối nền tảng theo API chính thức và quyền được cấp"
+      ],
+      "fit": "Cá nhân bán hàng online, shop nhỏ chưa có đội ngũ marketing chuyên trách.",
+      "scope": "Tư vấn cấu hình ứng dụng/quyền API hợp lệ trước khi kết nối, không sử dụng API không chính thức.",
+      "img": "/assets/autopost.jpg",
+      "order": 4,
+      "published": true
+    },
+    {
+      "id": "giai-phap-theo-yeu-cau",
+      "title": "Giải pháp theo yêu cầu",
+      "summary": "Khảo sát quy trình riêng và đề xuất công cụ phù hợp quy mô thực tế.",
+      "benefits": "Tránh mua phần mềm dư thừa tính năng, tập trung đúng nghiệp vụ cần giải quyết với chi phí hợp lý.",
+      "features": [
+        "Khảo sát quy trình bán hàng, chăm sóc khách hàng hoặc nội bộ",
+        "Thiết kế kiến trúc dữ liệu gọn nhẹ trên Cloudflare D1",
+        "Tích hợp Google Sheets, webhook hoặc email thông báo",
+        "Xây dựng dashboard quản trị và phân quyền theo vai trò"
+      ],
+      "fit": "Hộ kinh doanh và doanh nghiệp nhỏ có quy trình đặc thù cần số hóa từng bước.",
+      "scope": "Lập tài liệu phạm vi công việc và báo giá riêng sau buổi trao đổi khảo sát.",
+      "img": "/assets/webdulich.jpg",
+      "order": 5,
+      "published": true
+    }
+  ],
+  "services": [
+    { "id": "thiet-ke-web-moi", "group": "Website", "title": "Thiết kế website mới", "desc": "Xây dựng website mới từ đầu theo nhu cầu thực tế, ưu tiên gọn nhẹ và dễ sử dụng.", "scope": "Giao diện responsive, CMS cơ bản, triển khai HTTPS.", "published": true, "order": 1 },
+    { "id": "web-ban-hang", "group": "Website", "title": "Phát triển website bán hàng", "desc": "Danh mục sản phẩm, giỏ hàng/đặt hàng, quản lý đơn và dữ liệu khách hàng.", "scope": "Phù hợp shop bán lẻ, hoa tươi, quà tặng, thời trang.", "published": true, "order": 2 },
+    { "id": "web-gioi-thieu", "group": "Website", "title": "Phát triển website giới thiệu", "desc": "Website dịch vụ, thương hiệu cá nhân hoặc doanh nghiệp nhỏ kèm form tư vấn.", "scope": "Cấu trúc trang rõ ràng, dễ cập nhật nội dung.", "published": true, "order": 3 },
+    { "id": "nang-cap-web", "group": "Website", "title": "Nâng cấp website hiện có", "desc": "Cải thiện bố cục, tốc độ tải, bổ sung trang quản trị hoặc biểu mẫu còn thiếu.", "scope": "Đánh giá mã nguồn cũ trước khi đề xuất nâng cấp.", "published": true, "order": 4 },
+    { "id": "toi-uu-ui-ux", "group": "Tối ưu", "title": "Tối ưu giao diện và UX", "desc": "Chuẩn hóa trải nghiệm di động, độ tương phản, điều hướng và tỷ lệ gửi form.", "scope": "Rà soát luồng thao tác chính và chỉnh sửa giao diện.", "published": true, "order": 5 },
+    { "id": "toi-uu-seo", "group": "Tối ưu", "title": "Tối ưu SEO kỹ thuật", "desc": "Cấu hình title, description, canonical, Open Graph, sitemap, robots và Schema.org.", "scope": "Nền tảng SEO sạch để công cụ tìm kiếm dễ lập chỉ mục.", "published": true, "order": 6 },
+    { "id": "he-thong-cms", "group": "Hệ thống", "title": "Xây dựng hệ thống quản trị CMS", "desc": "Trang quản trị tiếng Việt để tự thêm/sửa sản phẩm, bài viết, hình ảnh và leads.", "scope": "Phân quyền RBAC cơ bản theo vai trò nếu cần.", "published": true, "order": 7 },
+    { "id": "tich-hop-ai", "group": "Tự động hóa", "title": "Tích hợp AI", "desc": "Tích hợp API Gemini, OpenAI hoặc Claude vào công cụ soạn thảo/biên tập nội dung.", "scope": "Chi phí API do khách hàng chủ động quản lý qua tài khoản riêng.", "published": true, "order": 8 },
+    { "id": "tich-hop-marketing", "group": "Tự động hóa", "title": "Tích hợp công cụ marketing", "desc": "Kết nối Google Analytics, Search Console hoặc kênh mạng xã hội theo API hợp lệ.", "scope": "Chỉ triển khai khi đủ quyền và thông tin xác thực.", "published": true, "order": 9 },
+    { "id": "tu-dong-hoa", "group": "Tự động hóa", "title": "Tự động hóa công việc", "desc": "Đồng bộ yêu cầu tư vấn sang Google Sheets, webhook hoặc email thông báo.", "scope": "Giảm thao tác nhập liệu lặp lại mỗi ngày.", "published": true, "order": 10 },
+    { "id": "trien-khai-cloudflare", "group": "Hạ tầng", "title": "Triển khai trên Cloudflare", "desc": "Cấu hình Pages, Functions, D1, DNS, SSL/TLS và bảo mật headers cơ bản.", "scope": "Hướng dẫn khách hàng đứng tên tài khoản Cloudflare riêng.", "published": true, "order": 11 },
+    { "id": "bao-tri-ho-tro", "group": "Hỗ trợ", "title": "Bảo trì và hỗ trợ kỹ thuật", "desc": "Sao lưu định kỳ, rà soát bảo mật và hỗ trợ xử lý lỗi theo thỏa thuận.", "scope": "Thống nhất phạm vi hỗ trợ theo tháng hoặc theo lần.", "published": true, "order": 12 },
+    { "id": "dao-tao-ban-giao", "group": "Hỗ trợ", "title": "Đào tạo sử dụng và bàn giao", "desc": "Bàn giao mã nguồn, tài liệu vận hành ngắn gọn và hướng dẫn thao tác thực tế.", "scope": "Đảm bảo chủ website tự quản trị nội dung hàng ngày.", "published": true, "order": 13 }
+  ],
+  "plans": [
+    {
+      "id": "co-ban",
+      "name": "Cơ bản",
+      "desc": "Phù hợp cá nhân hoặc cửa hàng mới bắt đầu cần một website gọn nhẹ để giới thiệu.",
+      "priceType": "contact",
+      "price": "Liên hệ báo giá",
+      "features": "Website giới thiệu đơn giản\nGiao diện responsive\nTrang liên hệ và form tư vấn\nSEO cơ bản\nTriển khai tên miền trên Cloudflare\nHướng dẫn sử dụng",
+      "ctaLabel": "Nhận báo giá gói Cơ bản",
+      "hot": false,
+      "published": true,
+      "order": 1
+    },
+    {
+      "id": "tieu-chuan",
+      "name": "Tiêu chuẩn",
+      "desc": "Phù hợp hộ kinh doanh cần website nhiều trang và chủ động cập nhật nội dung.",
+      "priceType": "contact",
+      "price": "Liên hệ báo giá",
+      "features": "Website nhiều trang\nQuản lý nội dung (Admin CMS)\nQuản lý hình ảnh\nForm tư vấn lưu CRM\nSEO kỹ thuật cơ bản\nHướng dẫn vận hành",
+      "ctaLabel": "Nhận báo giá gói Tiêu chuẩn",
+      "hot": true,
+      "published": true,
+      "order": 2
+    },
+    {
+      "id": "nang-cao",
+      "name": "Nâng cao",
+      "desc": "Dành cho cửa hàng bán hàng hoặc đơn vị dịch vụ có quy trình quản trị chi tiết.",
+      "priceType": "contact",
+      "price": "Liên hệ báo giá",
+      "features": "Website bán hàng hoặc dịch vụ\nQuản lý sản phẩm và danh mục\nQuản lý khách hàng tiềm năng (CRM)\nQuản lý đơn hàng nếu phù hợp\nTích hợp chức năng nâng cao\nBáo cáo và thống kê cơ bản",
+      "ctaLabel": "Nhận báo giá gói Nâng cao",
+      "hot": false,
+      "published": true,
+      "order": 3
+    },
+    {
+      "id": "theo-yeu-cau",
+      "name": "Theo yêu cầu",
+      "desc": "Khảo sát nghiệp vụ thực tế và thiết kế giải pháp riêng theo ngân sách phù hợp.",
+      "priceType": "contact",
+      "price": "Báo giá riêng",
+      "features": "Khảo sát quy trình thực tế\nĐề xuất kiến trúc hệ thống\nXác định chức năng theo từng giai đoạn\nBáo giá riêng sau khi chốt phạm vi",
+      "ctaLabel": "Đặt lịch trao đổi",
+      "hot": false,
+      "published": true,
+      "order": 4
+    }
+  ],
+  "process": [
+    { "step": "01", "title": "Tiếp nhận yêu cầu", "desc": "Lắng nghe mục tiêu, lĩnh vực kinh doanh và vấn đề bạn muốn giải quyết." },
+    { "step": "02", "title": "Khảo sát và tư vấn", "desc": "Gợi ý giải pháp gọn nhẹ, sát nhu cầu và tránh tính năng dư thừa." },
+    { "step": "03", "title": "Xác định chức năng và báo giá", "desc": "Thống nhất phạm vi, tiến độ và các khoản chi phí có thể phát sinh." },
+    { "step": "04", "title": "Thiết kế giao diện", "desc": "Trình bày bố cục rõ ràng, dễ dùng trên cả điện thoại và máy tính." },
+    { "step": "05", "title": "Phát triển và kiểm thử", "desc": "Lập trình frontend, backend, database, phân quyền và kiểm tra lỗi thực tế." },
+    { "step": "06", "title": "Triển khai lên Internet", "desc": "Cấu hình Cloudflare, D1, HTTPS, DNS và tối ưu SEO cơ bản." },
+    { "step": "07", "title": "Bàn giao và hướng dẫn", "desc": "Chuyển giao mã nguồn, quyền quản trị và hướng dẫn thao tác hàng ngày." },
+    { "step": "08", "title": "Bảo trì, hỗ trợ sau triển khai", "desc": "Hỗ trợ kỹ thuật và nâng cấp tính năng theo thỏa thuận riêng." }
+  ],
+  "posts": [
+    {
+      "id": "chon-loai-website-phu-hop",
+      "category": "Kiến thức website",
+      "title": "Chọn loại website phù hợp cho hộ kinh doanh",
+      "date": "2026-12-01",
+      "img": "/assets/tflora.jpg",
+      "excerpt": "Phân biệt nhanh giữa website bán hàng, website dịch vụ/du lịch và công cụ hỗ trợ đăng bài.",
+      "body": "## 1. Khi nào nên làm website bán hàng?\nNếu bạn có nhiều sản phẩm, phân loại rõ ràng và khách cần xem giá, hình ảnh rồi đặt hàng nhanh, hãy chọn website bán hàng.\n\n## 2. Khi nào nên chọn website giới thiệu dịch vụ?\nVới dịch vụ tư vấn, sửa chữa, lưu trú hoặc tour du lịch, ưu tiên trang giới thiệu rõ quy trình, bảng giá tham khảo, câu hỏi thường gặp và biểu mẫu nhận tư vấn.\n\n## 3. Kết hợp công cụ đăng bài\nKhi kênh Fanpage cần duy trì bài viết đều đặn nhưng bạn không có nhiều thời gian, công cụ lên lịch và biên tập nội dung sẽ hỗ trợ tiết kiệm đáng kể thao tác lặp lại.",
+      "seoTitle": "Chọn loại website phù hợp cho hộ kinh doanh | Xuân Thắng",
+      "seoDescription": "Hướng dẫn phân biệt website bán hàng, website giới thiệu dịch vụ và công cụ đăng bài cho cá nhân, hộ kinh doanh.",
+      "published": true
+    },
+    {
+      "id": "checklist-ban-giao-website",
+      "category": "Hướng dẫn quản trị",
+      "title": "Checklist bàn giao website trên Cloudflare",
       "date": "2026-12-10",
-      "excerpt": "Các hạng mục cần nhận đủ khi nghiệm thu dự án để chủ động vận hành lâu dài.",
-      "body": "Khi bàn giao dự án, bạn nên kiểm tra và lưu giữ đủ các mục sau:\n1. Quyền sở hữu tên miền và cấu hình DNS.\n2. Tài khoản Cloudflare (Pages, Workers, D1/KV) do bạn quản lý.\n3. Tài khoản quản trị website và hướng dẫn đổi mật khẩu.\n4. Kho mã nguồn GitHub kèm tài liệu hướng dẫn triển khai.\n5. Hướng dẫn sử dụng ngắn gọn và bản sao lưu dữ liệu ban đầu.",
+      "img": "/assets/dadexplore.jpg",
+      "excerpt": "Các hạng mục cần nhận đủ khi nghiệm thu website để chủ động vận hành và bảo mật lâu dài.",
+      "body": "Khi hoàn tất triển khai website trên Cloudflare, bạn nên xác nhận đã lưu giữ đầy đủ các mục sau:\n- Quyền sở hữu tên miền và thông tin gia hạn.\n- Tài khoản Cloudflare (Pages, Functions, D1) do chính bạn đứng tên.\n- Tài khoản quản trị /admin và mật khẩu mạnh riêng biệt.\n- Kho mã nguồn GitHub kèm hướng dẫn cài đặt cục bộ.\n- Bản sao lưu dữ liệu (JSON/CSV) và hướng dẫn sử dụng các chức năng chính.",
+      "seoTitle": "Checklist bàn giao website trên Cloudflare | Xuân Thắng",
+      "seoDescription": "Danh sách các mục quan trọng cần kiểm tra khi nghiệm thu và bàn giao website trên Cloudflare Pages và D1.",
+      "published": true
+    },
+    {
+      "id": "phan-biet-chi-phi-trien-khai",
+      "category": "Kinh doanh online",
+      "title": "Phân biệt chi phí bắt buộc và chi phí tùy chọn khi làm website",
+      "date": "2026-12-18",
+      "img": "/assets/autopost.jpg",
+      "excerpt": "Hiểu rõ chi phí tên miền, hạ tầng Cloudflare, API AI và dịch vụ bên thứ ba trước khi triển khai.",
+      "body": "## Chi phí bắt buộc\n- Tên miền riêng (gia hạn hàng năm theo nhà đăng ký).\n- Chi phí thiết kế và phát triển website theo phạm vi thống nhất.\n\n## Chi phí theo mức sử dụng / mở rộng\nCloudflare Pages, Functions và D1 có gói miễn phí phù hợp cho website quy mô nhỏ; tuy nhiên hạn mức có thể thay đổi và khi lưu lượng tăng cao có thể phát sinh gói trả phí.\n\n## Chi phí tùy chọn\n- API AI (Gemini, OpenAI, Claude) nếu dùng tính năng biên tập nội dung tự động.\n- Dịch vụ email chuyên nghiệp, lưu trữ media lớn (R2/ImageKit) hoặc gói bảo trì định kỳ.",
+      "seoTitle": "Phân biệt chi phí làm website trên Cloudflare | Xuân Thắng",
+      "seoDescription": "Minh bạch các khoản chi phí bắt buộc, chi phí theo mức sử dụng và chi phí tùy chọn khi vận hành website.",
       "published": true
     }
   ],
   "pages": {
-    "Điều khoản sử dụng": "Thông tin trên website nhằm giới thiệu các giải pháp số và tiếp nhận yêu cầu tư vấn. Phạm vi công việc, tiến độ và chi phí sẽ được xác nhận bằng trao đổi cụ thể trước khi triển khai.\n\nChủ website cập nhật điều khoản chi tiết tại mục Quản trị.",
-    "Chính sách bảo mật": "Thông tin liên hệ bạn gửi (họ tên, số điện thoại/Zalo/email và nội dung nhu cầu) chỉ được sử dụng để phản hồi yêu cầu tư vấn, không chia sẻ cho bên thứ ba vì mục đích quảng cáo.\n\nChủ website bổ sung thời hạn lưu trữ cụ thể và kênh tiếp nhận yêu cầu xóa dữ liệu tại mục Quản trị.",
-    "Bàn giao và bảo trì": "Quy trình bàn giao bao gồm mã nguồn, quyền quản trị hạ tầng Cloudflare và hướng dẫn sử dụng cơ bản. Chính sách hỗ trợ sau bàn giao được thống nhất theo từng gói triển khai."
+    "Điều khoản sử dụng": "Thông tin trên website nhằm giới thiệu năng lực, sản phẩm mẫu và tiếp nhận yêu cầu tư vấn. Phạm vi công việc, tiến độ, chi phí triển khai và các khoản phát sinh bên thứ ba (tên miền, API AI, lưu trữ khi vượt hạn mức) sẽ được xác nhận cụ thể trước khi thực hiện.\n\nChủ website có thể chỉnh sửa điều khoản chi tiết tại mục Quản trị → Pháp lý.",
+    "Chính sách bảo mật": "Thông tin liên hệ bạn gửi (họ tên, SĐT, Zalo, email, lĩnh vực và mô tả nhu cầu) chỉ được sử dụng để phản hồi yêu cầu tư vấn, không bán hoặc chia sẻ cho bên thứ ba phục vụ quảng cáo.\n\nBạn có thể yêu cầu cập nhật hoặc xóa thông tin liên hệ của mình thông qua kênh liên hệ chính thức của website.",
+    "Bàn giao và bảo trì": "Quy trình bàn giao gồm mã nguồn, quyền quản trị tài khoản Cloudflare/tên miền do khách hàng đứng tên và hướng dẫn vận hành cơ bản. Chính sách hỗ trợ kỹ thuật, bảo trì và sao lưu được thống nhất theo từng gói dịch vụ."
   }
 }

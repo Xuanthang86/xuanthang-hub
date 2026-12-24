@@ -1,18 +1,70 @@
 export const LEAD_STATUSES = [
   'Mới',
+  'Đã tiếp nhận',
   'Đang tư vấn',
+  'Đang khảo sát',
   'Đã báo giá',
+  'Đang thương lượng',
   'Chốt',
+  'Không tiếp tục',
   'Lưu trữ',
 ];
 
-export const CONTENT_KEYS = ['projects', 'plans', 'posts', 'pages', 'settings'];
+export const PROJECT_STATUSES = [
+  'Đang phát triển',
+  'Đã triển khai',
+  'Đang vận hành',
+  'Tạm ẩn',
+];
+
+export const USER_ROLES = [
+  'super_admin',
+  'admin',
+  'content_manager',
+  'sales',
+];
+
+export const ROLE_LABELS = {
+  super_admin: 'Super Admin',
+  admin: 'Admin',
+  content_manager: 'Quản lý nội dung',
+  sales: 'Quản lý khách hàng (Sales)',
+};
+
+export const ROLE_PERMISSIONS = {
+  super_admin: ['dashboard', 'content', 'media', 'leads', 'leads_delete', 'users', 'audit', 'backup', 'restore'],
+  admin: ['dashboard', 'content', 'media', 'leads', 'leads_delete', 'audit', 'backup'],
+  content_manager: ['dashboard', 'content', 'media'],
+  sales: ['dashboard', 'leads'],
+};
+
+export function hasPermission(role, perm) {
+  return (ROLE_PERMISSIONS[role] || []).includes(perm);
+}
+
+export const CONTENT_KEYS = [
+  'settings',
+  'home',
+  'capabilities',
+  'projects',
+  'solutions',
+  'services',
+  'plans',
+  'process',
+  'posts',
+  'pages',
+];
 
 export const cleanStr = (v, max) =>
   String(v ?? '')
     .replace(/\u0000/g, '')
     .trim()
     .slice(0, max);
+
+export const cleanSlug = (v, max = 80) =>
+  cleanStr(v, max)
+    .toLowerCase()
+    .replace(/[^a-z0-9-_]/g, '');
 
 export const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -33,7 +85,7 @@ export function isSafeLinkUrl(raw, allowRelativeAsset = false) {
   if (!s) return true;
   if (
     allowRelativeAsset &&
-    /^\/assets\/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp|svg)$/i.test(s)
+    /^\/assets\/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp|svg|ico)$/i.test(s)
   ) {
     return true;
   }
@@ -76,84 +128,90 @@ export function isSafeWebhookUrl(raw) {
 
 export function validateLeadInput(body) {
   const name = cleanStr(body?.name, 120);
-  const contact = cleanStr(body?.contact, 160);
+  const phone = cleanStr(body?.phone, 40);
+  const zalo = cleanStr(body?.zalo, 40);
+  const email = cleanStr(body?.email, 160);
+  const contact = cleanStr(body?.contact || phone || zalo || email, 160);
+  const customer_type = cleanStr(body?.customer_type, 60);
+  const industry = cleanStr(body?.industry, 120);
   const pick = cleanStr(body?.pick, 160);
-  const note = cleanStr(body?.note, 1000);
-  if (name.length < 2) {
-    return { ok: false, error: 'Vui lòng nhập họ tên (ít nhất 2 ký tự).' };
-  }
+  const budget = cleanStr(body?.budget, 80);
+  const timeline = cleanStr(body?.timeline, 80);
+  const note = cleanStr(body?.note, 1500);
+  const consent = body?.consent === false || body?.consent === 0 ? 0 : 1;
+
+  if (name.length < 2) return { ok: false, error: 'Vui lòng nhập họ tên (ít nhất 2 ký tự).' };
   if (!isValidContact(contact)) {
     return { ok: false, error: 'Vui lòng nhập SĐT, Zalo hoặc email hợp lệ.' };
   }
-  return { ok: true, data: { name, contact, pick, note } };
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    return { ok: false, error: 'Địa chỉ email không hợp lệ.' };
+  }
+  if (!consent) {
+    return { ok: false, error: 'Vui lòng đồng ý chính sách bảo mật để gửi yêu cầu.' };
+  }
+  return {
+    ok: true,
+    data: {
+      name,
+      contact,
+      phone,
+      zalo,
+      email,
+      customer_type,
+      industry,
+      pick,
+      budget,
+      timeline,
+      note,
+      consent,
+    },
+  };
 }
 
 export function validateLeadUpdate(body) {
   const id = Number(body?.id);
   const status = String(body?.status ?? '');
-  const memo = cleanStr(body?.memo, 1000);
-  if (!Number.isInteger(id) || id <= 0) {
-    return { ok: false, error: 'Mã yêu cầu không hợp lệ.' };
-  }
-  if (!LEAD_STATUSES.includes(status)) {
-    return { ok: false, error: 'Trạng thái không hợp lệ.' };
-  }
-  return { ok: true, data: { id, status, memo } };
+  const memo = cleanStr(body?.memo, 1500);
+  const assigned_to = cleanStr(body?.assigned_to, 80);
+  if (!Number.isInteger(id) || id <= 0) return { ok: false, error: 'Mã yêu cầu không hợp lệ.' };
+  if (!LEAD_STATUSES.includes(status)) return { ok: false, error: 'Trạng thái không hợp lệ.' };
+  return { ok: true, data: { id, status, memo, assigned_to } };
 }
 
 export function validateContentPayload(key, value) {
-  if (!CONTENT_KEYS.includes(key)) {
-    return { ok: false, error: 'Mục nội dung không hợp lệ.' };
-  }
+  if (!CONTENT_KEYS.includes(key)) return { ok: false, error: 'Mục nội dung không hợp lệ.' };
 
   if (key === 'projects') {
-    if (!Array.isArray(value) || value.length > 100) {
-      return { ok: false, error: 'Danh sách dự án không hợp lệ.' };
-    }
+    if (!Array.isArray(value) || value.length > 100) return { ok: false, error: 'Danh sách dự án không hợp lệ.' };
     const ids = new Set();
     const out = [];
     for (const raw of value) {
-      if (!raw || typeof raw !== 'object') {
-        return { ok: false, error: 'Dữ liệu dự án sai định dạng.' };
-      }
-      const id = cleanStr(raw.id, 60)
-        .toLowerCase()
-        .replace(/[^a-z0-9-_]/g, '');
+      if (!raw || typeof raw !== 'object') return { ok: false, error: 'Dữ liệu dự án sai định dạng.' };
+      const id = cleanSlug(raw.id, 60);
       const title = cleanStr(raw.title, 160);
-      if (!id || !title) {
-        return { ok: false, error: 'Mỗi dự án cần có mã (id) và tiêu đề.' };
-      }
-      if (ids.has(id)) {
-        return { ok: false, error: `Trùng mã dự án: ${id}` };
-      }
+      if (!id || !title) return { ok: false, error: 'Mỗi dự án cần có mã (id) và tiêu đề.' };
+      if (ids.has(id)) return { ok: false, error: `Trùng mã dự án: ${id}` };
       ids.add(id);
-      if (
-        !isSafeLinkUrl(raw.demo) ||
-        !isSafeLinkUrl(raw.repo) ||
-        !isSafeLinkUrl(raw.img, true)
-      ) {
-        return {
-          ok: false,
-          error: `Đường dẫn ở dự án "${title}" phải bắt đầu bằng https:// hoặc /assets/.`,
-        };
+      if (!isSafeLinkUrl(raw.demo) || !isSafeLinkUrl(raw.repo) || !isSafeLinkUrl(raw.img, true)) {
+        return { ok: false, error: `Đường dẫn ở dự án "${title}" phải bắt đầu bằng https:// hoặc /assets/.` };
       }
+      const statusRaw = cleanStr(raw.status, 40);
       out.push({
         id,
         group: cleanStr(raw.group, 80) || 'Khác',
+        status: PROJECT_STATUSES.includes(statusRaw) ? statusRaw : 'Đang phát triển',
         title,
         desc: cleanStr(raw.desc, 600),
-        mods: Array.isArray(raw.mods)
-          ? raw.mods
-              .map((m) => cleanStr(m, 160))
-              .filter(Boolean)
-              .slice(0, 30)
-          : [],
+        detail: cleanStr(raw.detail, 4000),
+        mods: Array.isArray(raw.mods) ? raw.mods.map((m) => cleanStr(m, 160)).filter(Boolean).slice(0, 30) : [],
         arch: cleanStr(raw.arch, 240),
         fit: cleanStr(raw.fit, 400),
         repo: cleanStr(raw.repo, 300),
         demo: cleanStr(raw.demo, 300),
         img: cleanStr(raw.img, 300),
         imgNote: cleanStr(raw.imgNote, 80),
+        order: Number.isFinite(Number(raw.order)) ? Number(raw.order) : out.length + 1,
         pin: Boolean(raw.pin),
         hidden: Boolean(raw.hidden),
       });
@@ -161,88 +219,260 @@ export function validateContentPayload(key, value) {
     return { ok: true, key, value: out };
   }
 
-  if (key === 'plans') {
-    if (!Array.isArray(value) || value.length > 20) {
-      return { ok: false, error: 'Danh sách gói không hợp lệ.' };
-    }
+  if (key === 'solutions') {
+    if (!Array.isArray(value) || value.length > 50) return { ok: false, error: 'Danh sách giải pháp không hợp lệ.' };
+    const ids = new Set();
     const out = [];
     for (const raw of value) {
-      if (!raw || typeof raw !== 'object') {
-        return { ok: false, error: 'Dữ liệu gói sai định dạng.' };
-      }
+      if (!raw || typeof raw !== 'object') return { ok: false, error: 'Dữ liệu giải pháp sai định dạng.' };
+      const id = cleanSlug(raw.id, 80) || `giai-phap-${out.length + 1}`;
+      const title = cleanStr(raw.title, 160);
+      if (!title) return { ok: false, error: 'Mỗi giải pháp cần có tiêu đề.' };
+      if (ids.has(id)) return { ok: false, error: `Trùng mã giải pháp: ${id}` };
+      ids.add(id);
+      if (!isSafeLinkUrl(raw.img, true)) return { ok: false, error: `Ảnh giải pháp "${title}" không hợp lệ.` };
+      out.push({
+        id,
+        title,
+        summary: cleanStr(raw.summary, 400),
+        benefits: cleanStr(raw.benefits, 1000),
+        features: Array.isArray(raw.features) ? raw.features.map((f) => cleanStr(f, 200)).filter(Boolean).slice(0, 30) : [],
+        fit: cleanStr(raw.fit, 400),
+        scope: cleanStr(raw.scope, 600),
+        img: cleanStr(raw.img, 300),
+        order: Number.isFinite(Number(raw.order)) ? Number(raw.order) : out.length + 1,
+        published: raw.published !== false,
+      });
+    }
+    return { ok: true, key, value: out };
+  }
+
+  if (key === 'services') {
+    if (!Array.isArray(value) || value.length > 60) return { ok: false, error: 'Danh sách dịch vụ không hợp lệ.' };
+    const out = [];
+    for (const raw of value) {
+      if (!raw || typeof raw !== 'object') return { ok: false, error: 'Dữ liệu dịch vụ sai định dạng.' };
+      const title = cleanStr(raw.title, 160);
+      if (!title) return { ok: false, error: 'Mỗi dịch vụ cần có tiêu đề.' };
+      out.push({
+        id: cleanSlug(raw.id, 80) || `dich-vu-${out.length + 1}`,
+        group: cleanStr(raw.group, 80) || 'Dịch vụ',
+        title,
+        desc: cleanStr(raw.desc, 600),
+        scope: cleanStr(raw.scope, 400),
+        published: raw.published !== false,
+        order: Number.isFinite(Number(raw.order)) ? Number(raw.order) : out.length + 1,
+      });
+    }
+    return { ok: true, key, value: out };
+  }
+
+  if (key === 'plans') {
+    if (!Array.isArray(value) || value.length > 20) return { ok: false, error: 'Danh sách gói không hợp lệ.' };
+    const out = [];
+    for (const raw of value) {
+      if (!raw || typeof raw !== 'object') return { ok: false, error: 'Dữ liệu gói sai định dạng.' };
       const name = cleanStr(raw.name, 80);
       if (!name) return { ok: false, error: 'Mỗi gói cần có tên.' };
+      const priceType = ['contact', 'fixed', 'range', 'from'].includes(String(raw.priceType))
+        ? String(raw.priceType)
+        : 'contact';
       out.push({
+        id: cleanSlug(raw.id, 60) || `goi-${out.length + 1}`,
         name,
-        price: cleanStr(raw.price, 80) || 'Liên hệ',
+        desc: cleanStr(raw.desc, 400),
+        priceType,
+        price: cleanStr(raw.price, 80) || 'Liên hệ báo giá',
         features: cleanStr(raw.features, 1500),
+        ctaLabel: cleanStr(raw.ctaLabel, 80) || `Chọn gói ${name}`,
         hot: Boolean(raw.hot),
+        published: raw.published !== false,
+        order: Number.isFinite(Number(raw.order)) ? Number(raw.order) : out.length + 1,
       });
     }
     return { ok: true, key, value: out };
   }
 
   if (key === 'posts') {
-    if (!Array.isArray(value) || value.length > 200) {
-      return { ok: false, error: 'Danh sách bài viết không hợp lệ.' };
-    }
+    if (!Array.isArray(value) || value.length > 200) return { ok: false, error: 'Danh sách bài viết không hợp lệ.' };
     const out = [];
     for (const raw of value) {
-      if (!raw || typeof raw !== 'object') {
-        return { ok: false, error: 'Dữ liệu bài viết sai định dạng.' };
-      }
+      if (!raw || typeof raw !== 'object') return { ok: false, error: 'Dữ liệu bài viết sai định dạng.' };
       const title = cleanStr(raw.title, 200);
       if (!title) return { ok: false, error: 'Mỗi bài viết cần có tiêu đề.' };
-      const id =
-        cleanStr(raw.id, 80)
-          .toLowerCase()
-          .replace(/[^a-z0-9-_]/g, '') || `bai-${out.length + 1}`;
+      if (!isSafeLinkUrl(raw.img, true)) return { ok: false, error: `Ảnh bài viết "${title}" không hợp lệ.` };
       out.push({
-        id,
+        id: cleanSlug(raw.id, 80) || `bai-${out.length + 1}`,
+        category: cleanStr(raw.category, 80) || 'Kiến thức website',
         title,
         date: cleanStr(raw.date, 20),
+        img: cleanStr(raw.img, 300),
         excerpt: cleanStr(raw.excerpt, 360),
-        body: cleanStr(raw.body, 8000),
+        body: cleanStr(raw.body, 12000),
+        seoTitle: cleanStr(raw.seoTitle, 160),
+        seoDescription: cleanStr(raw.seoDescription, 320),
         published: Boolean(raw.published),
       });
     }
     return { ok: true, key, value: out };
   }
 
-  if (key === 'pages') {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) {
-      return { ok: false, error: 'Dữ liệu trang pháp lý không hợp lệ.' };
+  if (key === 'capabilities') {
+    if (!Array.isArray(value) || value.length > 24) return { ok: false, error: 'Danh sách năng lực không hợp lệ.' };
+    return {
+      ok: true,
+      key,
+      value: value
+        .filter((r) => r && typeof r === 'object' && cleanStr(r.title, 120))
+        .map((r) => ({ title: cleanStr(r.title, 120), desc: cleanStr(r.desc, 400) })),
+    };
+  }
+
+  if (key === 'process') {
+    if (!Array.isArray(value) || value.length > 16) return { ok: false, error: 'Quy trình triển khai không hợp lệ.' };
+    return {
+      ok: true,
+      key,
+      value: value
+        .filter((r) => r && typeof r === 'object' && cleanStr(r.title, 120))
+        .map((r, i) => ({
+          step: cleanStr(r.step, 10) || String(i + 1).padStart(2, '0'),
+          title: cleanStr(r.title, 120),
+          desc: cleanStr(r.desc, 400),
+        })),
+    };
+  }
+
+  if (key === 'home') {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return { ok: false, error: 'Cấu hình trang chủ không hợp lệ.' };
+    if (
+      !isSafeLinkUrl(value.heroImageMain, true) ||
+      !isSafeLinkUrl(value.heroImageSub1, true) ||
+      !isSafeLinkUrl(value.heroImageSub2, true)
+    ) {
+      return { ok: false, error: 'Ảnh Hero phải bắt đầu bằng https:// hoặc /assets/.' };
     }
+    return {
+      ok: true,
+      key,
+      value: {
+        heroKicker: cleanStr(value.heroKicker, 120),
+        heroTitle: cleanStr(value.heroTitle, 200),
+        heroLead: cleanStr(value.heroLead, 500),
+        heroPrimaryCta: cleanStr(value.heroPrimaryCta, 60) || 'Khám phá sản phẩm',
+        heroSecondaryCta: cleanStr(value.heroSecondaryCta, 60) || 'Xem giải pháp',
+        heroTertiaryCta: cleanStr(value.heroTertiaryCta, 60) || 'Nhận tư vấn',
+        heroImageMain: cleanStr(value.heroImageMain, 300),
+        heroImageSub1: cleanStr(value.heroImageSub1, 300),
+        heroImageSub2: cleanStr(value.heroImageSub2, 300),
+        sections: Array.isArray(value.sections)
+          ? value.sections
+              .filter((s) => s && typeof s === 'object' && cleanSlug(s.id, 40))
+              .map((s) => ({
+                id: cleanSlug(s.id, 40),
+                label: cleanStr(s.label, 80) || cleanSlug(s.id, 40),
+                visible: s.visible !== false,
+              }))
+          : [],
+      },
+    };
+  }
+
+  if (key === 'pages') {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return { ok: false, error: 'Dữ liệu trang pháp lý không hợp lệ.' };
     const out = {};
     for (const [pk, pv] of Object.entries(value).slice(0, 20)) {
       const ck = cleanStr(pk, 120);
-      if (ck) out[ck] = cleanStr(pv, 8000);
+      if (ck) out[ck] = cleanStr(pv, 10000);
     }
     return { ok: true, key, value: out };
   }
 
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    return { ok: false, error: 'Dữ liệu cài đặt không hợp lệ.' };
-  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return { ok: false, error: 'Dữ liệu cài đặt không hợp lệ.' };
   const domain = cleanStr(value.domain, 200);
-  if (domain && !isSafeLinkUrl(domain)) {
-    return { ok: false, error: 'Domain phải bắt đầu bằng https://' };
+  if (domain && !isSafeLinkUrl(domain)) return { ok: false, error: 'Domain phải bắt đầu bằng https://' };
+  const facebook = cleanStr(value.facebook, 300);
+  if (facebook && !isSafeLinkUrl(facebook)) return { ok: false, error: 'Link Facebook phải bắt đầu bằng https://' };
+  const logoUrl = cleanStr(value.logoUrl, 300);
+  const faviconUrl = cleanStr(value.faviconUrl, 300);
+  const ogImage = cleanStr(value.ogImage, 300);
+  if (!isSafeLinkUrl(logoUrl, true) || !isSafeLinkUrl(faviconUrl, true) || !isSafeLinkUrl(ogImage, true)) {
+    return { ok: false, error: 'Đường dẫn ảnh logo/favicon/OG không hợp lệ.' };
   }
   const email = cleanStr(value.email, 160);
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-    return { ok: false, error: 'Email liên hệ không hợp lệ.' };
-  }
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, error: 'Email liên hệ không hợp lệ.' };
   return {
     ok: true,
     key,
     value: {
       name: cleanStr(value.name, 80) || 'Xuân Thắng',
       tagline: cleanStr(value.tagline, 200),
-      zalo: cleanStr(value.zalo, 30),
-      email,
       domain: domain || 'https://xuanthang.io.vn',
+      email,
+      phone: cleanStr(value.phone, 40),
+      zalo: cleanStr(value.zalo, 40),
+      facebook,
+      address: cleanStr(value.address, 240),
+      logoUrl,
+      faviconUrl,
+      seoTitle: cleanStr(value.seoTitle, 160),
+      seoDescription: cleanStr(value.seoDescription, 320),
+      ogImage,
+      footerNote: cleanStr(value.footerNote, 300),
     },
   };
+}
+
+export function validateMediaInput(body) {
+  const url = cleanStr(body?.url, 400);
+  const name = cleanStr(body?.name, 120);
+  const category = cleanStr(body?.category, 60) || 'Chung';
+  const alt = cleanStr(body?.alt, 200);
+  const mimeRaw = cleanStr(body?.mime, 60);
+  const allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'image/avif'];
+  const mime = allowedMimes.includes(mimeRaw) ? mimeRaw : 'image/jpeg';
+  if (!url || !isSafeLinkUrl(url, true)) {
+    return { ok: false, error: 'URL ảnh phải bắt đầu bằng https:// hoặc /assets/.' };
+  }
+  if (!name) return { ok: false, error: 'Vui lòng nhập tên gợi nhớ cho ảnh.' };
+  return { ok: true, data: { url, name, category, alt: alt || name, mime } };
+}
+
+export function renderSafeMarkdown(raw) {
+  const lines = String(raw ?? '').split('\n');
+  const out = [];
+  let inList = false;
+  const closeList = () => {
+    if (inList) {
+      out.push('</ul>');
+      inList = false;
+    }
+  };
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      closeList();
+      continue;
+    }
+    if (trimmed.startsWith('## ')) {
+      closeList();
+      out.push(`<h2>${esc(trimmed.slice(3))}</h2>`);
+    } else if (trimmed.startsWith('### ')) {
+      closeList();
+      out.push(`<h3>${esc(trimmed.slice(4))}</h3>`);
+    } else if (trimmed.startsWith('- ')) {
+      if (!inList) {
+        out.push('<ul>');
+        inList = true;
+      }
+      out.push(`<li>${esc(trimmed.slice(2))}</li>`);
+    } else {
+      closeList();
+      out.push(`<p>${esc(trimmed)}</p>`);
+    }
+  }
+  closeList();
+  return out.join('\n');
 }
 
 export async function apiFetch(endpoint, body = undefined) {
@@ -269,6 +499,7 @@ export async function loadSiteData() {
     ...seed,
     ...saved,
     settings: { ...seed.settings, ...(saved.settings || {}) },
+    home: { ...seed.home, ...(saved.home || {}) },
   };
 }
 

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Quản trị | Xuân Thắng</title>
+  <title>Quản trị CMS | Xuân Thắng</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
@@ -14,28 +14,38 @@
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="/">Xuân Thắng</a>
-      <nav class="site-nav admin-top-nav" aria-label="Liên kết quản trị">
+      <nav class="site-nav" aria-label="Liên kết nhanh">
         <a href="/">Xem trang chính</a>
-        <a href="/#/contact">Trang tư vấn</a>
+        <a href="/#/products">Sản phẩm</a>
+        <a href="/#/contact">Trang liên hệ</a>
       </nav>
-      <div class="header-cta">
+      <div class="header-cta" style="gap:12px">
+        <span id="current-user-label" class="field-hint" hidden></span>
         <button type="button" class="btn btn-outline btn-sm" id="logout-btn" hidden>Đăng xuất</button>
       </div>
     </div>
   </header>
 
-  <main class="container site-main admin-main">
+  <main class="container site-main">
     <div id="auth-view" class="auth-card" hidden>
-      <h1 id="auth-title">Đăng nhập quản trị</h1>
-      <p id="auth-desc" class="muted"></p>
+      <h1 id="auth-title" style="font-size:1.6rem">Đăng nhập quản trị</h1>
+      <p id="auth-desc" class="muted" style="font-size:0.92rem"></p>
       <form id="auth-form" class="stack-form">
+        <div class="field" id="auth-user-wrap">
+          <label for="auth-user">Tên đăng nhập</label>
+          <input type="text" id="auth-user" autocomplete="username" placeholder="admin">
+        </div>
+        <div class="field" id="auth-name-wrap" hidden>
+          <label for="auth-display">Tên hiển thị</label>
+          <input type="text" id="auth-display" placeholder="Quản trị viên">
+        </div>
         <div class="field">
-          <label for="auth-pw">Mật khẩu quản trị</label>
+          <label for="auth-pw">Mật khẩu</label>
           <input type="password" id="auth-pw" autocomplete="current-password" required placeholder="Nhập mật khẩu">
         </div>
         <div class="field" id="auth-pw2-wrap" hidden>
           <label for="auth-pw2">Xác nhận mật khẩu</label>
-          <input type="password" id="auth-pw2" autocomplete="new-password" placeholder="Nhập lại mật khẩu (tối thiểu 10 ký tự)">
+          <input type="password" id="auth-pw2" autocomplete="new-password" placeholder="Tối thiểu 10 ký tự">
         </div>
         <button type="submit" class="btn" id="auth-submit">Đăng nhập</button>
         <p id="auth-msg" class="form-feedback" role="status" aria-live="polite"></p>
@@ -45,33 +55,32 @@
     <div id="panel" hidden>
       <div class="admin-head">
         <div>
-          <h1>Quản trị nội dung</h1>
+          <h1 style="font-size:1.75rem">Hệ thống quản trị</h1>
           <p class="muted" id="auth-mode-note"></p>
         </div>
-        <div class="admin-head-actions">
-          <a class="btn btn-outline btn-sm" href="/api/admin/csv" download="leads-xuanthang.csv">Xuất CSV</a>
+        <div class="lead-btn-row">
+          <a class="btn btn-outline btn-sm" id="top-csv-btn" href="/api/admin/csv" download="leads-xuanthang.csv" hidden>Xuất CSV</a>
         </div>
       </div>
 
-      <div class="tab-bar" role="tablist" aria-label="Khu vực quản trị">
-        <button type="button" class="tab-btn is-active" role="tab" data-tab="overview" aria-selected="true">Tổng quan</button>
-        <button type="button" class="tab-btn" role="tab" data-tab="leads" aria-selected="false">Yêu cầu tư vấn</button>
-        <button type="button" class="tab-btn" role="tab" data-tab="projects" aria-selected="false">Dự án</button>
-        <button type="button" class="tab-btn" role="tab" data-tab="plans" aria-selected="false">Gói dịch vụ</button>
-        <button type="button" class="tab-btn" role="tab" data-tab="posts" aria-selected="false">Hướng dẫn</button>
-        <button type="button" class="tab-btn" role="tab" data-tab="settings" aria-selected="false">Cài đặt</button>
-        <button type="button" class="tab-btn" role="tab" data-tab="legal" aria-selected="false">Pháp lý</button>
+      <div class="admin-shell">
+        <aside class="admin-sidebar" id="admin-sidebar" aria-label="Menu quản trị"></aside>
+        <div class="admin-content">
+          <p id="admin-toast" class="form-feedback admin-toast" role="status" aria-live="polite" hidden></p>
+          <section id="tab-overview" class="tab-panel"></section>
+          <section id="tab-leads" class="tab-panel" hidden></section>
+          <section id="tab-home" class="tab-panel" hidden></section>
+          <section id="tab-projects" class="tab-panel" hidden></section>
+          <section id="tab-solutions" class="tab-panel" hidden></section>
+          <section id="tab-services" class="tab-panel" hidden></section>
+          <section id="tab-plans" class="tab-panel" hidden></section>
+          <section id="tab-posts" class="tab-panel" hidden></section>
+          <section id="tab-media" class="tab-panel" hidden></section>
+          <section id="tab-users" class="tab-panel" hidden></section>
+          <section id="tab-settings" class="tab-panel" hidden></section>
+          <section id="tab-system" class="tab-panel" hidden></section>
+        </div>
       </div>
-
-      <p id="admin-toast" class="form-feedback admin-toast" role="status" aria-live="polite" hidden></p>
-
-      <section id="tab-overview" class="tab-panel"></section>
-      <section id="tab-leads" class="tab-panel" hidden></section>
-      <section id="tab-projects" class="tab-panel" hidden></section>
-      <section id="tab-plans" class="tab-panel" hidden></section>
-      <section id="tab-posts" class="tab-panel" hidden></section>
-      <section id="tab-settings" class="tab-panel" hidden></section>
-      <section id="tab-legal" class="tab-panel" hidden></section>
     </div>
   </main>
 

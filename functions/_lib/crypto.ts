@@ -9,6 +9,11 @@ export function randomHex(bytes = 32): string {
   return toHex(arr.buffer);
 }
 
+export async function sha256Hex(data: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', enc.encode(data));
+  return toHex(digest);
+}
+
 export async function signHmac(data: string, secret: string): Promise<string> {
   const key = await crypto.subtle.importKey(
     'raw',
