@@ -5,8 +5,13 @@ import { fileURLToPath } from 'node:url';
 import {
   CONTENT_KEYS,
   USER_ROLES,
+  classifyTrafficSource,
+  detectDeviceCategory,
+  extractReferrerDomain,
   hasPermission,
+  isBotUserAgent,
   isSafeWebhookUrl,
+  validateAnalyticsEvent,
   validateContentPayload,
   validateLeadInput,
   validateLeadUpdate,
@@ -34,7 +39,8 @@ const mediaStore = [
 const usersStore = [];
 const sessionsStore = new Map(); // tokenHash -> { userId, expiresAt, ip, ua, created }
 const auditStore = [];
-let seq = { lead: 1, note: 1, hist: 1, media: 5, user: 1, audit: 1 };
+const analyticsEventsStore = [];
+let seq = { lead: 1, note: 1, hist: 1, media: 5, user: 1, audit: 1, analytics: 1 };
 
 const nowStr = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
 const sha256Hex = (data) => createHash('sha256').update(data).digest('hex');
@@ -166,6 +172,154 @@ const countMediaUsage = (url) => {
 const csvCell = (v) =>
   `"${String(v ?? '').replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
 
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const fmtDay = (d) => d.toISOString().slice(0, 10);
+const addDays = (dayStr, delta) => {
+  const d = new Date(`${dayStr}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + delta);
+  return fmtDay(d);
+};
+const diffDaysInclusive = (from, to) =>
+  Math.max(1, Math.round((new Date(`${to}T00:00:00Z`).getTime() - new Date(`${from}T00:00:00Z`).getTime()) / 86400000) + 1);
+
+function resolveDateRange(query) {
+  const today = fmtDay(new Date());
+  const preset = String(query?.range || '30d');
+  let from = addDays(today, -29);
+  let to = today;
+  if (preset === 'today') { from = today; to = today; }
+  else if (preset === 'yesterday') { from = addDays(today, -1); to = from; }
+  else if (preset === '7d') { from = addDays(today, -6); to = today; }
+  else if (preset === '30d') { from = addDays(today, -29); to = today; }
+  else if (preset === '90d') { from = addDays(today, -89); to = today; }
+  else if (preset === 'this_month') { from = `${today.slice(0, 7)}-01`; to = today; }
+  else if (preset === 'last_month') {
+    const firstThis = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
+    to = fmtDay(new Date(firstThis.getTime() - 86400000));
+    from = `${to.slice(0, 7)}-01`;
+  } else if (preset === 'custom') {
+    const cf = String(query?.from || '');
+    const ct = String(query?.to || '');
+    if (DAY_RE.test(cf) && DAY_RE.test(ct) && cf <= ct) { from = cf; to = ct; }
+  }
+  let days = diffDaysInclusive(from, to);
+  if (days > 180) { from = addDays(to, -179); days = 180; }
+  const prevTo = addDays(from, -1);
+  const prevFrom = addDays(prevTo, -(days - 1));
+  return { preset, from, to, prevFrom, prevTo, days };
+}
+
+const pctDelta = (cur, prev) => (prev === 0 ? (cur === 0 ? 0 : null) : Math.round(((cur - prev) / prev) * 1000) / 10);
+
+function summarizeEvents(rows, leadCount) {
+  const pvRows = rows.filter((r) => r.event_type === 'pageview');
+  const sessions = new Map();
+  const visitors = new Set();
+  for (const r of pvRows) {
+    visitors.add(r.visitor_id);
+    const s = sessions.get(r.session_id) || { views: 0, source: r.source || 'direct', device: r.device || 'desktop', lastPath: r.path, lastCreated: r.created };
+    s.views += 1;
+    if (r.created >= s.lastCreated) { s.lastPath = r.path; s.lastCreated = r.created; }
+    sessions.set(r.session_id, s);
+  }
+  const totalSessions = sessions.size;
+  let bounced = 0;
+  for (const s of sessions.values()) if (s.views === 1) bounced += 1;
+  const pageviews = pvRows.length;
+  return {
+    pageviews,
+    sessions: totalSessions,
+    visitors: visitors.size,
+    bounceRate: totalSessions ? Math.round((bounced / totalSessions) * 1000) / 10 : 0,
+    avgViewsPerSession: totalSessions ? Math.round((pageviews / totalSessions) * 100) / 100 : 0,
+    ctaClicks: rows.filter((r) => r.event_type === 'cta_click').length,
+    formStarts: rows.filter((r) => r.event_type === 'form_start').length,
+    formSubmits: rows.filter((r) => r.event_type === 'form_submit').length,
+    leads: leadCount,
+    conversionRate: totalSessions ? Math.round((leadCount / totalSessions) * 1000) / 10 : 0,
+    _sessions: sessions,
+  };
+}
+
+function buildAnalyticsReport(range, curEvents, prevEvents, curLeads, prevLeadCount) {
+  const cur = summarizeEvents(curEvents, curLeads.length);
+  const prev = summarizeEvents(prevEvents, prevLeadCount);
+  const dayMap = new Map();
+  for (let i = 0; i < range.days; i += 1) {
+    const d = addDays(range.from, i);
+    dayMap.set(d, { day: d, pageviews: 0, sessions: new Set(), visitors: new Set(), leads: 0, ctaClicks: 0 });
+  }
+  for (const r of curEvents) {
+    const b = dayMap.get(r.day);
+    if (!b) continue;
+    if (r.event_type === 'pageview') { b.pageviews += 1; b.sessions.add(r.session_id); b.visitors.add(r.visitor_id); }
+    else if (r.event_type === 'cta_click') b.ctaClicks += 1;
+  }
+  for (const l of curLeads) {
+    const b = dayMap.get(String(l.created || '').slice(0, 10));
+    if (b) b.leads += 1;
+  }
+  const inc = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+  const top = (m, limit = 10) => [...m.entries()].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count).slice(0, limit);
+  const sourceMap = new Map(), deviceMap = new Map(), refMap = new Map(), exitMap = new Map();
+  for (const s of cur._sessions.values()) { inc(sourceMap, s.source); inc(deviceMap, s.device); inc(exitMap, s.lastPath); }
+  const pageMap = new Map(), serviceMap = new Map(), solutionMap = new Map(), projectMap = new Map(), postMap = new Map(), ctaMap = new Map();
+  let planViews = 0;
+  for (const r of curEvents) {
+    if (r.event_type === 'pageview') {
+      const p = pageMap.get(r.path) || { views: 0, sessions: new Set() };
+      p.views += 1; p.sessions.add(r.session_id); pageMap.set(r.path, p);
+      if (r.is_landing && r.referrer_domain) inc(refMap, r.referrer_domain);
+    } else if (r.event_type === 'service_view') inc(serviceMap, r.label || r.path);
+    else if (r.event_type === 'solution_view') inc(solutionMap, r.label || r.path);
+    else if (r.event_type === 'project_view') inc(projectMap, r.label || r.path);
+    else if (r.event_type === 'post_view') inc(postMap, r.label || r.path);
+    else if (r.event_type === 'plan_view') planViews += 1;
+    else if (r.event_type === 'cta_click') inc(ctaMap, r.label || r.path);
+  }
+  const leadStatusMap = new Map(), leadPickMap = new Map(), leadTypeMap = new Map();
+  for (const l of curLeads) { inc(leadStatusMap, l.status || 'Mới'); inc(leadPickMap, l.pick || 'Tư vấn chung'); inc(leadTypeMap, l.customer_type || 'Khác'); }
+  const { _sessions: _d1, ...summary } = cur;
+  const { _sessions: _d2, ...prevSummary } = prev;
+  return {
+    range,
+    hasData: curEvents.length > 0 || curLeads.length > 0,
+    summary: {
+      ...summary,
+      prev: prevSummary,
+      trends: {
+        pageviews: pctDelta(summary.pageviews, prevSummary.pageviews),
+        sessions: pctDelta(summary.sessions, prevSummary.sessions),
+        visitors: pctDelta(summary.visitors, prevSummary.visitors),
+        leads: pctDelta(summary.leads, prevSummary.leads),
+        ctaClicks: pctDelta(summary.ctaClicks, prevSummary.ctaClicks),
+        conversionRate: pctDelta(summary.conversionRate, prevSummary.conversionRate),
+      },
+    },
+    daily: [...dayMap.values()].map((b) => ({ day: b.day, pageviews: b.pageviews, sessions: b.sessions.size, visitors: b.visitors.size, leads: b.leads, ctaClicks: b.ctaClicks })),
+    sources: top(sourceMap, 10),
+    devices: top(deviceMap, 5),
+    referrers: top(refMap, 10),
+    topPages: [...pageMap.entries()].map(([p, v]) => {
+      const exits = exitMap.get(p) || 0;
+      return { path: p, views: v.views, sessions: v.sessions.size, exits, exitRate: v.sessions.size ? Math.round((exits / v.sessions.size) * 1000) / 10 : 0 };
+    }).sort((a, b) => b.views - a.views).slice(0, 12),
+    topServices: top(serviceMap, 10),
+    topSolutions: top(solutionMap, 10),
+    topProjects: top(projectMap, 10),
+    topPosts: top(postMap, 10),
+    topCtas: top(ctaMap, 10),
+    funnel: [
+      { step: 'Phiên truy cập', count: summary.sessions },
+      { step: 'Xem Dịch vụ / Bảng giá', count: [...serviceMap.values()].reduce((a, b) => a + b, 0) + planViews },
+      { step: 'Nhấn CTA tư vấn', count: summary.ctaClicks },
+      { step: 'Bắt đầu điền biểu mẫu', count: summary.formStarts },
+      { step: 'Gửi yêu cầu thành công', count: summary.leads },
+    ],
+    leadBreakdown: { byStatus: top(leadStatusMap, 12), byPick: top(leadPickMap, 10), byCustomerType: top(leadTypeMap, 8) },
+  };
+}
+
 const app = express();
 app.set('trust proxy', 1);
 
@@ -205,6 +359,45 @@ app.use('/api', (req, res) => {
 
   if (apiPath === 'content' && !isPost) {
     return res.json(getAllContent());
+  }
+
+  if (apiPath === 'analytics/event' && isPost) {
+    if (isBotUserAgent(ua)) return res.json({ ok: true, ignored: 'bot' });
+    if (isRateLimited(`ana:${ip}`, 60)) return res.status(429).json({ error: 'Quá nhiều sự kiện thống kê.' });
+    const checked = validateAnalyticsEvent(body);
+    if (!checked.ok) return res.status(400).json({ error: checked.error });
+    const d = checked.data;
+    const now = Date.now();
+    const day = fmtDay(new Date());
+    const cutoffDay = addDays(day, -180);
+    const dup = analyticsEventsStore.some(
+      (ev) => ev.session_id === d.session_id && ev.event_type === d.event_type && ev.path === d.path && ev.label === d.label && now - ev._ts < 5000
+    );
+    if (dup) return res.json({ ok: true, ignored: 'duplicate' });
+    const selfHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(':')[0];
+    const refDomain = extractReferrerDomain(d.referrer, selfHost);
+    const dailySalt = `${process.env.SESSION_SECRET || 'xt-daily-salt'}:${day}`;
+    analyticsEventsStore.push({
+      id: seq.analytics++,
+      event_type: d.event_type,
+      path: d.path,
+      label: d.label,
+      referrer_domain: refDomain,
+      source: classifyTrafficSource(refDomain),
+      device: detectDeviceCategory(ua),
+      session_id: d.session_id,
+      visitor_id: sha256Hex(`${dailySalt}:${d.session_id}`).slice(0, 32),
+      is_landing: d.is_landing,
+      day,
+      created: nowStr(),
+      _ts: now,
+    });
+    if (analyticsEventsStore.length > 20000) {
+      while (analyticsEventsStore.length > 15000 || (analyticsEventsStore[0] && analyticsEventsStore[0].day < cutoffDay)) {
+        analyticsEventsStore.shift();
+      }
+    }
+    return res.json({ ok: true });
   }
 
   if (apiPath === 'leads' && isPost) {
@@ -341,9 +534,39 @@ app.use('/api', (req, res) => {
         users: usersStore.length,
         media: mediaStore.length,
         auditLogs: auditStore.length,
+        analyticsEvents: analyticsEventsStore.length,
       },
       webhookConfigured: Boolean(process.env.WEBHOOK_URL && isSafeWebhookUrl(process.env.WEBHOOK_URL)),
     });
+  }
+
+  if (apiPath === 'admin/analytics' && !isPost) {
+    if (deny('analytics')) return;
+    const range = resolveDateRange(req.query);
+    const curEvents = analyticsEventsStore.filter((e) => e.day >= range.from && e.day <= range.to);
+    const prevEvents = analyticsEventsStore.filter((e) => e.day >= range.prevFrom && e.day <= range.prevTo);
+    const curLeads = leadsStore.filter((l) => {
+      const d = String(l.created || '').slice(0, 10);
+      return d >= range.from && d <= range.to;
+    });
+    const prevLeadCount = leadsStore.filter((l) => {
+      const d = String(l.created || '').slice(0, 10);
+      return d >= range.prevFrom && d <= range.prevTo;
+    }).length;
+    return res.json(buildAnalyticsReport(range, curEvents, prevEvents, curLeads, prevLeadCount));
+  }
+
+  if (apiPath === 'admin/analytics/csv' && !isPost) {
+    if (deny('analytics')) return;
+    const range = resolveDateRange(req.query);
+    const rows = analyticsEventsStore
+      .filter((e) => e.day >= range.from && e.day <= range.to)
+      .slice()
+      .reverse()
+      .map((r) => [r.day, r.event_type, r.path, r.label, r.source, r.referrer_domain, r.device, r.created].map(csvCell).join(','));
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="analytics-${range.from}-to-${range.to}.csv"`);
+    return res.send('\uFEFFday,event_type,path,label,source,referrer_domain,device,created\n' + rows.join('\n'));
   }
 
   if (apiPath === 'admin/leads' && !isPost) {

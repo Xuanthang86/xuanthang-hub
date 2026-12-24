@@ -507,7 +507,13 @@ export function homeView(D) {
         </div>
       </div>
     </section>
-    ${orderedIds.filter((id) => isShown(id) && sectionRenderers[id]).map((id) => sectionRenderers[id]()).join('')}
+    ${orderedIds
+      .filter((id) => isShown(id) && sectionRenderers[id])
+      .map((id, idx) => {
+        const bandCls = idx % 3 === 1 ? 'section-band section-band-blue' : idx % 3 === 2 ? 'section-band section-band-cyan' : 'section-band section-band-surface';
+        return `<div class="${bandCls}">${sectionRenderers[id]()}</div>`;
+      })
+      .join('')}
     ${ctaBand()}`;
 }
 
@@ -1019,7 +1025,7 @@ export function legalView(D) {
 export function renderFooterHtml(D) {
   const s = D.settings || {};
   const brand = s.name || DEFAULT_BRAND.name;
-  const markUrl = safeHref(s.logoMarkUrl || DEFAULT_BRAND.logoMarkUrl, true);
+  const markUrl = safeHref(s.logoMarkLightUrl || DEFAULT_BRAND.logoMarkLightUrl, true);
   const year = new Date().getFullYear();
   const zaloHref = s.zalo ? safeHref(`https://zalo.me/${String(s.zalo).replace(/\D/g, '')}`) : '';
   const fbHref = safeHref(s.facebook);
@@ -1082,6 +1088,7 @@ export function renderFooterHtml(D) {
     <div class="container footer-bottom-inner">
       <span>© ${year} ${esc(brand)}. Bảo lưu mọi quyền.</span>
       <div class="footer-bottom-links">
+        <button type="button" class="footer-link-btn" id="privacy-prefs-btn">Tùy chọn thống kê</button>
         <a href="/legal">Bảo mật &amp; dữ liệu cá nhân</a>
         <a href="/legal">Điều khoản sử dụng</a>
         <a href="/contact">Liên hệ</a>

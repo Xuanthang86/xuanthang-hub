@@ -58,11 +58,105 @@ export const ROLE_LABELS = {
 };
 
 export const ROLE_PERMISSIONS = {
-  super_admin: ['dashboard', 'content', 'media', 'leads', 'leads_delete', 'users', 'audit', 'backup', 'restore'],
-  admin: ['dashboard', 'content', 'media', 'leads', 'leads_delete', 'audit', 'backup'],
-  content_manager: ['dashboard', 'content', 'media'],
-  sales: ['dashboard', 'leads'],
+  super_admin: ['dashboard', 'analytics', 'content', 'media', 'leads', 'leads_delete', 'users', 'audit', 'backup', 'restore'],
+  admin: ['dashboard', 'analytics', 'content', 'media', 'leads', 'leads_delete', 'audit', 'backup'],
+  content_manager: ['dashboard', 'analytics', 'content', 'media'],
+  sales: ['dashboard', 'analytics', 'leads'],
 };
+
+export const ANALYTICS_EVENT_TYPES = [
+  'pageview',
+  'service_view',
+  'solution_view',
+  'plan_view',
+  'project_view',
+  'post_view',
+  'cta_click',
+  'form_start',
+  'form_submit',
+];
+
+export const ANALYTICS_SOURCE_LABELS = {
+  direct: 'Trực tiếp',
+  organic: 'Google / Tìm kiếm',
+  facebook: 'Facebook',
+  zalo: 'Zalo',
+  social: 'Mạng xã hội khác',
+  referral: 'Giới thiệu (Referral)',
+  unknown: 'Không xác định',
+};
+
+export const ANALYTICS_DEVICE_LABELS = {
+  desktop: 'Máy tính (Desktop)',
+  tablet: 'Máy tính bảng (Tablet)',
+  mobile: 'Điện thoại (Mobile)',
+};
+
+export function sanitizeAnalyticsPath(raw) {
+  const s = cleanStr(raw, 200).split('?')[0].split('#')[0];
+  if (!s.startsWith('/')) return '';
+  if (s.startsWith('/admin') || s.startsWith('/api')) return '';
+  return s.replace(/\/+$/, '') || '/';
+}
+
+export function extractReferrerDomain(raw, selfHost = '') {
+  const s = cleanStr(raw, 300);
+  if (!s) return '';
+  try {
+    const u = new URL(s);
+    const host = u.hostname.toLowerCase().replace(/^www\./, '');
+    const self = String(selfHost || '').toLowerCase().replace(/^www\./, '');
+    if (!host || (self && host === self)) return '';
+    return host.slice(0, 120);
+  } catch {
+    return '';
+  }
+}
+
+export function classifyTrafficSource(refDomain) {
+  const d = String(refDomain || '').toLowerCase();
+  if (!d) return 'direct';
+  if (/(^|\.)google\.|bing\.com|duckduckgo\.com|yahoo\.com|coccoc\.com|baidu\.com|yandex\./.test(d)) return 'organic';
+  if (/(^|\.)facebook\.com|fb\.com|fb\.me|l\.facebook\.com|m\.facebook\.com/.test(d)) return 'facebook';
+  if (/(^|\.)zalo\.me|chat\.zalo\.me|zaloapp\.com/.test(d)) return 'zalo';
+  if (/(^|\.)tiktok\.com|youtube\.com|youtu\.be|instagram\.com|linkedin\.com|t\.co|x\.com|twitter\.com|threads\.net|reddit\.com/.test(d)) return 'social';
+  return 'referral';
+}
+
+export function detectDeviceCategory(ua) {
+  const s = String(ua || '').toLowerCase();
+  if (/ipad|tablet|playbook|silk|(android(?!.*mobile))/.test(s)) return 'tablet';
+  if (/mobile|iphone|ipod|android|blackberry|opera mini|iemobile|wpdesktop/.test(s)) return 'mobile';
+  return 'desktop';
+}
+
+export function isBotUserAgent(ua) {
+  const s = String(ua || '').toLowerCase();
+  if (!s || s.length < 10) return true;
+  return /bot|crawler|spider|slurp|lighthouse|headlesschrome|pingdom|uptime|pagespeed|facebookexternalhit|bingpreview|ahrefs|semrush|mj12bot|curl\/|wget\/|python-requests/.test(s);
+}
+
+export function validateAnalyticsEvent(body) {
+  const eventType = cleanStr(body?.event_type, 30);
+  if (!ANALYTICS_EVENT_TYPES.includes(eventType)) return { ok: false, error: 'Loại sự kiện không hợp lệ.' };
+  const path = sanitizeAnalyticsPath(body?.path);
+  if (!path) return { ok: false, error: 'Đường dẫn sự kiện không hợp lệ.' };
+  const label = cleanStr(body?.label, 100);
+  const referrer = cleanStr(body?.referrer, 300);
+  const sessionId = cleanStr(body?.session_id, 64).replace(/[^a-zA-Z0-9_-]/g, '');
+  if (sessionId.length < 8) return { ok: false, error: 'Phiên thống kê không hợp lệ.' };
+  return {
+    ok: true,
+    data: {
+      event_type: eventType,
+      path,
+      label,
+      referrer,
+      session_id: sessionId,
+      is_landing: body?.is_landing === true || body?.is_landing === 1 ? 1 : 0,
+    },
+  };
+}
 
 export function hasPermission(role, perm) {
   return (ROLE_PERMISSIONS[role] || []).includes(perm);
@@ -110,17 +204,25 @@ export const DEFAULT_BRAND = {
   name: 'MẠCH SỐ',
   nameLatin: 'MACH SO',
   shortName: 'MS',
-  englishDesc: 'Digital Products & Solutions',
+  englishDesc: 'Digital Solutions & Web',
   tagline: 'Kết nối công nghệ, mở lối giải pháp.',
   taglineEn: 'Connecting Technology, Creating Digital Possibilities.',
   domain: 'https://xuanthang.io.vn',
-  logoUrl: '',
+  logoUrl: '/assets/brand/logo-horizontal.svg',
+  logoDarkUrl: '/assets/brand/logo-horizontal-dark.svg',
   logoMarkUrl: '/assets/brand/logo-mark.svg',
+  logoMarkLightUrl: '/assets/brand/logo-mark-light.svg',
+  logoStackedUrl: '/assets/brand/logo-stacked.svg',
   faviconUrl: '/assets/brand/favicon.svg',
-  appleTouchIconUrl: '/assets/brand/logo-mark.svg',
+  appleTouchIconUrl: '/assets/brand/apple-touch-icon.svg',
   primaryColor: '#168BEB',
   primaryHoverColor: '#0875CE',
-  darkColor: '#12345A',
+  cyanColor: '#12A6C7',
+  darkColor: '#123F61',
+  headerStartColor: '#0B6EC2',
+  headerEndColor: '#0A7C93',
+  footerStartColor: '#103A59',
+  footerEndColor: '#0C6275',
 };
 
 export function isValidHexColor(raw) {
@@ -128,17 +230,38 @@ export function isValidHexColor(raw) {
   return !s || /^#[0-9a-fA-F]{6}$/.test(s);
 }
 
+export function getContrastRatio(hex1, hex2) {
+  const lum = (hex) => {
+    const h = String(hex || '').replace('#', '');
+    if (!/^[0-9a-fA-F]{6}$/.test(h)) return 0;
+    const rgb = [0, 2, 4].map((i) => {
+      const c = parseInt(h.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  };
+  const l1 = lum(hex1);
+  const l2 = lum(hex2);
+  const hi = Math.max(l1, l2);
+  const lo = Math.min(l1, l2);
+  return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
+}
+
 export function applyBrandTheme(settings) {
   if (typeof document === 'undefined' || !settings) return;
   const root = document.documentElement;
-  if (isValidHexColor(settings.primaryColor) && settings.primaryColor) {
-    root.style.setProperty('--primary', settings.primaryColor);
-  }
-  if (isValidHexColor(settings.primaryHoverColor) && settings.primaryHoverColor) {
-    root.style.setProperty('--primary-hover', settings.primaryHoverColor);
-  }
-  if (isValidHexColor(settings.darkColor) && settings.darkColor) {
-    root.style.setProperty('--primary-dark', settings.darkColor);
+  const pairs = [
+    ['--primary', settings.primaryColor],
+    ['--primary-hover', settings.primaryHoverColor],
+    ['--cyan', settings.cyanColor],
+    ['--primary-dark', settings.darkColor],
+    ['--header-start', settings.headerStartColor],
+    ['--header-end', settings.headerEndColor],
+    ['--footer-start', settings.footerStartColor],
+    ['--footer-end', settings.footerEndColor],
+  ];
+  for (const [cssVar, val] of pairs) {
+    if (isValidHexColor(val) && val) root.style.setProperty(cssVar, val);
   }
   const favHref = safeHref(settings.faviconUrl, true);
   if (favHref) {
@@ -508,24 +631,39 @@ export function validateContentPayload(key, value) {
   const facebook = cleanStr(value.facebook, 300);
   if (facebook && !isSafeLinkUrl(facebook)) return { ok: false, error: 'Link Facebook phải bắt đầu bằng https://' };
   const logoUrl = cleanStr(value.logoUrl, 300);
+  const logoDarkUrl = cleanStr(value.logoDarkUrl, 300);
   const logoMarkUrl = cleanStr(value.logoMarkUrl, 300);
+  const logoMarkLightUrl = cleanStr(value.logoMarkLightUrl, 300);
+  const logoStackedUrl = cleanStr(value.logoStackedUrl, 300);
   const faviconUrl = cleanStr(value.faviconUrl, 300);
   const appleTouchIconUrl = cleanStr(value.appleTouchIconUrl, 300);
   const ogImage = cleanStr(value.ogImage, 300);
   if (
     !isSafeLinkUrl(logoUrl, true) ||
+    !isSafeLinkUrl(logoDarkUrl, true) ||
     !isSafeLinkUrl(logoMarkUrl, true) ||
+    !isSafeLinkUrl(logoMarkLightUrl, true) ||
+    !isSafeLinkUrl(logoStackedUrl, true) ||
     !isSafeLinkUrl(faviconUrl, true) ||
     !isSafeLinkUrl(appleTouchIconUrl, true) ||
     !isSafeLinkUrl(ogImage, true)
   ) {
     return { ok: false, error: 'Đường dẫn ảnh logo/favicon/OG không hợp lệ.' };
   }
-  const primaryColor = cleanStr(value.primaryColor, 10);
-  const primaryHoverColor = cleanStr(value.primaryHoverColor, 10);
-  const darkColor = cleanStr(value.darkColor, 10);
-  if (!isValidHexColor(primaryColor) || !isValidHexColor(primaryHoverColor) || !isValidHexColor(darkColor)) {
-    return { ok: false, error: 'Mã màu thương hiệu phải theo định dạng #RRGGBB.' };
+  const colorFields = {
+    primaryColor: cleanStr(value.primaryColor, 10),
+    primaryHoverColor: cleanStr(value.primaryHoverColor, 10),
+    cyanColor: cleanStr(value.cyanColor, 10),
+    darkColor: cleanStr(value.darkColor, 10),
+    headerStartColor: cleanStr(value.headerStartColor, 10),
+    headerEndColor: cleanStr(value.headerEndColor, 10),
+    footerStartColor: cleanStr(value.footerStartColor, 10),
+    footerEndColor: cleanStr(value.footerEndColor, 10),
+  };
+  for (const hex of Object.values(colorFields)) {
+    if (!isValidHexColor(hex)) {
+      return { ok: false, error: 'Mã màu thương hiệu phải theo định dạng #RRGGBB.' };
+    }
   }
   const email = cleanStr(value.email, 160);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, error: 'Email liên hệ không hợp lệ.' };
@@ -548,12 +686,20 @@ export function validateContentPayload(key, value) {
       legalOwner: cleanStr(value.legalOwner, 200),
       privacyContact: cleanStr(value.privacyContact, 160),
       logoUrl,
+      logoDarkUrl,
       logoMarkUrl,
+      logoMarkLightUrl,
+      logoStackedUrl,
       faviconUrl,
       appleTouchIconUrl,
-      primaryColor: primaryColor || DEFAULT_BRAND.primaryColor,
-      primaryHoverColor: primaryHoverColor || DEFAULT_BRAND.primaryHoverColor,
-      darkColor: darkColor || DEFAULT_BRAND.darkColor,
+      primaryColor: colorFields.primaryColor || DEFAULT_BRAND.primaryColor,
+      primaryHoverColor: colorFields.primaryHoverColor || DEFAULT_BRAND.primaryHoverColor,
+      cyanColor: colorFields.cyanColor || DEFAULT_BRAND.cyanColor,
+      darkColor: colorFields.darkColor || DEFAULT_BRAND.darkColor,
+      headerStartColor: colorFields.headerStartColor || DEFAULT_BRAND.headerStartColor,
+      headerEndColor: colorFields.headerEndColor || DEFAULT_BRAND.headerEndColor,
+      footerStartColor: colorFields.footerStartColor || DEFAULT_BRAND.footerStartColor,
+      footerEndColor: colorFields.footerEndColor || DEFAULT_BRAND.footerEndColor,
       seoTitle: cleanStr(value.seoTitle, 160),
       seoDescription: cleanStr(value.seoDescription, 320),
       ogImage,

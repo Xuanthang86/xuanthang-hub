@@ -1,4 +1,5 @@
 import { DEFAULT_BRAND, apiFetch, applyBrandTheme, loadSiteData, safeHref, validateLeadInput } from '../shared.js';
+import { initAnalytics, openPrivacyBar, trackCta, trackFormStart, trackFormSubmit, trackPageView } from './analytics.js';
 import { updateSeo } from './seo.js';
 import {
   aboutView,
@@ -109,6 +110,7 @@ function render() {
   const brandName = s.name || DEFAULT_BRAND.name;
   const appEl = $('#app');
   let html = '';
+  let viewTitle = '';
 
   if (route === 'products') {
     html = productsPageView(D, activeGroup, searchQuery);
@@ -124,6 +126,7 @@ function render() {
   } else if (route === 'p') {
     const p = sortedProjects(D).find((x) => x.id === id);
     if (p) {
+      viewTitle = p.title;
       html = projectDetailView(D, p);
       updateSeo(s, {
         title: `${p.title} – Dự án tham khảo | ${brandName}`,
@@ -143,6 +146,7 @@ function render() {
   } else if (route === 'solutions') {
     html = solutionsPageView(D, id);
     const sol = id ? sortedSolutions(D).find((x) => x.id === id) : null;
+    if (sol) viewTitle = sol.title;
     updateSeo(s, {
       title: sol ? (sol.seoTitle || `${sol.title} | ${brandName}`) : `Giải pháp website & chuyển đổi số | ${brandName}`,
       description: sol ? (sol.seoDescription || sol.summary) : 'Giải pháp website cho cửa hàng bán lẻ, doanh nghiệp, dịch vụ, du lịch/lưu trú và quản lý nội bộ.',
@@ -157,6 +161,7 @@ function render() {
   } else if (route === 'services') {
     const sv = id ? sortedServices(D).find((x) => x.id === id) : null;
     if (id && sv) {
+      viewTitle = sv.title;
       html = serviceDetailView(D, sv);
       updateSeo(s, {
         title: sv.seoTitle || `${sv.title} | ${brandName}`,
@@ -199,6 +204,7 @@ function render() {
     const res = blogView(D, id, activeBlogCat);
     html = res.html;
     if (res.post) {
+      viewTitle = res.post.title;
       updateSeo(s, {
         title: res.post.seoTitle || `${res.post.title} | ${brandName}`,
         description: res.post.seoDescription || res.post.excerpt,
@@ -268,6 +274,7 @@ function render() {
   updateActiveNav(route);
   closeMobileNav();
   wireImageFallbacks();
+  trackPageView(pathname, route, id, viewTitle);
 
   const qInput = $('#q');
   if (qInput) {
@@ -310,6 +317,13 @@ function render() {
 
   const form = $('#lead-form');
   if (form) {
+    let startedForm = false;
+    form.addEventListener('focusin', () => {
+      if (!startedForm) {
+        startedForm = true;
+        trackFormStart(pathname);
+      }
+    });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const msg = $('#lead-msg');
@@ -346,6 +360,7 @@ function render() {
         if (res.ok) {
           msg.className = 'form-feedback is-ok';
           msg.textContent = 'Đã nhận yêu cầu tư vấn. Cảm ơn bạn đã liên hệ!';
+          trackFormSubmit(checked.data.pick, pathname);
           form.reset();
         } else {
           msg.className = 'form-feedback is-err';
@@ -371,12 +386,23 @@ function isSpaHref(href) {
 }
 
 function handleGlobalClick(e) {
+  const prefBtn = e.target.closest('#privacy-prefs-btn');
+  if (prefBtn) {
+    e.preventDefault();
+    openPrivacyBar(true);
+    return;
+  }
+
   const link = e.target.closest('a[href]');
   if (!link) return;
+  const rawHref = link.getAttribute('href') || '';
+  if (link.classList.contains('btn-primary') || link.classList.contains('btn-nav-cta') || rawHref.startsWith('/contact')) {
+    const label = (link.textContent || rawHref).trim().slice(0, 80);
+    trackCta(label, window.location.pathname);
+  }
   if (link.target === '_blank' || link.hasAttribute('download')) return;
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
 
-  const rawHref = link.getAttribute('href') || '';
   if (rawHref.startsWith('#/')) {
     e.preventDefault();
     navigate(rawHref.slice(1));
@@ -419,12 +445,17 @@ async function init() {
     const brandEl = $('#brand');
     if (brandNameEl) brandNameEl.textContent = brandName;
     if (brandSubEl) brandSubEl.textContent = s.englishDesc || DEFAULT_BRAND.englishDesc;
-    if (brandMarkImg && safeHref(s.logoMarkUrl, true)) {
-      brandMarkImg.setAttribute('src', safeHref(s.logoMarkUrl, true));
+    const headerMark = safeHref(s.logoMarkLightUrl || DEFAULT_BRAND.logoMarkLightUrl, true);
+    if (brandMarkImg && headerMark) {
+      brandMarkImg.setAttribute('src', headerMark);
     }
     if (brandEl) brandEl.setAttribute('aria-label', `${brandName} - Trang chủ`);
     $('#foot').innerHTML = renderFooterHtml(D);
     render();
+    initAnalytics(() => {
+      const cur = parseRoute();
+      trackPageView(cur.pathname, cur.route, cur.id, '');
+    });
   } catch {
     $('#app').innerHTML = '<div class="empty-state"><h2>Chưa tải được dữ liệu</h2><p>Vui lòng tải lại trang sau ít phút.</p></div>';
   }

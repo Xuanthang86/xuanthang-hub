@@ -130,3 +130,39 @@ CREATE TABLE IF NOT EXISTS hits (
 );
 
 CREATE INDEX IF NOT EXISTS idx_hits_expires ON hits(expires_at);
+
+-- Synced with migrations/0003_analytics.sql (first-party privacy-safe analytics)
+CREATE TABLE IF NOT EXISTS analytics_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  event_type TEXT NOT NULL CHECK (
+    event_type IN (
+      'pageview',
+      'service_view',
+      'solution_view',
+      'plan_view',
+      'project_view',
+      'post_view',
+      'cta_click',
+      'form_start',
+      'form_submit'
+    )
+  ),
+  path TEXT NOT NULL CHECK (length(path) <= 200),
+  label TEXT NOT NULL DEFAULT '' CHECK (length(label) <= 100),
+  referrer_domain TEXT NOT NULL DEFAULT '' CHECK (length(referrer_domain) <= 120),
+  source TEXT NOT NULL DEFAULT 'direct' CHECK (
+    source IN ('direct', 'organic', 'facebook', 'zalo', 'social', 'referral', 'unknown')
+  ),
+  device TEXT NOT NULL DEFAULT 'desktop' CHECK (device IN ('desktop', 'tablet', 'mobile')),
+  session_id TEXT NOT NULL CHECK (length(session_id) <= 64),
+  visitor_id TEXT NOT NULL CHECK (length(visitor_id) <= 64),
+  is_landing INTEGER NOT NULL DEFAULT 0,
+  day TEXT NOT NULL CHECK (length(day) = 10),
+  created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_analytics_day_type ON analytics_events(day, event_type);
+CREATE INDEX IF NOT EXISTS idx_analytics_session_day ON analytics_events(session_id, day);
+CREATE INDEX IF NOT EXISTS idx_analytics_path_day ON analytics_events(path, day);
+CREATE INDEX IF NOT EXISTS idx_analytics_source_day ON analytics_events(source, day);
+CREATE INDEX IF NOT EXISTS idx_analytics_device_day ON analytics_events(device, day);

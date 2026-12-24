@@ -1,4 +1,4 @@
-import { ROLE_LABELS, USER_ROLES, apiFetch, loadSiteData } from '../shared.js';
+import { DEFAULT_BRAND, ROLE_LABELS, USER_ROLES, apiFetch, getContrastRatio, isValidHexColor, loadSiteData, safeHref } from '../shared.js';
 import { $, confirmActionButton, el, field, statusBadge, toast } from './dom.js';
 
 export function renderMedia(state, refreshMedia) {
@@ -128,21 +128,53 @@ export function renderUsers(state, refreshUsersAndAudit) {
 export function renderSettings(state, saveContent) {
   const box = $('#tab-settings');
   const s = state.D.settings || {};
+
+  const normalizeHex = (v, fallback) => {
+    const t = String(v || '').trim();
+    const withHash = t && !t.startsWith('#') ? `#${t}` : t;
+    return withHash && isValidHexColor(withHash) ? withHash : fallback;
+  };
+
+  const makeColorPair = (initialHex, fallbackHex, onChange) => {
+    const startVal = normalizeHex(initialHex, fallbackHex);
+    const picker = el('input', { type: 'color', value: startVal, 'aria-label': 'Chọn màu' });
+    const text = el('input', { value: startVal, placeholder: fallbackHex, pattern: '^#?[0-9a-fA-F]{6}$' });
+    picker.addEventListener('input', () => {
+      text.value = picker.value.toUpperCase();
+      onChange();
+    });
+    text.addEventListener('input', () => {
+      const n = normalizeHex(text.value, '');
+      if (n) picker.value = n;
+      onChange();
+    });
+    return {
+      picker,
+      text,
+      wrap: el('div', { class: 'color-input-row' }, picker, text),
+      getValue: () => normalizeHex(text.value, fallbackHex),
+      setValue: (hex) => {
+        picker.value = hex;
+        text.value = hex;
+      },
+    };
+  };
+
   const fields = {
-    name: el('input', { value: s.name || '' }),
+    name: el('input', { value: s.name || DEFAULT_BRAND.name }),
     nameLatin: el('input', { value: s.nameLatin || '', placeholder: 'MACH SO' }),
     shortName: el('input', { value: s.shortName || '', placeholder: 'MS' }),
-    englishDesc: el('input', { value: s.englishDesc || '', placeholder: 'Digital Products & Solutions' }),
+    englishDesc: el('input', { value: s.englishDesc || DEFAULT_BRAND.englishDesc, placeholder: 'Digital Solutions & Web' }),
     tagline: el('input', { value: s.tagline || '' }),
     taglineEn: el('input', { value: s.taglineEn || '', placeholder: 'Connecting Technology, Creating Digital Possibilities.' }),
-    logoUrl: el('input', { value: s.logoUrl || '', placeholder: '/assets/brand/logo-horizontal.svg (tùy chọn)' }),
-    logoMarkUrl: el('input', { value: s.logoMarkUrl || '', placeholder: '/assets/brand/logo-mark.svg' }),
-    faviconUrl: el('input', { value: s.faviconUrl || '', placeholder: '/assets/brand/favicon.svg' }),
-    appleTouchIconUrl: el('input', { value: s.appleTouchIconUrl || '', placeholder: '/assets/brand/logo-mark.svg' }),
-    primaryColor: el('input', { value: s.primaryColor || '', placeholder: '#168BEB', pattern: '^#?[0-9a-fA-F]{6}$' }),
-    primaryHoverColor: el('input', { value: s.primaryHoverColor || '', placeholder: '#0875CE', pattern: '^#?[0-9a-fA-F]{6}$' }),
-    darkColor: el('input', { value: s.darkColor || '', placeholder: '#12345A', pattern: '^#?[0-9a-fA-F]{6}$' }),
-    domain: el('input', { value: s.domain || 'https://xuanthang.io.vn' }),
+    logoUrl: el('input', { value: s.logoUrl || DEFAULT_BRAND.logoUrl }),
+    logoDarkUrl: el('input', { value: s.logoDarkUrl || DEFAULT_BRAND.logoDarkUrl }),
+    logoMarkUrl: el('input', { value: s.logoMarkUrl || DEFAULT_BRAND.logoMarkUrl }),
+    logoMarkLightUrl: el('input', { value: s.logoMarkLightUrl || DEFAULT_BRAND.logoMarkLightUrl }),
+    logoStackedUrl: el('input', { value: s.logoStackedUrl || DEFAULT_BRAND.logoStackedUrl }),
+    faviconUrl: el('input', { value: s.faviconUrl || DEFAULT_BRAND.faviconUrl }),
+    appleTouchIconUrl: el('input', { value: s.appleTouchIconUrl || DEFAULT_BRAND.appleTouchIconUrl }),
+    domain: el('input', { value: s.domain || DEFAULT_BRAND.domain }),
     legalOwner: el('input', { value: s.legalOwner || '', placeholder: 'Chưa khai báo (để trống nếu chưa đăng ký)' }),
     privacyContact: el('input', { value: s.privacyContact || '', placeholder: 'Email / đầu mối tiếp nhận yêu cầu dữ liệu cá nhân' }),
     phone: el('input', { value: s.phone || '' }),
@@ -157,11 +189,103 @@ export function renderSettings(state, saveContent) {
   };
   fields.seoDescription.value = s.seoDescription || '';
 
-  const normalizeHex = (v) => {
-    const t = v.trim();
-    if (!t) return '';
-    return t.startsWith('#') ? t : `#${t}`;
+  const previewHeader = el('div', { class: 'brand-preview-header' });
+  const previewBody = el('div', { class: 'brand-preview-body' });
+  const previewFooter = el('div', { class: 'brand-preview-footer' });
+  const contrastBox = el('div', { class: 'lead-btn-row', style: 'margin-top:8px' });
+  const logoGallery = el('div', { class: 'logo-kit-grid' });
+
+  const colorPairs = {};
+  const refreshLivePreview = () => {
+    const pCol = colorPairs.primaryColor?.getValue() || DEFAULT_BRAND.primaryColor;
+    const hCol = colorPairs.primaryHoverColor?.getValue() || DEFAULT_BRAND.primaryHoverColor;
+    const cCol = colorPairs.cyanColor?.getValue() || DEFAULT_BRAND.cyanColor;
+    const dCol = colorPairs.darkColor?.getValue() || DEFAULT_BRAND.darkColor;
+    const hsCol = colorPairs.headerStartColor?.getValue() || DEFAULT_BRAND.headerStartColor;
+    const heCol = colorPairs.headerEndColor?.getValue() || DEFAULT_BRAND.headerEndColor;
+    const fsCol = colorPairs.footerStartColor?.getValue() || DEFAULT_BRAND.footerStartColor;
+    const feCol = colorPairs.footerEndColor?.getValue() || DEFAULT_BRAND.footerEndColor;
+    const bName = fields.name.value.trim() || DEFAULT_BRAND.name;
+    const lightMark = safeHref(fields.logoMarkLightUrl.value.trim(), true) || DEFAULT_BRAND.logoMarkLightUrl;
+
+    previewHeader.style.background = `linear-gradient(100deg, ${hsCol}, ${heCol})`;
+    previewHeader.replaceChildren(
+      el('div', { style: 'display:flex;align-items:center;gap:10px' }, el('img', { src: lightMark, alt: '', width: '28', height: '28' }), el('span', { text: bName })),
+      el('span', { style: 'background:#fff;color:#0B5698;padding:4px 12px;border-radius:8px;font-size:0.8rem;font-weight:700', text: 'Nhận tư vấn' })
+    );
+    previewBody.replaceChildren(
+      el('span', { style: `color:${dCol};font-weight:700`, text: 'Nội dung & Nút tương tác:' }),
+      el('div', { class: 'lead-btn-row' },
+        el('span', { style: `background:${pCol};color:#fff;padding:5px 12px;border-radius:8px;font-size:0.8rem;font-weight:600`, text: 'Primary' }),
+        el('span', { style: `background:${hCol};color:#fff;padding:5px 12px;border-radius:8px;font-size:0.8rem;font-weight:600`, text: 'Hover' }),
+        el('span', { style: `background:${cCol};color:#fff;padding:5px 12px;border-radius:8px;font-size:0.8rem;font-weight:600`, text: 'Cyan' })
+      )
+    );
+    previewFooter.style.background = `linear-gradient(125deg, ${fsCol}, ${feCol})`;
+    previewFooter.replaceChildren(
+      el('span', { text: `© ${new Date().getFullYear()} ${bName}` }),
+      el('span', { style: 'color:#8CE0F8;font-size:0.78rem', text: 'Footer gradient xanh đậm' })
+    );
+
+    const headerRatio = Math.min(getContrastRatio('#FFFFFF', hsCol), getContrastRatio('#FFFFFF', heCol));
+    const footerRatio = Math.min(getContrastRatio('#FFFFFF', fsCol), getContrastRatio('#FFFFFF', feCol));
+    contrastBox.replaceChildren(
+      el('span', {
+        class: `badge ${headerRatio >= 4.5 ? 'badge-success' : 'badge-warning'}`,
+        text: `Tương phản Header (chữ trắng): ${headerRatio}:1 ${headerRatio >= 4.5 ? '(Đạt AA)' : '(Nên làm đậm hơn)'}`,
+      }),
+      el('span', {
+        class: `badge ${footerRatio >= 4.5 ? 'badge-success' : 'badge-warning'}`,
+        text: `Tương phản Footer (chữ trắng): ${footerRatio}:1 ${footerRatio >= 4.5 ? '(Đạt AA)' : '(Nên làm đậm hơn)'}`,
+      })
+    );
+
+    const kit = [
+      { label: 'Logo ngang (nền sáng)', src: fields.logoUrl.value.trim(), dark: false },
+      { label: 'Logo ngang (nền tối)', src: fields.logoDarkUrl.value.trim(), dark: true },
+      { label: 'Biểu tượng màu', src: fields.logoMarkUrl.value.trim(), dark: false },
+      { label: 'Biểu tượng trắng (Header/Footer)', src: fields.logoMarkLightUrl.value.trim(), dark: true },
+    ];
+    logoGallery.replaceChildren(
+      ...kit.map((k) => {
+        const href = safeHref(k.src, true);
+        return el(
+          'div',
+          { class: `logo-kit-item${k.dark ? ' is-dark' : ''}` },
+          href ? el('img', { src: href, alt: k.label }) : el('span', { text: 'Chưa có ảnh' }),
+          el('span', { text: k.label })
+        );
+      })
+    );
   };
+
+  colorPairs.primaryColor = makeColorPair(s.primaryColor, DEFAULT_BRAND.primaryColor, refreshLivePreview);
+  colorPairs.primaryHoverColor = makeColorPair(s.primaryHoverColor, DEFAULT_BRAND.primaryHoverColor, refreshLivePreview);
+  colorPairs.cyanColor = makeColorPair(s.cyanColor, DEFAULT_BRAND.cyanColor, refreshLivePreview);
+  colorPairs.darkColor = makeColorPair(s.darkColor, DEFAULT_BRAND.darkColor, refreshLivePreview);
+  colorPairs.headerStartColor = makeColorPair(s.headerStartColor, DEFAULT_BRAND.headerStartColor, refreshLivePreview);
+  colorPairs.headerEndColor = makeColorPair(s.headerEndColor, DEFAULT_BRAND.headerEndColor, refreshLivePreview);
+  colorPairs.footerStartColor = makeColorPair(s.footerStartColor, DEFAULT_BRAND.footerStartColor, refreshLivePreview);
+  colorPairs.footerEndColor = makeColorPair(s.footerEndColor, DEFAULT_BRAND.footerEndColor, refreshLivePreview);
+
+  [fields.name, fields.logoUrl, fields.logoDarkUrl, fields.logoMarkUrl, fields.logoMarkLightUrl].forEach((inp) =>
+    inp.addEventListener('input', refreshLivePreview)
+  );
+  refreshLivePreview();
+
+  const resetColorsBtn = el(
+    'button',
+    {
+      type: 'button',
+      class: 'btn btn-outline btn-sm',
+      onClick: () => {
+        Object.entries(colorPairs).forEach(([k, pair]) => pair.setValue(DEFAULT_BRAND[k]));
+        refreshLivePreview();
+        toast('Đã đặt lại bảng màu Fresh Tech Blue mặc định. Nhấn "Lưu cài đặt" để áp dụng.');
+      },
+    },
+    'Khôi phục màu mặc định'
+  );
 
   const form = el('form', {
     class: 'editor-card stack-form',
@@ -176,12 +300,20 @@ export function renderSettings(state, saveContent) {
         tagline: fields.tagline.value.trim(),
         taglineEn: fields.taglineEn.value.trim(),
         logoUrl: fields.logoUrl.value.trim(),
+        logoDarkUrl: fields.logoDarkUrl.value.trim(),
         logoMarkUrl: fields.logoMarkUrl.value.trim(),
+        logoMarkLightUrl: fields.logoMarkLightUrl.value.trim(),
+        logoStackedUrl: fields.logoStackedUrl.value.trim(),
         faviconUrl: fields.faviconUrl.value.trim(),
         appleTouchIconUrl: fields.appleTouchIconUrl.value.trim(),
-        primaryColor: normalizeHex(fields.primaryColor.value),
-        primaryHoverColor: normalizeHex(fields.primaryHoverColor.value),
-        darkColor: normalizeHex(fields.darkColor.value),
+        primaryColor: colorPairs.primaryColor.getValue(),
+        primaryHoverColor: colorPairs.primaryHoverColor.getValue(),
+        cyanColor: colorPairs.cyanColor.getValue(),
+        darkColor: colorPairs.darkColor.getValue(),
+        headerStartColor: colorPairs.headerStartColor.getValue(),
+        headerEndColor: colorPairs.headerEndColor.getValue(),
+        footerStartColor: colorPairs.footerStartColor.getValue(),
+        footerEndColor: colorPairs.footerEndColor.getValue(),
         domain: fields.domain.value.trim(),
         legalOwner: fields.legalOwner.value.trim(),
         privacyContact: fields.privacyContact.value.trim(),
@@ -197,16 +329,24 @@ export function renderSettings(state, saveContent) {
       });
     },
   },
-    el('h2', { text: 'Nhận diện thương hiệu (Cấu hình tập trung)' }),
-    el('p', { class: 'muted', text: 'Mọi trang Public và Admin đọc thương hiệu, logo, favicon và màu sắc từ cấu hình này. Khi đổi thương hiệu chính thức, chỉ cần cập nhật tại đây.' }),
+    el('h2', { text: 'Nhận diện thương hiệu & Bộ Logo SVG (Cấu hình tập trung)' }),
+    el('p', { class: 'muted', text: 'Mọi trang Public và Admin đọc thương hiệu, logo sáng/tối, favicon và màu Fresh Tech Blue từ cấu hình này. Khi đổi thương hiệu chính thức, chỉ cần cập nhật tại đây.' }),
+    logoGallery,
     el('div', { class: 'form-row-2' }, field('Tên thương hiệu hiển thị', fields.name), field('Tên Latin (không dấu)', fields.nameLatin)),
     el('div', { class: 'form-row-2' }, field('Tên viết tắt / Monogram', fields.shortName), field('Mô tả phụ tiếng Anh', fields.englishDesc)),
     field('Slogan tiếng Việt', fields.tagline),
     field('Tagline tiếng Anh (tùy chọn)', fields.taglineEn),
-    el('div', { class: 'form-row-2' }, field('Logo ngang (SVG/PNG)', fields.logoUrl, 'Để trống sẽ hiển thị biểu tượng + tên chữ'), field('Biểu tượng Logo Mark', fields.logoMarkUrl)),
-    el('div', { class: 'form-row-2' }, field('Favicon (SVG/ICO)', fields.faviconUrl), field('Apple Touch Icon', fields.appleTouchIconUrl)),
-    el('div', { class: 'form-row-2' }, field('Màu chính (Hex)', fields.primaryColor, 'Mặc định #168BEB'), field('Màu hover (Hex)', fields.primaryHoverColor, 'Mặc định #0875CE')),
-    field('Màu xanh đậm tiêu đề (Hex)', fields.darkColor, 'Mặc định #12345A'),
+    el('div', { class: 'form-row-2' }, field('Logo ngang (nền sáng)', fields.logoUrl), field('Logo ngang (nền tối/xanh)', fields.logoDarkUrl)),
+    el('div', { class: 'form-row-2' }, field('Biểu tượng màu (Logo Mark)', fields.logoMarkUrl), field('Biểu tượng trắng (Header/Footer)', fields.logoMarkLightUrl)),
+    el('div', { class: 'form-row-2' }, field('Logo xếp dọc (Stacked)', fields.logoStackedUrl), field('Favicon (SVG/ICO)', fields.faviconUrl)),
+    field('Apple Touch Icon (180×180)', fields.appleTouchIconUrl),
+    el('div', { class: 'editor-card-head', style: 'margin-top:8px' }, el('h2', { style: 'margin:0', text: 'Bảng màu Fresh Tech Blue & Xem trước trực tiếp' }), resetColorsBtn),
+    el('div', { class: 'brand-preview-box' }, previewHeader, previewBody, previewFooter),
+    contrastBox,
+    el('div', { class: 'form-row-2' }, field('Màu chính (Primary Blue)', colorPairs.primaryColor.wrap), field('Màu hover nút', colorPairs.primaryHoverColor.wrap)),
+    el('div', { class: 'form-row-2' }, field('Màu nhấn xanh ngọc (Tech Cyan)', colorPairs.cyanColor.wrap), field('Màu xanh đậm tiêu đề', colorPairs.darkColor.wrap)),
+    el('div', { class: 'form-row-2' }, field('Header Gradient (Bắt đầu)', colorPairs.headerStartColor.wrap), field('Header Gradient (Kết thúc)', colorPairs.headerEndColor.wrap)),
+    el('div', { class: 'form-row-2' }, field('Footer Gradient (Bắt đầu)', colorPairs.footerStartColor.wrap), field('Footer Gradient (Kết thúc)', colorPairs.footerEndColor.wrap)),
     el('h2', { text: 'Thông tin liên hệ & Chủ sở hữu pháp lý' }),
     el('div', { class: 'form-row-2' }, field('Tên miền chính', fields.domain), field('Chủ sở hữu / Đơn vị vận hành', fields.legalOwner, 'Không điền thông tin giả lập')),
     field('Đầu mối bảo vệ dữ liệu cá nhân', fields.privacyContact, 'Hiển thị tại trang Chính sách & Liên hệ'),
@@ -244,7 +384,7 @@ export function renderSystem(state, can) {
   const infoCard = el('div', { class: 'editor-card stack-form' },
     el('h2', { text: 'Trạng thái hệ thống' }),
     el('p', { text: `Lưu trữ: ${h?.database || 'Đang kiểm tra…'}` }),
-    el('p', { class: 'muted tabular', text: h ? `Leads: ${h.counts.leads} · Tài khoản: ${h.counts.users} · Media: ${h.counts.media} · Nhật ký: ${h.counts.auditLogs} · Webhook: ${h.webhookConfigured ? 'Đã cấu hình' : 'Chưa cấu hình'}` : '' }),
+    el('p', { class: 'muted tabular', text: h ? `Leads: ${h.counts.leads} · Sự kiện thống kê: ${h.counts.analyticsEvents ?? 0} · Tài khoản: ${h.counts.users} · Media: ${h.counts.media} · Nhật ký: ${h.counts.auditLogs} · Webhook: ${h.webhookConfigured ? 'Đã cấu hình' : 'Chưa cấu hình'}` : '' }),
     h?.storageMode === 'memory_preview'
       ? el('p', { class: 'form-feedback is-err', text: 'Lưu ý: Môi trường preview hiện dùng bộ nhớ RAM (reset khi khởi động lại), KHÔNG tương đương Production Cloudflare D1.' })
       : null,

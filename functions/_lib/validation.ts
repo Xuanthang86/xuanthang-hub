@@ -55,11 +55,108 @@ export const USER_ROLES = [
 export type UserRole = (typeof USER_ROLES)[number];
 
 export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
-  super_admin: ['dashboard', 'content', 'media', 'leads', 'leads_delete', 'users', 'audit', 'backup', 'restore'],
-  admin: ['dashboard', 'content', 'media', 'leads', 'leads_delete', 'audit', 'backup'],
-  content_manager: ['dashboard', 'content', 'media'],
-  sales: ['dashboard', 'leads'],
+  super_admin: ['dashboard', 'analytics', 'content', 'media', 'leads', 'leads_delete', 'users', 'audit', 'backup', 'restore'],
+  admin: ['dashboard', 'analytics', 'content', 'media', 'leads', 'leads_delete', 'audit', 'backup'],
+  content_manager: ['dashboard', 'analytics', 'content', 'media'],
+  sales: ['dashboard', 'analytics', 'leads'],
 };
+
+export const ANALYTICS_EVENT_TYPES = [
+  'pageview',
+  'service_view',
+  'solution_view',
+  'plan_view',
+  'project_view',
+  'post_view',
+  'cta_click',
+  'form_start',
+  'form_submit',
+] as const;
+
+export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];
+
+export function sanitizeAnalyticsPath(raw: unknown): string {
+  const s = String(raw ?? '').replace(/\u0000/g, '').trim().slice(0, 200).split('?')[0].split('#')[0];
+  if (!s.startsWith('/') || s.startsWith('/admin') || s.startsWith('/api')) return '';
+  return s.replace(/\/+$/, '') || '/';
+}
+
+export function extractReferrerDomain(raw: unknown, selfHost = ''): string {
+  const s = String(raw ?? '').trim().slice(0, 300);
+  if (!s) return '';
+  try {
+    const u = new URL(s);
+    const host = u.hostname.toLowerCase().replace(/^www\./, '');
+    const self = String(selfHost || '').toLowerCase().replace(/^www\./, '');
+    if (!host || (self && host === self)) return '';
+    return host.slice(0, 120);
+  } catch {
+    return '';
+  }
+}
+
+export function classifyTrafficSource(
+  refDomain: string
+): 'direct' | 'organic' | 'facebook' | 'zalo' | 'social' | 'referral' | 'unknown' {
+  const d = String(refDomain || '').toLowerCase();
+  if (!d) return 'direct';
+  if (/(^|\.)google\.|bing\.com|duckduckgo\.com|yahoo\.com|coccoc\.com|baidu\.com|yandex\./.test(d)) return 'organic';
+  if (/(^|\.)facebook\.com|fb\.com|fb\.me|l\.facebook\.com|m\.facebook\.com/.test(d)) return 'facebook';
+  if (/(^|\.)zalo\.me|chat\.zalo\.me|zaloapp\.com/.test(d)) return 'zalo';
+  if (/(^|\.)tiktok\.com|youtube\.com|youtu\.be|instagram\.com|linkedin\.com|t\.co|x\.com|twitter\.com|threads\.net|reddit\.com/.test(d)) return 'social';
+  return 'referral';
+}
+
+export function detectDeviceCategory(ua: string): 'desktop' | 'tablet' | 'mobile' {
+  const s = String(ua || '').toLowerCase();
+  if (/ipad|tablet|playbook|silk|(android(?!.*mobile))/.test(s)) return 'tablet';
+  if (/mobile|iphone|ipod|android|blackberry|opera mini|iemobile|wpdesktop/.test(s)) return 'mobile';
+  return 'desktop';
+}
+
+export function isBotUserAgent(ua: string): boolean {
+  const s = String(ua || '').toLowerCase();
+  if (!s || s.length < 10) return true;
+  return /bot|crawler|spider|slurp|lighthouse|headlesschrome|pingdom|uptime|pagespeed|facebookexternalhit|bingpreview|ahrefs|semrush|mj12bot|curl\/|wget\/|python-requests/.test(s);
+}
+
+export function validateAnalyticsEvent(
+  body: Record<string, unknown>
+):
+  | {
+      ok: true;
+      data: {
+        event_type: AnalyticsEventType;
+        path: string;
+        label: string;
+        referrer: string;
+        session_id: string;
+        is_landing: number;
+      };
+    }
+  | { ok: false; error: string } {
+  const eventType = cleanStr(body.event_type, 30);
+  if (!(ANALYTICS_EVENT_TYPES as readonly string[]).includes(eventType)) {
+    return { ok: false, error: 'Loại sự kiện không hợp lệ.' };
+  }
+  const path = sanitizeAnalyticsPath(body.path);
+  if (!path) return { ok: false, error: 'Đường dẫn sự kiện không hợp lệ.' };
+  const label = cleanStr(body.label, 100);
+  const referrer = cleanStr(body.referrer, 300);
+  const sessionId = cleanStr(body.session_id, 64).replace(/[^a-zA-Z0-9_-]/g, '');
+  if (sessionId.length < 8) return { ok: false, error: 'Phiên thống kê không hợp lệ.' };
+  return {
+    ok: true,
+    data: {
+      event_type: eventType as AnalyticsEventType,
+      path,
+      label,
+      referrer,
+      session_id: sessionId,
+      is_landing: body.is_landing === true || body.is_landing === 1 ? 1 : 0,
+    },
+  };
+}
 
 export function hasPermission(role: UserRole, perm: string): boolean {
   return (ROLE_PERMISSIONS[role] || []).includes(perm);
@@ -537,24 +634,39 @@ export function validateContentPayload(
   const facebook = cleanStr(s.facebook, 300);
   if (facebook && !isSafeLinkUrl(facebook)) return { ok: false, error: 'Link Facebook phải bắt đầu bằng https://' };
   const logoUrl = cleanStr(s.logoUrl, 300);
+  const logoDarkUrl = cleanStr(s.logoDarkUrl, 300);
   const logoMarkUrl = cleanStr(s.logoMarkUrl, 300);
+  const logoMarkLightUrl = cleanStr(s.logoMarkLightUrl, 300);
+  const logoStackedUrl = cleanStr(s.logoStackedUrl, 300);
   const faviconUrl = cleanStr(s.faviconUrl, 300);
   const appleTouchIconUrl = cleanStr(s.appleTouchIconUrl, 300);
   const ogImage = cleanStr(s.ogImage, 300);
   if (
     !isSafeLinkUrl(logoUrl, true) ||
+    !isSafeLinkUrl(logoDarkUrl, true) ||
     !isSafeLinkUrl(logoMarkUrl, true) ||
+    !isSafeLinkUrl(logoMarkLightUrl, true) ||
+    !isSafeLinkUrl(logoStackedUrl, true) ||
     !isSafeLinkUrl(faviconUrl, true) ||
     !isSafeLinkUrl(appleTouchIconUrl, true) ||
     !isSafeLinkUrl(ogImage, true)
   ) {
     return { ok: false, error: 'Đường dẫn ảnh logo/favicon/OG không hợp lệ.' };
   }
-  const primaryColor = cleanStr(s.primaryColor, 10);
-  const primaryHoverColor = cleanStr(s.primaryHoverColor, 10);
-  const darkColor = cleanStr(s.darkColor, 10);
-  if (!isValidHexColor(primaryColor) || !isValidHexColor(primaryHoverColor) || !isValidHexColor(darkColor)) {
-    return { ok: false, error: 'Mã màu thương hiệu phải theo định dạng #RRGGBB.' };
+  const colorFields = {
+    primaryColor: cleanStr(s.primaryColor, 10),
+    primaryHoverColor: cleanStr(s.primaryHoverColor, 10),
+    cyanColor: cleanStr(s.cyanColor, 10),
+    darkColor: cleanStr(s.darkColor, 10),
+    headerStartColor: cleanStr(s.headerStartColor, 10),
+    headerEndColor: cleanStr(s.headerEndColor, 10),
+    footerStartColor: cleanStr(s.footerStartColor, 10),
+    footerEndColor: cleanStr(s.footerEndColor, 10),
+  };
+  for (const hex of Object.values(colorFields)) {
+    if (!isValidHexColor(hex)) {
+      return { ok: false, error: 'Mã màu thương hiệu phải theo định dạng #RRGGBB.' };
+    }
   }
   const email = cleanStr(s.email, 160);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
@@ -580,12 +692,20 @@ export function validateContentPayload(
       legalOwner: cleanStr(s.legalOwner, 200),
       privacyContact,
       logoUrl,
+      logoDarkUrl,
       logoMarkUrl,
+      logoMarkLightUrl,
+      logoStackedUrl,
       faviconUrl,
       appleTouchIconUrl,
-      primaryColor: primaryColor || '#168BEB',
-      primaryHoverColor: primaryHoverColor || '#0875CE',
-      darkColor: darkColor || '#12345A',
+      primaryColor: colorFields.primaryColor || '#168BEB',
+      primaryHoverColor: colorFields.primaryHoverColor || '#0875CE',
+      cyanColor: colorFields.cyanColor || '#12A6C7',
+      darkColor: colorFields.darkColor || '#123F61',
+      headerStartColor: colorFields.headerStartColor || '#0B6EC2',
+      headerEndColor: colorFields.headerEndColor || '#0A7C93',
+      footerStartColor: colorFields.footerStartColor || '#103A59',
+      footerEndColor: colorFields.footerEndColor || '#0C6275',
       seoTitle: cleanStr(s.seoTitle, 160),
       seoDescription: cleanStr(s.seoDescription, 320),
       ogImage,

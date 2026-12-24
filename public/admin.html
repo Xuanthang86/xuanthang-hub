@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#168BEB">
+  <meta name="theme-color" content="#0B6EC2">
   <title>Quản trị CMS | MẠCH SỐ</title>
   <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
-  <link rel="apple-touch-icon" href="/assets/brand/logo-mark.svg">
+  <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -21,7 +21,7 @@
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="/" id="admin-brand-link" aria-label="MẠCH SỐ — Trang chủ">
-        <img class="brand-mark-img" id="admin-brand-mark" src="/assets/brand/logo-mark.svg" alt="" width="36" height="36">
+        <img class="brand-mark-img" id="admin-brand-mark" src="/assets/brand/logo-mark-light.svg" alt="" width="36" height="36">
         <span class="brand-text">
           <span id="admin-brand-name">MẠCH SỐ</span>
           <span class="brand-sub" id="admin-brand-sub">Hệ thống quản trị CMS</span>
@@ -35,7 +35,7 @@
       </nav>
       <div class="header-cta">
         <span id="current-user-label" class="admin-header-meta" hidden></span>
-        <button type="button" class="btn btn-outline btn-sm" id="logout-btn" hidden>Đăng xuất</button>
+        <button type="button" class="btn btn-sm admin-header-logout" id="logout-btn" hidden>Đăng xuất</button>
       </div>
     </div>
   </header>
@@ -82,6 +82,7 @@
         <div class="admin-content">
           <p id="admin-toast" class="form-feedback admin-toast" role="status" aria-live="polite" hidden></p>
           <section id="tab-overview" class="tab-panel"></section>
+          <section id="tab-analytics" class="tab-panel" hidden></section>
           <section id="tab-leads" class="tab-panel" hidden></section>
           <section id="tab-home" class="tab-panel" hidden></section>
           <section id="tab-projects" class="tab-panel" hidden></section>

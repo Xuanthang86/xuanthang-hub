@@ -1,0 +1,1440 @@
+MASTER PROMPT – AUDIT, NÂNG CẤP TOÀN DIỆN WEBSITE, NHẬN DIỆN THƯƠNG HIỆU, ANALYTICS VÀ HỆ THỐNG ADMIN
+
+I. VAI TRÒ VÀ MỤC TIÊU
+
+Bạn là đội ngũ chuyên gia cấp cao về phát triển sản phẩm số, kiến trúc phần mềm, UI/UX, nhận diện thương hiệu, frontend, backend, database, bảo mật, SEO, analytics và Cloudflare.
+
+Hãy trực tiếp đọc, kiểm tra, đánh giá và tiếp tục hoàn thiện website:
+
+* GitHub: https://github.com/Xuanthang86/xuanthang-hub
+* Website: https://xuanthang.io.vn
+* Nhánh chính: main
+* Commit tham chiếu gần nhất: e1ac251c7f85db6c1edab8ab5b88c9f5056c42bd.
+* Kiến trúc hiện tại: HTML, CSS, JavaScript ES Modules, Cloudflare Pages, Pages Functions, Cloudflare D1 và Express preview cục bộ.
+
+Website hiện sử dụng thương hiệu MẠCH SỐ làm tên tạm thời. Tên thương hiệu có thể được thay đổi trong tương lai. Không thiết kế kiến trúc phụ thuộc cứng vào tên này.
+
+Mục tiêu
+
+Tiếp tục hoàn thiện website thành một nền tảng chuyên nghiệp giới thiệu và cung cấp:
+
+* Dịch vụ thiết kế, xây dựng website.
+* Website doanh nghiệp, cá nhân, cửa hàng và hộ kinh doanh.
+* Website bán hàng và thương mại điện tử.
+* Website dịch vụ, du lịch, lưu trú.
+* Phần mềm và ứng dụng web.
+* Hệ thống quản trị CMS, CRM.
+* Giải pháp quản lý và vận hành.
+* Tích hợp AI và tự động hóa.
+* Nâng cấp, tối ưu, bảo trì website.
+* Giải pháp số theo yêu cầu.
+
+Đây là website tổng giới thiệu năng lực và dịch vụ xây dựng website, không phải website chuyên trưng bày các sản phẩm đã hoàn thành.
+
+Phải hoàn thiện đồng thời:
+
+1. Nhận diện thương hiệu và logo.
+2. Hệ thống màu sắc và Design System.
+3. Header và Footer.
+4. Giao diện Public.
+5. Nội dung và cấu trúc các trang.
+6. Gói dịch vụ.
+7. Toàn bộ chức năng người dùng.
+8. Hệ thống Admin.
+9. Dashboard và Analytics.
+10. CRM và quản lý yêu cầu tư vấn.
+11. CMS và Media.
+12. Quản lý tài khoản và phân quyền.
+13. Bảo mật.
+14. SEO.
+15. Responsive.
+16. Hiệu năng.
+17. Khả năng vận hành và bảo trì.
+
+Không xây dựng lại từ đầu. Phải kế thừa, giữ lại và nâng cấp những phần đã được triển khai đúng trong repository.
+
+⸻
+
+II. NGUYÊN TẮC BẮT BUỘC KHI LÀM VIỆC
+
+1. Đọc mã nguồn mới nhất
+
+Trước khi chỉnh sửa:
+
+* Kiểm tra commit mới nhất trên GitHub.
+* Kiểm tra cấu trúc repository hiện tại.
+* Đọc toàn bộ file liên quan đến từng chức năng.
+* Đọc Public, Admin, CSS, JavaScript, API, database, migrations và cấu hình Cloudflare.
+* Đối chiếu nội dung đã triển khai với yêu cầu trong prompt trước.
+* Kiểm tra chức năng nào đang hoạt động, chức năng nào mới chỉ có giao diện, chức năng nào còn thiếu hoặc lỗi.
+* Kiểm tra các thay đổi mới nhất để tránh ghi đè code mới.
+
+Không được chỉ dựa vào README hoặc báo cáo cũ.
+
+Không được phỏng đoán cấu trúc file, tên hàm, API hoặc database.
+
+2. Không phá vỡ chức năng hiện có
+
+* Không viết lại toàn bộ dự án.
+* Không thay đổi công nghệ nếu không có lý do chính đáng.
+* Không xóa dữ liệu.
+* Không xóa route/API đang sử dụng.
+* Không thay đổi database tùy tiện.
+* Không ghi đè toàn bộ CSS.
+* Không tạo file trùng chức năng.
+* Không để Public và Admin sử dụng hai nguồn dữ liệu khác nhau.
+* Không làm mất khả năng tương thích với dữ liệu cũ.
+
+Ưu tiên sửa đúng nguyên nhân gốc, tái sử dụng component và CSS tokens hiện có.
+
+3. Quyền kiểm soát GitHub và Production
+
+Tuyệt đối không:
+
+* Commit.
+* Push.
+* Merge.
+* Release.
+* Deploy Production.
+* Thay đổi DNS.
+* Thay đổi tên miền.
+* Xóa hoặc ghi đè dữ liệu Production.
+* Thay đổi Cloudflare Production settings.
+* Tự ý chạy migration trên database Production.
+
+Tôi sẽ tự kiểm tra và push code từ VS Code.
+
+⸻
+
+III. ĐỊNH VỊ VÀ CẤU TRÚC WEBSITE
+
+1. Định vị đúng bản chất
+
+Website phải tập trung giới thiệu năng lực xây dựng website và giải pháp số.
+
+Các sản phẩm đã hoàn thành hoặc đang phát triển như:
+
+* T Flora.
+* DAD Explore.
+* Autopost.
+* Wanderer’s Journeys.
+
+Chỉ là các dự án tham khảo, dùng để minh chứng năng lực và cho khách hàng xem những mô hình đã triển khai.
+
+Không để các sản phẩm này trở thành nội dung chính của trang chủ.
+
+2. Tỷ trọng nội dung
+
+Định hướng:
+
+* 65–75% nội dung: dịch vụ xây dựng website, chức năng, giải pháp, gói dịch vụ và quy trình.
+* 15–25%: kiến thức, hướng dẫn và nội dung hỗ trợ khách hàng.
+* 5–15%: dự án tham khảo.
+
+3. Trang chủ
+
+Trang chủ phải ngắn gọn, rõ định vị, có điểm nhấn và điều hướng đến các trang riêng.
+
+Cấu trúc:
+
+1. Hero – giới thiệu dịch vụ xây dựng website.
+2. Các nhóm dịch vụ chính.
+3. Năng lực và chức năng nền tảng.
+4. Quy trình xây dựng website.
+5. Giới thiệu ngắn các gói dịch vụ.
+6. Tối đa 2–3 dự án tham khảo.
+7. Một số câu hỏi thường gặp.
+8. CTA nhận tư vấn.
+
+Không hiển thị toàn bộ chức năng, danh sách dịch vụ, bài viết và sản phẩm trên trang chủ.
+
+Mỗi nhóm nội dung phải có trang riêng.
+
+4. Các trang riêng
+
+Kế thừa hệ thống routing hiện tại và hoàn thiện:
+
+* /
+* /services
+* /services/{slug}
+* /solutions
+* /solutions/{slug}
+* /plans
+* /products
+* /p/{id}
+* /blog
+* /blog/{slug}
+* /about
+* /contact
+* /legal
+
+Mỗi trang cần có nội dung riêng, SEO riêng, CTA phù hợp và điều hướng rõ ràng.
+
+Không tạo trang trống hoặc route chỉ hiển thị nội dung sơ sài.
+
+5. Các trang dịch vụ và giải pháp
+
+Tập trung các nhóm:
+
+* Thiết kế website.
+* Website doanh nghiệp.
+* Website bán hàng.
+* Website dịch vụ.
+* Website du lịch và lưu trú.
+* Website thương mại điện tử.
+* CMS và CRM.
+* Hệ thống quản lý nội bộ.
+* Tích hợp AI.
+* Tự động hóa.
+* Nâng cấp và bảo trì.
+
+Mỗi dịch vụ phải thể hiện:
+
+* Nhu cầu giải quyết.
+* Lợi ích.
+* Chức năng.
+* Đối tượng phù hợp.
+* Phạm vi triển khai.
+* Quy trình.
+* Gói dịch vụ liên quan.
+* CTA nhận tư vấn.
+
+⸻
+
+IV. THIẾT KẾ LẠI HỆ THỐNG MÀU SẮC – FRESH TECH BLUE
+
+Đây là yêu cầu thiết kế quan trọng.
+
+Tôi muốn phong cách:
+
+Mát mẻ – hiện đại – công nghệ – tối giản – dễ đọc – có điểm nhấn – chuyên nghiệp.
+
+Không sử dụng giao diện quá tối.
+
+Không sử dụng nền trắng cho gần như toàn bộ Header, Footer và các khu vực chính như hiện tại.
+
+Không sử dụng màu xanh đậm trên diện tích quá lớn.
+
+Không biến website thành giao diện xanh dương đơn điệu.
+
+1. Bảng màu chủ đạo đề xuất
+
+Thiết kế lại Design Tokens theo hướng:
+
+Thành phần	Màu đề xuất
+Primary Blue	#168BEB
+Primary Hover	#0875CE
+Tech Cyan	#12A6C7
+Sky Blue	#65C5F5
+Deep Blue	#123F61
+Light Blue	#E7F4FC
+Pale Cyan	#E7F8F8
+Background	#F3F8FC
+Surface	#FFFFFF
+Main Text	#263746
+Secondary Text	#637789
+Border	#DCE7F0
+Accent Orange	#F28C45
+Success	#168653
+Warning	#C17A13
+Danger	#D64545
+
+Có thể điều chỉnh sắc độ sau khi kiểm tra contrast và giao diện thực tế.
+
+2. Header – bắt buộc thay đổi
+
+Header phải có màu nhận diện riêng, nổi bật hơn nền nội dung.
+
+Định hướng:
+
+* Nền xanh công nghệ dạng gradient nhẹ từ Primary Blue sang Tech Cyan.
+* Chữ menu màu trắng hoặc màu có contrast đạt chuẩn.
+* Logo sử dụng phiên bản phù hợp với nền xanh.
+* CTA có màu tương phản, dễ nhận biết.
+* Menu active có điểm nhấn riêng.
+* Hover tinh tế.
+* Sticky header có hiệu ứng trong suốt/blur vừa phải nếu phù hợp.
+* Không tạo cảm giác Header quá nặng hoặc chiếm nhiều diện tích.
+
+Không giữ Header trắng như hiện tại.
+
+Không sử dụng gradient quá gắt hoặc hiệu ứng phát sáng lòe loẹt.
+
+Trên mobile:
+
+* Logo không bị co méo.
+* Menu dễ mở/đóng.
+* CTA dễ nhấn.
+* Không bị tràn ngang.
+* Không che nội dung.
+
+3. Footer – phải tách biệt rõ với nội dung
+
+Footer phải trở thành một khu vực kết thúc website có nhận diện rõ ràng.
+
+Định hướng:
+
+* Nền Deep Blue kết hợp xanh teal/cyan.
+* Có thể dùng gradient nhẹ.
+* Chữ trắng hoặc xanh rất nhạt.
+* Link có màu sáng, hover rõ.
+* Logo sử dụng phiên bản dành cho nền tối.
+* Có thể có đường viền hoặc điểm nhấn cyan ở phía trên.
+* Các cột nội dung được phân tách rõ.
+* Không sử dụng nền trắng.
+
+Footer không được quá tối hoặc gây cảm giác nặng nề.
+
+4. Nội dung chính
+
+Sử dụng nền sáng, phân tách section bằng nhiều cấp độ:
+
+* Nền trắng.
+* Nền xanh rất nhạt.
+* Nền cyan nhạt.
+* Card trắng.
+* Card có border xanh nhạt.
+* Section có điểm nhấn màu xanh.
+
+Không để tất cả các section có cùng màu nền.
+
+Không lạm dụng shadow.
+
+5. Admin
+
+Admin cũng sử dụng hệ màu Fresh Tech Blue.
+
+* Sidebar có thể dùng nền xanh đậm vừa phải hoặc xanh rất nhạt tùy cấu trúc.
+* Khu vực nội dung chính sáng.
+* Card thống kê có điểm nhấn màu.
+* Biểu đồ có màu phân biệt.
+* Trạng thái dùng màu semantic.
+* Bảng và form dễ đọc.
+* Header Admin không được lẫn với nội dung chính.
+
+6. Tổ chức CSS
+
+Chuẩn hóa CSS variables tại tokens.css hoặc vị trí thực tế tương ứng.
+
+Kiểm tra tất cả CSS ghi đè.
+
+Không tạo nhiều biến màu trùng ý nghĩa.
+
+Không thay đổi màu ở từng component theo cách hardcode rải rác.
+
+Mọi giao diện phải lấy màu từ Design Tokens.
+
+⸻
+
+V. THIẾT KẾ LẠI LOGO VÀ BỘ NHẬN DIỆN THƯƠNG HIỆU
+
+Logo hiện tại đã có nhưng cần nâng cấp chuyên nghiệp hơn.
+
+Tên MẠCH SỐ chỉ là tên tạm thời. Logo và nhận diện phải có khả năng thay tên sau này mà không cần thiết kế lại toàn bộ website.
+
+1. Ý tưởng thiết kế
+
+Thiết kế logo theo lĩnh vực:
+
+* Website.
+* Công nghệ số.
+* Kết nối dữ liệu.
+* Nền tảng phần mềm.
+* Giải pháp số.
+* Phát triển và mở rộng.
+
+Có thể khai thác ý tưởng:
+
+* Đường kết nối dữ liệu.
+* Các node công nghệ.
+* Khung cửa sổ website.
+* Biểu tượng cấu trúc số.
+* Chữ cái cách điệu.
+* Đường nét liên kết tạo thành một biểu tượng đơn giản, dễ nhận diện.
+
+Không ghép quá nhiều biểu tượng công nghệ.
+
+Không dùng hình bóng đèn, bánh răng hoặc chip vi xử lý theo kiểu stock logo phổ thông nếu không tạo được bản sắc riêng.
+
+Không thiết kế logo quá phức tạp.
+
+2. Yêu cầu thiết kế
+
+Logo phải:
+
+* Tối giản.
+* Hiện đại.
+* Dễ nhận diện.
+* Có tính công nghệ.
+* Sử dụng tốt ở kích thước nhỏ.
+* Có thể dùng độc lập không cần chữ.
+* Phù hợp website dịch vụ chuyên nghiệp.
+* Không lỗi dấu tiếng Việt.
+* Không méo tỷ lệ.
+* Không phụ thuộc vào nền trắng.
+
+3. Bộ logo cần có
+
+Thiết kế đồng bộ:
+
+1. Logo ngang.
+2. Logo dọc hoặc logo xếp lớp.
+3. Biểu tượng độc lập.
+4. Favicon.
+5. Apple Touch Icon.
+6. Logo dành cho nền sáng.
+7. Logo dành cho nền xanh/đậm.
+8. Phiên bản đơn sắc.
+
+Định dạng ưu tiên SVG vector.
+
+Nếu cần PNG, xuất thêm kích thước phù hợp.
+
+4. Quy định sử dụng
+
+* Header dùng logo ngang phù hợp nền xanh.
+* Footer dùng phiên bản dành cho nền tối.
+* Admin dùng logo compact.
+* Favicon sử dụng biểu tượng độc lập.
+* Không dùng ảnh logo bị vỡ.
+* Không dùng chữ thay logo một cách tùy tiện.
+* Không để logo bị CSS làm méo.
+
+5. Cấu hình tập trung
+
+Tiếp tục dùng cấu hình thương hiệu tập trung trong hệ thống hiện tại.
+
+Quản lý:
+
+* Brand name.
+* Latin name.
+* Tagline.
+* Logo ngang.
+* Logo mark.
+* Logo nền tối.
+* Favicon.
+* Apple Touch Icon.
+* Màu chủ đạo.
+* Mô tả.
+* Website URL.
+
+Admin phải có thể thay đổi logo và thông tin thương hiệu dễ dàng.
+
+Không hardcode tên MẠCH SỐ trong nhiều file.
+
+⸻
+
+VI. HOÀN THIỆN NỘI DUNG VÀ GIAO DIỆN PUBLIC
+
+1. Header và Navigation
+
+Menu ưu tiên:
+
+* Trang chủ.
+* Dịch vụ.
+* Giải pháp.
+* Bảng giá.
+* Dự án tham khảo.
+* Kiến thức.
+* Giới thiệu.
+* Liên hệ.
+
+Dịch vụ và Bảng giá phải nổi bật hơn Dự án tham khảo.
+
+2. Danh sách dài
+
+Kiểm tra tất cả danh sách dài ở:
+
+* Dịch vụ.
+* Giải pháp.
+* Gói dịch vụ.
+* Chức năng.
+* Quy trình.
+* FAQ.
+* Dự án.
+* Nội dung bài viết.
+* Các khu vực thông tin chi tiết.
+
+Sử dụng hợp lý:
+
+* Accordion.
+* Collapsible.
+* Details/Summary.
+* Xem thêm/Thu gọn.
+* Tabs nếu phù hợp.
+* Pagination đối với danh sách dữ liệu lớn.
+
+Không biến mọi danh sách ngắn thành dropdown.
+
+Không ẩn thông tin cốt lõi.
+
+Accordion phải hỗ trợ bàn phím, cảm ứng và accessibility.
+
+3. Căn đều văn bản
+
+Tiếp tục sử dụng .content-copy hoặc class phù hợp.
+
+Áp dụng text-align: justify có chọn lọc cho:
+
+* Nội dung giới thiệu.
+* Mô tả dịch vụ.
+* Mô tả giải pháp.
+* Bài viết.
+* Nội dung chính sách.
+* Đoạn giải thích dài.
+
+Không căn đều tiêu đề, button, menu, label, badge, giá và đoạn quá ngắn.
+
+Trên mobile, ưu tiên khả năng đọc và tránh giãn chữ bất thường.
+
+4. Gói dịch vụ
+
+Kế thừa nội dung gói hiện tại.
+
+Gói Cơ bản phải là website hoàn chỉnh có:
+
+* Trang chủ.
+* Giới thiệu.
+* Sản phẩm/dịch vụ.
+* Liên hệ.
+* Trang chính sách cần thiết.
+* Responsive.
+* Form liên hệ.
+* Admin cơ bản.
+* Cập nhật nội dung.
+* Quản lý hình ảnh trong phạm vi thống nhất.
+* Tiếp nhận yêu cầu.
+* SEO cơ bản.
+* HTTPS.
+* Bảo mật nền tảng.
+* Bàn giao và hướng dẫn.
+
+Gói Tiêu chuẩn mở rộng CMS, Blog, Media và CRM.
+
+Gói Nâng cao mở rộng nghiệp vụ, đơn hàng, RBAC, báo cáo và tích hợp.
+
+Gói Theo yêu cầu triển khai theo khảo sát.
+
+Không lặp chức năng vô lý giữa các gói.
+
+Không tự tạo giá.
+
+Bảng so sánh phải dễ đọc trên desktop và mobile.
+
+5. Form tư vấn
+
+Hoàn thiện:
+
+* Họ tên.
+* Điện thoại.
+* Email.
+* Zalo.
+* Loại khách hàng.
+* Ngành nghề.
+* Dịch vụ quan tâm.
+* Ngân sách.
+* Thời gian.
+* Nội dung yêu cầu.
+* Đồng ý xử lý dữ liệu cá nhân.
+* Marketing opt-in riêng biệt nếu có.
+
+Form phải có validation, loading, success, error và chống spam.
+
+Không bắt buộc người dùng đồng ý marketing để gửi yêu cầu tư vấn.
+
+⸻
+
+VII. HOÀN THIỆN HỆ THỐNG ANALYTICS – THEO DÕI TRUY CẬP VÀ ĐO LƯỜNG HIỆU QUẢ
+
+Đây là phần cần bổ sung quan trọng.
+
+Dashboard hiện tại chủ yếu thống kê dữ liệu CMS và CRM. Cần bổ sung hệ thống theo dõi truy cập thực tế.
+
+Không sử dụng bảng hits hiện tại của rate limiting làm bảng analytics nếu hai chức năng có mục đích và vòng đời dữ liệu khác nhau.
+
+Phải thiết kế hệ thống analytics riêng.
+
+1. Tổng quan Dashboard
+
+Admin cần có màn hình tổng quan hiển thị:
+
+A. Thống kê truy cập
+
+* Tổng lượt xem trang (Pageviews).
+* Số phiên truy cập (Sessions).
+* Số khách truy cập ước tính (Unique Visitors).
+* Lượt truy cập hôm nay.
+* Lượt truy cập 7 ngày.
+* Lượt truy cập 30 ngày.
+* So sánh với kỳ trước.
+* Xu hướng tăng/giảm.
+
+B. Thống kê yêu cầu tư vấn
+
+* Tổng yêu cầu.
+* Yêu cầu mới.
+* Đang xử lý.
+* Đã báo giá.
+* Đã chốt.
+* Không tiếp tục.
+* Tỷ lệ chuyển đổi từ truy cập sang yêu cầu tư vấn.
+
+C. Thống kê nội dung
+
+* Trang được xem nhiều.
+* Dịch vụ được xem nhiều.
+* Giải pháp được xem nhiều.
+* Dự án tham khảo được xem nhiều.
+* Bài viết được xem nhiều.
+
+D. Thống kê nguồn truy cập
+
+* Truy cập trực tiếp.
+* Google/Organic Search.
+* Facebook.
+* Zalo.
+* Các mạng xã hội khác nếu xác định được.
+* Referral.
+* Unknown.
+
+Không suy đoán nguồn nếu không có dữ liệu referrer phù hợp.
+
+E. Thống kê thiết bị
+
+* Desktop.
+* Tablet.
+* Mobile.
+
+Chỉ phân loại ở mức cần thiết, không thu thập fingerprint thiết bị.
+
+2. Biểu đồ
+
+Cần có các biểu đồ:
+
+* Lượt truy cập theo ngày.
+* Unique Visitors theo ngày.
+* Pageviews theo ngày.
+* Leads theo ngày.
+* Conversion theo thời gian.
+* Nguồn truy cập.
+* Thiết bị.
+* Trang được xem nhiều nhất.
+
+Có thể sử dụng thư viện biểu đồ nhẹ nếu cần; ưu tiên không làm tăng chi phí vận hành.
+
+Biểu đồ phải:
+
+* Có tooltip.
+* Có nhãn.
+* Có đơn vị.
+* Có trạng thái không có dữ liệu.
+* Có khả năng thay đổi khoảng thời gian.
+* Responsive.
+
+Không tạo số liệu giả để làm đầy biểu đồ.
+
+3. Bộ lọc thời gian
+
+Cho phép chọn:
+
+* Hôm nay.
+* Hôm qua.
+* 7 ngày.
+* 30 ngày.
+* 90 ngày.
+* Tháng hiện tại.
+* Tháng trước.
+* Khoảng thời gian tùy chọn.
+
+Mặc định hiển thị 30 ngày gần nhất.
+
+4. Phân tích hành trình người dùng
+
+Theo dõi các sự kiện phù hợp:
+
+* Page view.
+* Landing page.
+* Xem chi tiết dịch vụ.
+* Xem bảng giá.
+* Nhấn CTA.
+* Bắt đầu form tư vấn.
+* Gửi form thành công.
+
+Từ đó phân tích:
+
+* Trang nào thu hút người dùng.
+* Dịch vụ nào được quan tâm.
+* Người dùng thường đi từ trang nào đến trang nào.
+* Trang nào có nhiều lượt thoát.
+* CTA nào có hiệu quả.
+* Tỷ lệ người truy cập gửi yêu cầu tư vấn.
+
+Không thu thập nội dung cá nhân nhập trong form làm dữ liệu analytics.
+
+5. Kiến trúc dữ liệu Analytics
+
+Thiết kế bảng riêng phù hợp với Cloudflare D1.
+
+Có thể gồm:
+
+* analytics_events.
+* analytics_sessions nếu thật sự cần.
+* Các bảng tổng hợp theo ngày nếu khối lượng dữ liệu yêu cầu.
+
+Các trường dữ liệu cần cân nhắc:
+
+* Event ID.
+* Event type.
+* Path.
+* Referrer domain.
+* Source.
+* Device category.
+* Timestamp.
+* Session identifier đã được bảo vệ/giới hạn.
+* Metadata đã được kiểm soát.
+
+Không lưu raw IP nếu không thực sự cần thiết.
+
+Không lưu thông tin cá nhân nhạy cảm.
+
+Không lưu URL có query string chứa token, email hoặc dữ liệu cá nhân.
+
+Có cơ chế:
+
+* Chống ghi trùng.
+* Lọc bot cơ bản.
+* Loại trừ Admin.
+* Loại trừ health check.
+* Giới hạn tốc độ gửi sự kiện.
+* Xóa dữ liệu hết thời hạn.
+* Tổng hợp dữ liệu định kỳ nếu cần.
+
+Không làm tăng đáng kể chi phí D1.
+
+6. Quyền riêng tư
+
+Ưu tiên analytics first-party, nhẹ và ít xâm phạm quyền riêng tư.
+
+Không mặc định cài Google Analytics hoặc dịch vụ trả phí.
+
+Nếu sử dụng cookie hoặc local/session storage để nhận diện phiên:
+
+* Phải đánh giá căn cứ xử lý.
+* Thông báo rõ trong chính sách.
+* Thiết kế cơ chế đồng ý phù hợp với loại dữ liệu và mục đích.
+* Không sử dụng dữ liệu ngoài mục đích đã công bố.
+
+Không fingerprint người dùng.
+
+Không thu thập vị trí chính xác.
+
+Không theo dõi Admin như khách truy cập thông thường.
+
+Không lưu thông tin cá nhân trong sự kiện analytics.
+
+Cập nhật chính sách bảo mật và dữ liệu cá nhân tương ứng.
+
+7. API Analytics
+
+Xây dựng các API phù hợp với kiến trúc hiện tại:
+
+* Gửi sự kiện Public.
+* Lấy tổng quan Analytics.
+* Lấy dữ liệu biểu đồ.
+* Lấy top pages.
+* Lấy nguồn truy cập.
+* Lấy thiết bị.
+* Lấy conversion.
+* Lọc theo thời gian.
+
+API quản trị phải yêu cầu đăng nhập và kiểm tra RBAC ở backend.
+
+Không cho Public truy vấn dữ liệu analytics quản trị.
+
+8. Dashboard Analytics
+
+Bố trí Dashboard rõ ràng:
+
+* Hàng 1: lượt truy cập, khách truy cập ước tính, pageviews, yêu cầu tư vấn.
+* Hàng 2: biểu đồ truy cập và chuyển đổi.
+* Hàng 3: nguồn truy cập và thiết bị.
+* Hàng 4: trang/dịch vụ được xem nhiều.
+* Hàng 5: yêu cầu tư vấn gần đây và hoạt động cần xử lý.
+
+Có nút chuyển sang trang Analytics chuyên sâu.
+
+⸻
+
+VIII. HOÀN THIỆN TOÀN BỘ ADMIN
+
+Admin phải trở thành hệ thống quản trị thực tế, đầy đủ, dễ sử dụng.
+
+Không chỉ có giao diện menu.
+
+Mọi nút phải có hành động thực tế, dữ liệu phải lấy từ API/database.
+
+1. Dashboard
+
+Dashboard phải có:
+
+* Tổng quan truy cập.
+* Tổng quan leads.
+* Biểu đồ.
+* Top pages.
+* Top services.
+* Nguồn truy cập.
+* Thiết bị.
+* Conversion.
+* Nội dung mới.
+* Hoạt động gần đây.
+* Cảnh báo hệ thống.
+* Tình trạng database.
+
+Có thể phân tách Dashboard tổng quan và Analytics chuyên sâu.
+
+2. Quản lý khách hàng CRM
+
+Hoàn thiện:
+
+* Danh sách.
+* Tìm kiếm.
+* Lọc.
+* Phân trang.
+* Chi tiết.
+* Ghi chú.
+* Lịch sử trạng thái.
+* Người phụ trách.
+* Thời gian tiếp nhận.
+* Thời gian cập nhật.
+* Xuất CSV.
+* Xóa có xác nhận.
+* Phân quyền.
+
+Các trạng thái:
+
+* Mới.
+* Đã tiếp nhận.
+* Đang tư vấn.
+* Đang khảo sát.
+* Đã báo giá.
+* Đang thương lượng.
+* Chốt.
+* Không tiếp tục.
+* Lưu trữ.
+
+Bổ sung nếu phù hợp:
+
+* Bộ lọc theo thời gian.
+* Bộ lọc theo nguồn.
+* Bộ lọc theo dịch vụ.
+* Bộ lọc theo nhân viên.
+* Nhắc việc.
+* Ghi nhận lịch sử liên hệ.
+* Thời gian phản hồi đầu tiên.
+
+Không tự gửi email hoặc tin nhắn nếu chưa có cấu hình dịch vụ tương ứng.
+
+3. CMS – Quản lý nội dung
+
+Hoàn thiện đầy đủ:
+
+* Trang chủ.
+* Hero.
+* Section.
+* Dịch vụ.
+* Giải pháp.
+* Dự án tham khảo.
+* Gói dịch vụ.
+* Blog.
+* Trang giới thiệu.
+* Trang liên hệ.
+* FAQ.
+* Footer.
+* Nội dung pháp lý.
+* SEO.
+
+Cho phép:
+
+* Thêm.
+* Sửa.
+* Xóa.
+* Ẩn/hiện.
+* Sắp xếp.
+* Tìm kiếm.
+* Lọc.
+* Preview.
+* Lưu nháp.
+* Xuất bản.
+
+Khi thay đổi nội dung trong Admin phải hiển thị đúng trên Public.
+
+Không yêu cầu chỉnh sửa code để thay đổi nội dung thông thường.
+
+4. Quản lý Media
+
+Hoàn thiện:
+
+* Danh sách ảnh.
+* Tìm kiếm.
+* Phân loại.
+* Alt text.
+* Preview.
+* Thay ảnh.
+* Kiểm tra nơi sử dụng.
+* Xóa có xác nhận.
+* Chặn xóa ảnh đang được sử dụng.
+
+Hiện tại hệ thống có cơ chế quản lý URL ảnh. Cần đánh giá và bổ sung upload file thực tế nếu kiến trúc hỗ trợ.
+
+Nếu dùng Cloudflare R2:
+
+* Chỉ triển khai khi cần thiết.
+* Có kiểm tra loại file.
+* Giới hạn dung lượng.
+* Kiểm tra MIME thực tế.
+* Tên file an toàn.
+* Không cho upload file thực thi.
+* Kiểm tra quyền.
+* Có cơ chế xóa và quản lý vòng đời.
+
+Không tự tạo dịch vụ trả phí khi chưa có đánh giá.
+
+5. Quản lý người dùng và RBAC
+
+Hoàn thiện:
+
+* Danh sách tài khoản.
+* Tạo tài khoản.
+* Sửa thông tin.
+* Khóa/mở khóa.
+* Phân quyền.
+* Thu hồi session.
+* Đổi mật khẩu.
+* Nhật ký thao tác.
+* Kiểm tra tài khoản đang hoạt động.
+
+Phân quyền phải kiểm tra ở backend.
+
+Không chỉ ẩn menu trên frontend.
+
+Rà soát quyền cho:
+
+* Dashboard.
+* Analytics.
+* Leads.
+* CMS.
+* Services.
+* Solutions.
+* Projects.
+* Plans.
+* Posts.
+* Media.
+* Users.
+* Settings.
+* System.
+* Backup.
+
+6. Cài đặt và thương hiệu
+
+Admin phải quản lý được:
+
+* Tên thương hiệu.
+* Tagline.
+* Logo.
+* Favicon.
+* Màu chủ đạo.
+* Màu Header.
+* Màu Footer.
+* Thông tin liên hệ.
+* Social links.
+* SEO mặc định.
+* OG image.
+* Footer note.
+* Thông tin chủ sở hữu hợp pháp.
+* Chính sách.
+
+Có preview trước khi lưu.
+
+Không để thay đổi màu sắc trong Admin tạo ra màu chữ không tương phản.
+
+Có nút khôi phục màu mặc định.
+
+7. Quản lý Analytics
+
+Có module riêng:
+
+* Tổng quan.
+* Lượt truy cập.
+* Khách truy cập.
+* Pageviews.
+* Nguồn truy cập.
+* Thiết bị.
+* Top pages.
+* Conversion.
+* Sự kiện.
+* Khoảng thời gian.
+* Xuất báo cáo nếu được cấp quyền.
+
+8. System và Backup
+
+Hoàn thiện:
+
+* Health check.
+* Database status.
+* Storage mode.
+* Cấu hình hệ thống.
+* Audit logs.
+* Kiểm tra API.
+* Backup.
+* Restore.
+* Cảnh báo.
+
+Backup/Restore phải có:
+
+* Xác nhận.
+* Kiểm tra tính hợp lệ.
+* Kiểm tra phiên bản.
+* Sao lưu trước khi restore.
+* Khả năng rollback.
+* Kiểm tra quyền.
+
+Không để người dùng thông thường có thể restore dữ liệu.
+
+⸻
+
+IX. HEADER, FOOTER VÀ RESPONSIVE
+
+1. Header
+
+Phải thay nền trắng thành màu xanh công nghệ phù hợp Design System mới.
+
+Kiểm tra:
+
+* Desktop.
+* Laptop.
+* Tablet.
+* Mobile.
+* Sticky.
+* Dropdown.
+* Mobile navigation.
+* Active state.
+* CTA.
+* Logo.
+
+2. Footer
+
+Phải sử dụng nền xanh/teal có độ tương phản phù hợp với Header và nội dung chính.
+
+Có:
+
+* Logo.
+* Mô tả.
+* Dịch vụ.
+* Điều hướng.
+* Liên hệ.
+* Chính sách.
+* Bản quyền.
+
+Không dùng dữ liệu pháp lý giả.
+
+3. Responsive
+
+Kiểm tra các kích thước:
+
+* Desktop: 1440, 1600, 1920.
+* Laptop: 1280, 1366.
+* Tablet: 768, 820, 1024.
+* Mobile: 320, 360, 375, 390, 430.
+
+Không tràn ngang.
+
+Không cắt chữ.
+
+Không chồng lấn.
+
+Không làm logo méo.
+
+Không để menu mất khả năng thao tác.
+
+Dashboard, biểu đồ, bảng CRM, bảng giá, form và modal phải thích ứng trên mobile.
+
+⸻
+
+X. HOÀN THIỆN CHỨC NĂNG PUBLIC
+
+Kiểm tra toàn bộ:
+
+* Điều hướng.
+* Routing.
+* Tìm kiếm.
+* Lọc.
+* Phân trang.
+* Chi tiết dịch vụ.
+* Chi tiết giải pháp.
+* Chi tiết dự án.
+* Chi tiết bài viết.
+* Form tư vấn.
+* Accordion.
+* Modal.
+* CTA.
+* Breadcrumb.
+* 404.	
+* Chính sách.
+
+Không có button chết.
+
+Không có link # không có hành động.
+
+Không có route lỗi.
+
+Không hiển thị dữ liệu giả.
+
+Các trang phải có empty state, loading state, error state phù hợp.
+
+⸻
+
+XI. SEO, HIỆU NĂNG VÀ ACCESSIBILITY
+
+SEO
+
+Mỗi trang phải có:
+
+* Title riêng.
+* Description riêng.
+* Canonical.
+* Open Graph.
+* Twitter Card.
+* Structured Data.
+* Heading hierarchy.
+* Alt text.
+* Breadcrumb.
+* Internal linking.
+* URL thân thiện.
+
+Ưu tiên từ khóa dịch vụ xây dựng website, website bán hàng, website doanh nghiệp, CMS, CRM, phần mềm quản lý và giải pháp số.
+
+Không nhồi từ khóa.
+
+Hiệu năng
+
+* Tối ưu ảnh.
+* Lazy loading.
+* Tối ưu font.
+* Giảm tài nguyên thừa.
+* Cache hợp lý.
+* Tránh layout shift.
+* Tối ưu Core Web Vitals.
+* Tối ưu truy cập mobile.
+
+Accessibility
+
+* Semantic HTML.
+* Contrast.
+* Keyboard navigation.
+* Focus state.
+* Label.
+* Alt text.
+* Accordion accessible.
+* Modal accessible.
+* Không phụ thuộc duy nhất vào màu sắc.
+
+⸻
+
+XII. BẢO MẬT VÀ PHÁP LÝ
+
+Rà soát:
+
+* Authentication.
+* Authorization.
+* Session.
+* Password hashing.
+* Rate limit.
+* CSRF.
+* XSS.
+* SQL Injection.
+* Input validation.
+* Output encoding.
+* CORS.
+* Security headers.
+* Secrets.
+* Upload validation.
+* SSRF.
+* Audit logs.
+* CSV injection.
+
+Rà soát nghĩa vụ pháp lý theo hoạt động thực tế của website tại Việt Nam.
+
+Đặc biệt chú ý:
+
+* Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15.
+* Nghị định 356/2025/NĐ-CP.
+* Luật Thương mại điện tử 122/2025/QH15.
+* Nghị định 248/2026/NĐ-CP.
+* Các quy định liên quan đang có hiệu lực.
+
+Không mặc định website là sàn thương mại điện tử.
+
+Phải phân loại đúng:
+
+* Website giới thiệu và nhận yêu cầu tư vấn.
+* Website có đặt hàng/giao dịch trực tuyến.
+* Nền tảng trung gian giao dịch.
+
+Không tự tạo thông tin chủ sở hữu, pháp nhân, mã số thuế, địa chỉ hoặc giấy phép.
+
+Lập danh sách thông tin chủ website cần bổ sung.
+
+Không tuyên bố đã tuân thủ hoặc hoàn thành thủ tục nếu chưa có bằng chứng.
+
+⸻
+
+XIII. KIẾN TRÚC VÀ TỐI ƯU CHI PHÍ
+
+Giữ kiến trúc hiện tại nếu đáp ứng yêu cầu:
+
+* Cloudflare Pages.
+* Pages Functions.
+* D1.
+* R2 nếu cần.
+* Express preview cục bộ.
+
+Không coi RAM preview là lưu trữ Production.
+
+Không tự ý thêm VPS hoặc dịch vụ trả phí.
+
+Mỗi tích hợp mới phải đánh giá:
+
+* Mục đích.
+* Chi phí.
+* Free tier.
+* Hạn mức.
+* Rủi ro.
+* Phương án thay thế.
+
+Ưu tiên giải pháp nhẹ, ít phụ thuộc và dễ bảo trì.
+
+⸻
+
+XIV. KIỂM THỬ VÀ NGHIỆM THU
+
+Phải kiểm thử thực tế.
+
+Public
+
+* Trang chủ.
+* Dịch vụ.
+* Chi tiết dịch vụ.
+* Giải pháp.
+* Chi tiết giải pháp.
+* Bảng giá.
+* Dự án.
+* Chi tiết dự án.
+* Blog.
+* Chi tiết bài viết.
+* About.
+* Contact.
+* Legal.
+* 404.	
+
+Admin
+
+* Login.
+* Logout.
+* Session.
+* Dashboard.
+* Analytics.
+* CRM.
+* CMS.
+* Services.
+* Solutions.
+* Projects.
+* Plans.
+* Posts.
+* Media.
+* Users.
+* RBAC.
+* Settings.
+* Audit.
+* System.
+* Backup/Restore.
+
+Analytics
+
+* Ghi nhận pageview.
+* Loại trừ Admin.
+* Loại trừ bot phù hợp.
+* Ghi nhận nguồn.
+* Ghi nhận thiết bị.
+* Tính session/visitor theo quy tắc đã công bố.
+* Ghi nhận CTA.
+* Ghi nhận form submit thành công.
+* Không ghi nhận trùng.
+* Không tạo dữ liệu giả.
+* Lọc thời gian đúng.
+* Biểu đồ khớp dữ liệu D1.
+
+Responsive
+
+Kiểm tra các kích thước đã nêu tại Mục IX.
+
+Lệnh kiểm thử
+
+Đọc package.json trước khi chạy.
+
+Các script hiện có:
+
+* npm run typecheck
+* npm run lint
+* npm run build
+* npm run dev
+
+Không tự tạo lệnh không tồn tại.
+
+Không tuyên bố pass nếu chưa chạy.
+
+⸻
+
+XV. BÁO CÁO BÀN GIAO
+
+Bắt buộc cung cấp:
+
+1. Báo cáo audit
+
+Bảng đối chiếu từng yêu cầu trong prompt trước:
+
+Hạng mục	Trạng thái trước khi sửa	Kết quả sau khi sửa
+Định vị website		
+Trang chủ		
+Trang riêng		
+Gói Cơ bản		
+Danh sách xổ ra		
+Căn đều văn bản		
+Header/Footer		
+Responsive		
+Logo		
+CMS		
+CRM		
+Analytics		
+Dashboard		
+RBAC		
+SEO		
+Bảo mật		
+
+Dùng trạng thái:
+
+* Đã hoàn thiện.
+* Đã có nhưng cần nâng cấp.
+* Chưa hoàn thiện.
+* Không áp dụng.
+
+2. Danh sách file
+
+Liệt kê chính xác:
+
+* File đã sửa.
+* File mới.
+* File đã xóa (nếu có).
+* Lý do.
+* Nội dung thay đổi.
+
+3. Báo cáo Analytics
+
+Mô tả:
+
+* Cấu trúc dữ liệu.
+* API.
+* Quy tắc tính toán.
+* Các biểu đồ.
+* Cơ chế bảo vệ dữ liệu.
+* Giới hạn và độ chính xác.
+
+4. Báo cáo logo và giao diện
+
+Cung cấp:
+
+* Bộ logo.
+* Màu sắc.
+* Header.
+* Footer.
+* Desktop.
+* Tablet.
+* Mobile.
+* Admin.
+
+5. Báo cáo Admin
+
+Liệt kê chức năng đã hoàn thiện, chức năng còn thiếu và quyền tương ứng.
+
+6. Báo cáo kiểm thử
+
+* Lệnh đã chạy.
+* Kết quả.
+* Lỗi phát hiện.
+* Cách khắc phục.
+* Lỗi còn lại.
+
+7. Hướng dẫn vận hành
+
+Hướng dẫn:
+
+* Thay logo.
+* Thay màu.
+* Quản lý nội dung.
+* Quản lý dịch vụ.
+* Quản lý gói.
+* Quản lý dự án.
+* Quản lý bài viết.
+* Quản lý Media.
+* Quản lý leads.
+* Theo dõi Analytics.
+* Quản lý tài khoản.
+* Backup và Restore.
+
+8. Ảnh chụp nghiệm thu
+
+Cung cấp ảnh chụp thực tế của:
+
+* Trang chủ desktop.
+* Trang chủ mobile.
+* Trang dịch vụ.
+* Trang bảng giá.
+* Trang dự án tham khảo.
+* Footer.
+* Admin Dashboard.
+* Analytics.
+* CRM.
+* CMS.
+* Admin trên mobile.
+
+Không dùng mockup thay cho giao diện thực tế đã chạy.
+
+⸻
+
+XVI. CHỈ THỊ CUỐI CÙNG
+
+Hãy thực hiện trực tiếp trên mã nguồn hiện tại, theo nguyên tắc:
+
+1. Kế thừa những gì đã hoàn thành.
+2. Không làm lại những phần đã đúng.
+3. Sửa các vấn đề chưa đạt yêu cầu.
+4. Thiết kế lại hệ màu theo Fresh Tech Blue.
+5. Thay đổi Header và Footer để có màu nhận diện và phân tách rõ.
+6. Thiết kế bộ logo chuyên nghiệp, nhất quán và dễ thay thương hiệu.
+7. Tiếp tục hoàn thiện Public.
+8. Hoàn thiện Admin.
+9. Bổ sung Analytics truy cập và đo lường chuyển đổi thực tế.
+10. Bảo đảm dữ liệu thống kê chính xác, không giả lập.
+11. Bảo đảm bảo mật, SEO, responsive và tối ưu chi phí.
+12. Không phá vỡ chức năng đang hoạt động.
+
+Kết quả mong muốn:
+
+Một website tổng có giao diện công nghệ hiện đại, màu xanh mát mắt, nhận diện thương hiệu rõ ràng, Header và Footer nổi bật, nội dung dễ đọc, điều hướng logic, trang chủ gọn gàng, các dịch vụ và gói dịch vụ rõ ràng.
+
+Người dùng dễ tìm hiểu, lựa chọn và gửi yêu cầu tư vấn.
+
+Quản trị viên có thể quản lý toàn bộ website, theo dõi khách hàng, xem thống kê truy cập, đánh giá hiệu quả nội dung và đo lường chuyển đổi trong một hệ thống Admin thống nhất.
+
+Không chỉ làm đẹp giao diện. Phải hoàn thiện chức năng thực tế.
+
+Không commit, không push, không merge và không deploy Production.

@@ -1,38 +1,53 @@
-import { LEAD_STATUSES, apiFetch } from '../shared.js';
+import { ANALYTICS_DEVICE_LABELS, ANALYTICS_SOURCE_LABELS, LEAD_STATUSES, apiFetch } from '../shared.js';
+import { renderBreakdownBars, renderFunnelChart, renderTimeSeriesChart } from './charts.js';
 import { $, ADMIN_ICONS, confirmActionButton, el, field, statusBadge, svgIcon, toast } from './dom.js';
 
 const PAGE_SIZE = 15;
 
-export function renderOverview(state, can) {
+const RANGE_PRESETS = [
+  { id: 'today', label: 'Hôm nay' },
+  { id: 'yesterday', label: 'Hôm qua' },
+  { id: '7d', label: '7 ngày' },
+  { id: '30d', label: '30 ngày' },
+  { id: '90d', label: '90 ngày' },
+  { id: 'this_month', label: 'Tháng này' },
+  { id: 'last_month', label: 'Tháng trước' },
+];
+
+function trendPill(delta) {
+  if (delta === null || delta === undefined) {
+    return el('span', { class: 'trend-pill trend-flat', text: 'Mới kỳ này' });
+  }
+  if (delta > 0) return el('span', { class: 'trend-pill trend-up', text: `▲ +${delta}%` });
+  if (delta < 0) return el('span', { class: 'trend-pill trend-down', text: `▼ ${delta}%` });
+  return el('span', { class: 'trend-pill trend-flat', text: '0%' });
+}
+
+function kpiTile(label, value, iconDef, accentCls, subText = '', trend = undefined) {
+  return el(
+    'div',
+    { class: `stat-tile ${accentCls}` },
+    el('div', { class: 'stat-tile-top' }, el('span', { class: 'stat-label', text: label }), el('span', { class: 'icon-box icon-box-sm' }, svgIcon(iconDef, 16))),
+    el('span', { class: 'stat-value tabular', text: value }),
+    subText || trend !== undefined
+      ? el('div', { class: 'stat-sub-row' }, el('span', { text: subText }), trend !== undefined ? trendPill(trend) : null)
+      : null
+  );
+}
+
+export function renderOverview(state, can, switchTab) {
   const box = $('#tab-overview');
   const D = state.D;
-  const leads = state.leads;
-  const activeProjects = (D.projects || []).filter((p) => !p.hidden && p.status !== 'Tạm ẩn').length;
+  const leads = state.leads || [];
+  const ana = state.analyticsData;
+  const sum = ana?.summary;
+
   const activeServices = (D.services || []).filter((s) => s.published !== false).length;
-  const activeSolutions = (D.solutions || []).filter((s) => s.published !== false).length;
   const activePlans = (D.plans || []).filter((p) => p.published !== false).length;
+  const activeProjects = (D.projects || []).filter((p) => !p.hidden && p.status !== 'Tạm ẩn').length;
   const pubPosts = (D.posts || []).filter((p) => p.published).length;
   const newLeads = leads.filter((l) => l.status === 'Mới').length;
-  const activeLeads = leads.filter((l) => ['Đã tiếp nhận', 'Đang tư vấn', 'Đang khảo sát', 'Đang thương lượng'].includes(l.status)).length;
-  const quotedLeads = leads.filter((l) => l.status === 'Đã báo giá').length;
   const closedLeads = leads.filter((l) => l.status === 'Chốt').length;
-
-  const tile = (label, value, iconDef) =>
-    el(
-      'div',
-      { class: 'stat-tile' },
-      el('div', { class: 'stat-tile-top' }, el('span', { class: 'stat-label', text: label }), el('span', { class: 'icon-box icon-box-sm' }, svgIcon(iconDef, 16))),
-      el('span', { class: 'stat-value tabular', text: value })
-    );
-
-  const stats = el(
-    'div',
-    { class: 'stats-row' },
-    tile('Dịch vụ / Giải pháp', `${activeServices} / ${activeSolutions}`, ADMIN_ICONS.services),
-    tile('Gói dịch vụ / Dự án tham khảo', `${activePlans} / ${activeProjects}`, ADMIN_ICONS.plans),
-    tile('Bài viết đã đăng', `${pubPosts}/${(D.posts || []).length}`, ADMIN_ICONS.posts),
-    tile('Yêu cầu tư vấn (Mới)', can('leads') ? `${leads.length} (${newLeads})` : '—', ADMIN_ICONS.leads)
-  );
 
   const blocks = [];
   if (state.healthInfo?.storageMode && state.healthInfo.storageMode !== 'persistent_d1') {
@@ -41,154 +56,544 @@ export function renderOverview(state, can) {
         'div',
         { class: 'preview-banner', role: 'status' },
         el('strong', { text: 'Lưu ý môi trường Preview: ' }),
-        'Hệ thống đang chạy bằng cơ sở dữ liệu tạm trong RAM (in-memory). Các thay đổi sẽ mất khi khởi động lại máy chủ Preview. Khi triển khai lên Cloudflare Pages với D1 binding, dữ liệu sẽ được lưu bền vững.'
+        'Hệ thống đang chạy bằng cơ sở dữ liệu tạm trong RAM (in-memory). Các thay đổi và sự kiện thống kê sẽ reset khi khởi động lại máy chủ Preview. Khi triển khai lên Cloudflare Pages với D1 binding, dữ liệu sẽ được lưu bền vững.'
       )
     );
   }
-  blocks.push(stats);
 
-  if (can('leads')) {
-    const counts = LEAD_STATUSES.map((s) => ({ status: s, n: leads.filter((l) => l.status === s).length }));
-    const maxN = Math.max(1, ...counts.map((c) => c.n));
-    blocks.push(
+  // Row 1: Executive KPI cards with real trends
+  blocks.push(
+    el(
+      'div',
+      { class: 'stats-row' },
+      kpiTile(
+        'Lượt xem trang (30 ngày)',
+        sum ? String(sum.pageviews) : '0',
+        ADMIN_ICONS.analytics,
+        'stat-tile-blue',
+        sum ? `${sum.visitors} khách ẩn danh` : 'Chờ dữ liệu',
+        sum?.trends?.pageviews
+      ),
+      kpiTile(
+        'Phiên truy cập',
+        sum ? String(sum.sessions) : '0',
+        ADMIN_ICONS.overview,
+        'stat-tile-cyan',
+        sum ? `Thoát: ${sum.bounceRate}% · ${sum.avgViewsPerSession} trang/phiên` : 'Ẩn danh, không IP gốc',
+        sum?.trends?.sessions
+      ),
+      kpiTile(
+        'Nhấn CTA tư vấn',
+        sum ? String(sum.ctaClicks) : '0',
+        ADMIN_ICONS.services,
+        'stat-tile-orange',
+        sum ? `Tỷ lệ lead: ${sum.conversionRate}%` : `${activeServices} dịch vụ · ${activePlans} gói`,
+        sum?.trends?.ctaClicks
+      ),
+      kpiTile(
+        'Yêu cầu tư vấn (CRM)',
+        can('leads') ? `${leads.length}` : '—',
+        ADMIN_ICONS.leads,
+        'stat-tile-green',
+        can('leads') ? `Mới: ${newLeads} · Chốt: ${closedLeads}` : `${activeProjects} dự án · ${pubPosts} bài`,
+        sum?.trends?.leads
+      )
+    )
+  );
+
+  // Row 2: Interactive Trend Chart
+  blocks.push(
+    el(
+      'div',
+      { class: 'editor-card', style: 'margin-bottom:18px' },
       el(
         'div',
-        { class: 'editor-card', style: 'margin-bottom:18px' },
-        el('h2', { text: 'Phân bổ khách hàng tiềm năng (dữ liệu thực tế)' }),
-        el('p', { class: 'muted', text: `Mới: ${newLeads} · Đang xử lý: ${activeLeads} · Đã báo giá: ${quotedLeads} · Đã chốt: ${closedLeads}` }),
+        { class: 'editor-card-head' },
         el(
           'div',
-          { class: 'bar-chart' },
-          ...counts.map((c) =>
-            el(
-              'div',
-              { class: 'bar-row' },
-              el('span', { text: c.status }),
-              el('div', { class: 'bar-track' }, el('div', { class: 'bar-fill', style: `width:${Math.round((c.n / maxN) * 100)}%` })),
-              el('span', { class: 'tabular', style: 'text-align:right', text: String(c.n) })
-            )
-          )
-        )
-      )
-    );
-  }
+          {},
+          el('h2', { style: 'margin:0', text: 'Xu hướng truy cập & yêu cầu tư vấn' }),
+          el('span', { class: 'field-hint', text: ana ? `Khoảng thời gian: ${ana.range.from} → ${ana.range.to} (so sánh cùng kỳ trước)` : 'Dữ liệu thực tế từ hệ thống thống kê nội bộ.' })
+        ),
+        can('analytics') && typeof switchTab === 'function'
+          ? el('button', { type: 'button', class: 'btn btn-soft btn-sm', onClick: () => switchTab('analytics') }, 'Xem báo cáo chi tiết')
+          : null
+      ),
+      renderTimeSeriesChart(ana?.daily || [])
+    )
+  );
 
-  if (can('audit') && state.auditLogs.length) {
-    blocks.push(
+  // Row 3: Sources & Devices
+  blocks.push(
+    el(
+      'div',
+      { class: 'analytics-grid-2' },
       el(
         'div',
         { class: 'editor-card' },
-        el('h2', { text: 'Hoạt động gần đây' }),
+        el('h2', { text: 'Nguồn truy cập' }),
+        el('p', { class: 'field-hint', text: 'Phân loại theo tên miền giới thiệu (referrer domain).' }),
+        renderBreakdownBars(ana?.sources || [], {
+          labelMap: ANALYTICS_SOURCE_LABELS,
+          emptyText: 'Chưa có dữ liệu nguồn truy cập.',
+        })
+      ),
+      el(
+        'div',
+        { class: 'editor-card' },
+        el('h2', { text: 'Thiết bị truy cập' }),
+        el('p', { class: 'field-hint', text: 'Nhóm thiết bị ẩn danh (không fingerprinting).' }),
+        renderBreakdownBars(ana?.devices || [], {
+          labelMap: ANALYTICS_DEVICE_LABELS,
+          color: 'linear-gradient(90deg, var(--cyan), var(--sky))',
+          emptyText: 'Chưa có dữ liệu thiết bị.',
+        })
+      )
+    )
+  );
+
+  // Row 4: Top Pages & Top Services
+  blocks.push(
+    el(
+      'div',
+      { class: 'analytics-grid-2' },
+      el(
+        'div',
+        { class: 'editor-card' },
+        el('h2', { text: 'Trang được xem nhiều' }),
+        renderBreakdownBars(
+          (ana?.topPages || []).slice(0, 6).map((p) => ({ key: p.path, count: p.views })),
+          { emptyText: 'Chưa có dữ liệu lượt xem trang.' }
+        )
+      ),
+      el(
+        'div',
+        { class: 'editor-card' },
+        el('h2', { text: 'Dịch vụ được quan tâm' }),
+        renderBreakdownBars((ana?.topServices || []).slice(0, 6), {
+          color: 'linear-gradient(90deg, var(--accent), #f5b07a)',
+          emptyText: 'Chưa có lượt xem chi tiết dịch vụ.',
+        })
+      )
+    )
+  );
+
+  // Row 5: Recent Leads & Audit Activity
+  const recentLeadsCard = can('leads')
+    ? el(
+        'div',
+        { class: 'editor-card' },
+        el(
+          'div',
+          { class: 'editor-card-head' },
+          el('h2', { style: 'margin:0', text: 'Yêu cầu tư vấn gần đây' }),
+          typeof switchTab === 'function'
+            ? el('button', { type: 'button', class: 'btn btn-outline btn-sm', onClick: () => switchTab('leads') }, 'Mở CRM')
+            : null
+        ),
         el(
           'ul',
           { class: 'timeline-list' },
-          ...state.auditLogs.slice(0, 8).map((a) =>
-            el('li', {}, el('strong', { text: a.username }), ` · ${a.action} (${a.target}) — `, el('span', { class: 'muted', text: `${a.detail} · ${a.created}` }))
-          )
+          ...(leads.length
+            ? leads.slice(0, 5).map((l) =>
+                el(
+                  'li',
+                  {},
+                  el('strong', { text: l.name }),
+                  ' — ',
+                  el('span', { text: l.pick || 'Tư vấn chung' }),
+                  ' ',
+                  statusBadge(l.status),
+                  el('div', { class: 'field-hint tabular', style: 'margin-top:3px', text: `${l.contact || ''} · ${l.created || ''}` })
+                )
+              )
+            : [el('li', { class: 'muted', text: 'Chưa có yêu cầu tư vấn nào.' })])
         )
       )
-    );
+    : null;
+
+  const auditCard = can('audit')
+    ? el(
+        'div',
+        { class: 'editor-card' },
+        el('h2', { text: 'Hoạt động quản trị gần đây' }),
+        el(
+          'ul',
+          { class: 'timeline-list' },
+          ...(state.auditLogs.length
+            ? state.auditLogs.slice(0, 5).map((a) =>
+                el('li', {}, el('strong', { text: a.username }), ` · ${a.action} (${a.target})`, el('div', { class: 'field-hint', text: `${a.detail} · ${a.created}` }))
+              )
+            : [el('li', { class: 'muted', text: 'Chưa có nhật ký hoạt động.' })])
+        )
+      )
+    : null;
+
+  if (recentLeadsCard || auditCard) {
+    blocks.push(el('div', { class: 'analytics-grid-2' }, recentLeadsCard, auditCard));
   }
 
   box.replaceChildren(...blocks);
 }
 
+export function renderAnalytics(state, can, refreshAnalytics) {
+  const box = $('#tab-analytics');
+  if (!can('analytics')) {
+    box.replaceChildren(el('div', { class: 'empty-state', text: 'Bạn không có quyền xem báo cáo thống kê.' }));
+    return;
+  }
+
+  const ana = state.analyticsData;
+  const sum = ana?.summary;
+  const csvParams = new URLSearchParams({ range: state.analyticsRange || '30d' });
+  if (state.analyticsRange === 'custom' && state.analyticsFrom && state.analyticsTo) {
+    csvParams.set('from', state.analyticsFrom);
+    csvParams.set('to', state.analyticsTo);
+  }
+
+  const fromIn = el('input', { type: 'date', value: state.analyticsFrom || ana?.range?.from || '' });
+  const toIn = el('input', { type: 'date', value: state.analyticsTo || ana?.range?.to || '' });
+
+  const rangeBar = el(
+    'div',
+    { class: 'analytics-range-bar' },
+    el(
+      'div',
+      { class: 'range-pills', role: 'group', 'aria-label': 'Chọn khoảng thời gian' },
+      ...RANGE_PRESETS.map((p) =>
+        el(
+          'button',
+          {
+            type: 'button',
+            class: `range-pill${state.analyticsRange === p.id ? ' is-active' : ''}`,
+            onClick: () => {
+              state.analyticsRange = p.id;
+              refreshAnalytics(true);
+            },
+          },
+          p.label
+        )
+      )
+    ),
+    el(
+      'div',
+      { class: 'range-custom-wrap' },
+      fromIn,
+      el('span', { class: 'muted', text: '→' }),
+      toIn,
+      el(
+        'button',
+        {
+          type: 'button',
+          class: 'btn btn-outline btn-sm',
+          onClick: () => {
+            if (!fromIn.value || !toIn.value || fromIn.value > toIn.value) {
+              return toast('Vui lòng chọn khoảng ngày hợp lệ.', true);
+            }
+            state.analyticsRange = 'custom';
+            state.analyticsFrom = fromIn.value;
+            state.analyticsTo = toIn.value;
+            refreshAnalytics(true);
+          },
+        },
+        'Áp dụng'
+      ),
+      el(
+        'a',
+        {
+          class: 'btn btn-soft btn-sm',
+          href: `/api/admin/analytics/csv?${csvParams.toString()}`,
+          download: `analytics-${ana?.range?.from || 'report'}.csv`,
+        },
+        'Xuất CSV'
+      )
+    )
+  );
+
+  const privacyNote = el(
+    'div',
+    { class: 'preview-banner', style: 'background:var(--light-blue);border-color:rgba(22,139,235,0.28);color:var(--primary-dark)' },
+    el('strong', { text: 'Thống kê nội bộ tôn trọng quyền riêng tư: ' }),
+    'Tách biệt hoàn toàn khỏi bảng rate-limit. Không lưu IP gốc, không lưu tham số URL/nội dung form, lọc bot cơ bản, chỉ ghi nhận khi khách đồng ý và tự động dọn dữ liệu cũ hơn 180 ngày.'
+  );
+
+  if (state.analyticsLoading && !ana) {
+    box.replaceChildren(rangeBar, privacyNote, el('div', { class: 'empty-state', text: 'Đang tải dữ liệu thống kê…' }));
+    return;
+  }
+
+  const kpis = el(
+    'div',
+    { class: 'stats-row' },
+    kpiTile('Lượt xem trang', String(sum?.pageviews ?? 0), ADMIN_ICONS.analytics, 'stat-tile-blue', `Kỳ trước: ${sum?.prev?.pageviews ?? 0}`, sum?.trends?.pageviews),
+    kpiTile('Phiên / Khách ẩn danh', `${sum?.sessions ?? 0} / ${sum?.visitors ?? 0}`, ADMIN_ICONS.overview, 'stat-tile-cyan', `Thoát: ${sum?.bounceRate ?? 0}% · TB ${sum?.avgViewsPerSession ?? 0}/phiên`, sum?.trends?.sessions),
+    kpiTile('CTA / Bắt đầu form', `${sum?.ctaClicks ?? 0} / ${sum?.formStarts ?? 0}`, ADMIN_ICONS.services, 'stat-tile-orange', `Gửi thành công: ${sum?.formSubmits ?? 0}`, sum?.trends?.ctaClicks),
+    kpiTile('Leads & Chuyển đổi', `${sum?.leads ?? 0} (${sum?.conversionRate ?? 0}%)`, ADMIN_ICONS.leads, 'stat-tile-green', `Kỳ trước: ${sum?.prev?.leads ?? 0} lead`, sum?.trends?.leads)
+  );
+
+  const trendCard = el(
+    'div',
+    { class: 'editor-card', style: 'margin-bottom:18px' },
+    el('h2', { text: `Diễn biến theo ngày (${ana?.range?.from || ''} → ${ana?.range?.to || ''})` }),
+    renderTimeSeriesChart(ana?.daily || [])
+  );
+
+  const funnelCard = el(
+    'div',
+    { class: 'editor-card', style: 'margin-bottom:18px' },
+    el('h2', { text: 'Phễu chuyển đổi (Conversion Funnel)' }),
+    el('p', { class: 'field-hint', text: 'Theo dõi hành trình từ lượt truy cập → xem dịch vụ/bảng giá → nhấn CTA → điền form → gửi yêu cầu.' }),
+    renderFunnelChart(ana?.funnel || [])
+  );
+
+  const topPagesTable = el(
+    'div',
+    { class: 'editor-card', style: 'margin-bottom:18px' },
+    el('h2', { text: 'Trang được xem nhiều & Tỷ lệ thoát trang' }),
+    ana?.topPages?.length
+      ? el(
+          'div',
+          { class: 'table-wrap' },
+          el(
+            'table',
+            { class: 'data-table' },
+            el('thead', {}, el('tr', {}, el('th', { text: 'Đường dẫn (Path)' }), el('th', { text: 'Lượt xem' }), el('th', { text: 'Phiên' }), el('th', { text: 'Thoát' }), el('th', { text: 'Tỷ lệ thoát' }))),
+            el(
+              'tbody',
+              {},
+              ...ana.topPages.map((p) =>
+                el(
+                  'tr',
+                  {},
+                  el('td', { style: 'font-family:var(--font-mono);font-size:0.84rem', text: p.path }),
+                  el('td', { class: 'tabular', text: String(p.views) }),
+                  el('td', { class: 'tabular', text: String(p.sessions) }),
+                  el('td', { class: 'tabular', text: String(p.exits) }),
+                  el('td', { class: 'tabular', text: `${p.exitRate}%` })
+                )
+              )
+            )
+          )
+        )
+      : el('div', { class: 'chart-empty', text: 'Chưa có dữ liệu lượt xem trang.' })
+  );
+
+  const gridSourceDevice = el(
+    'div',
+    { class: 'analytics-grid-2' },
+    el('div', { class: 'editor-card' }, el('h2', { text: 'Nguồn truy cập' }), renderBreakdownBars(ana?.sources || [], { labelMap: ANALYTICS_SOURCE_LABELS })),
+    el('div', { class: 'editor-card' }, el('h2', { text: 'Thiết bị' }), renderBreakdownBars(ana?.devices || [], { labelMap: ANALYTICS_DEVICE_LABELS, color: 'linear-gradient(90deg, var(--cyan), var(--sky))' }))
+  );
+
+  const gridRefCta = el(
+    'div',
+    { class: 'analytics-grid-2' },
+    el('div', { class: 'editor-card' }, el('h2', { text: 'Tên miền giới thiệu (Referrer)' }), renderBreakdownBars(ana?.referrers || [], { emptyText: 'Chưa có truy cập từ tên miền ngoài.' })),
+    el('div', { class: 'editor-card' }, el('h2', { text: 'Nút CTA được nhấn nhiều' }), renderBreakdownBars(ana?.topCtas || [], { color: 'linear-gradient(90deg, var(--accent), #f5b07a)', emptyText: 'Chưa có lượt nhấn CTA.' }))
+  );
+
+  const gridContent = el(
+    'div',
+    { class: 'analytics-grid-2' },
+    el('div', { class: 'editor-card' }, el('h2', { text: 'Dịch vụ được xem nhiều' }), renderBreakdownBars(ana?.topServices || [], { emptyText: 'Chưa có lượt xem chi tiết dịch vụ.' })),
+    el('div', { class: 'editor-card' }, el('h2', { text: 'Giải pháp được xem nhiều' }), renderBreakdownBars(ana?.topSolutions || [], { emptyText: 'Chưa có lượt xem chi tiết giải pháp.' }))
+  );
+
+  const gridPortfolioBlog = el(
+    'div',
+    { class: 'analytics-grid-2' },
+    el('div', { class: 'editor-card' }, el('h2', { text: 'Dự án tham khảo được xem' }), renderBreakdownBars(ana?.topProjects || [], { emptyText: 'Chưa có lượt xem chi tiết dự án.' })),
+    el('div', { class: 'editor-card' }, el('h2', { text: 'Bài viết Kiến thức được đọc' }), renderBreakdownBars(ana?.topPosts || [], { emptyText: 'Chưa có lượt đọc bài viết.' }))
+  );
+
+  const gridLeads = el(
+    'div',
+    { class: 'analytics-grid-2' },
+    el('div', { class: 'editor-card' }, el('h2', { text: 'Phân bổ Lead theo trạng thái' }), renderBreakdownBars(ana?.leadBreakdown?.byStatus || [], { color: 'linear-gradient(90deg, var(--success), #34d399)', emptyText: 'Chưa có lead trong kỳ.' })),
+    el('div', { class: 'editor-card' }, el('h2', { text: 'Dịch vụ / Gói khách quan tâm' }), renderBreakdownBars(ana?.leadBreakdown?.byPick || [], { emptyText: 'Chưa có lead trong kỳ.' }))
+  );
+
+  box.replaceChildren(
+    rangeBar,
+    privacyNote,
+    kpis,
+    trendCard,
+    funnelCard,
+    gridSourceDevice,
+    topPagesTable,
+    gridRefCta,
+    gridContent,
+    gridPortfolioBlog,
+    gridLeads
+  );
+}
+
 export function renderLeads(state, can) {
   const box = $('#tab-leads');
-  const qIn = el('input', { type: 'search', value: state.leadSearch, placeholder: 'Tìm tên, SĐT, email, dịch vụ…' });
-  qIn.addEventListener('input', () => {
-    state.leadSearch = qIn.value;
-    state.leadPage = 1;
-    renderLeads(state, can);
-  });
+  const tableWrap = el('div', {});
+  const pagerWrap = el('div', {});
+  const detailWrap = el('div', {});
 
+  const uniqueSources = [...new Set(state.leads.map((l) => l.source).filter(Boolean))];
+  const uniquePicks = [...new Set(state.leads.map((l) => l.pick || 'Tư vấn chung'))];
+  const uniqueAssigned = [...new Set(state.leads.map((l) => l.assigned_to).filter(Boolean))];
+
+  const qIn = el('input', { type: 'search', value: state.leadSearch, placeholder: 'Tìm tên, SĐT, email, ghi chú…' });
   const stSel = el('select', {});
   stSel.append(new Option('Tất cả trạng thái', '', false, !state.leadStatusFilter));
   LEAD_STATUSES.forEach((s) => stSel.append(new Option(s, s, false, state.leadStatusFilter === s)));
-  stSel.addEventListener('change', () => {
-    state.leadStatusFilter = stSel.value;
-    state.leadPage = 1;
-    renderLeads(state, can);
-  });
 
-  const q = state.leadSearch.trim().toLowerCase();
-  const filtered = state.leads.filter((l) => {
-    if (state.leadStatusFilter && l.status !== state.leadStatusFilter) return false;
-    if (!q) return true;
-    return `${l.name} ${l.contact} ${l.phone} ${l.email} ${l.pick} ${l.note} ${l.memo} ${l.assigned_to}`.toLowerCase().includes(q);
-  });
+  const srcSel = el('select', {});
+  srcSel.append(new Option('Tất cả nguồn', '', false, !state.leadSourceFilter));
+  uniqueSources.forEach((s) => srcSel.append(new Option(s, s, false, state.leadSourceFilter === s)));
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  if (state.leadPage > totalPages) state.leadPage = totalPages;
-  const pageRows = filtered.slice((state.leadPage - 1) * PAGE_SIZE, state.leadPage * PAGE_SIZE);
+  const pickSel = el('select', {});
+  pickSel.append(new Option('Tất cả dịch vụ / gói', '', false, !state.leadPickFilter));
+  uniquePicks.forEach((p) => pickSel.append(new Option(p.length > 36 ? `${p.slice(0, 36)}…` : p, p, false, state.leadPickFilter === p)));
+
+  const assignSel = el('select', {});
+  assignSel.append(new Option('Tất cả phụ trách', '', false, !state.leadAssignedFilter));
+  assignSel.append(new Option('Chưa phân công', '__none__', false, state.leadAssignedFilter === '__none__'));
+  uniqueAssigned.forEach((a) => assignSel.append(new Option(a, a, false, state.leadAssignedFilter === a)));
+
+  const dateIn = el('input', { type: 'date', value: state.leadDateFilter || '', 'aria-label': 'Lọc theo ngày tạo' });
 
   const openLeadDetail = async (id) => {
     const res = await apiFetch(`admin/lead/${id}`);
     if (!res.ok) return toast('Không tải được chi tiết yêu cầu.', true);
     state.selectedLeadDetail = await res.json();
-    renderLeads(state, can);
+    drawLeadsList();
   };
 
-  const tbody = el(
-    'tbody',
-    {},
-    ...(pageRows.length
-      ? pageRows.map((l) =>
-          el(
-            'tr',
-            {},
-            el('td', {}, el('strong', { text: l.name }), el('div', { class: 'muted', text: l.contact || l.phone || l.email })),
-            el('td', {}, el('div', { text: l.pick || 'Tư vấn chung' }), l.customer_type ? el('div', { class: 'field-hint', text: `${l.customer_type}${l.budget ? ' · ' + l.budget : ''}` }) : null),
-            el('td', {}, statusBadge(l.status), l.assigned_to ? el('div', { class: 'field-hint', style: 'margin-top:4px', text: `Phụ trách: ${l.assigned_to}` }) : null),
-            el('td', { class: 'tabular muted', text: l.created || '' }),
+  const drawLeadsList = () => {
+    const q = state.leadSearch.trim().toLowerCase();
+    const filtered = state.leads.filter((l) => {
+      if (state.leadStatusFilter && l.status !== state.leadStatusFilter) return false;
+      if (state.leadSourceFilter && (l.source || '') !== state.leadSourceFilter) return false;
+      if (state.leadPickFilter && (l.pick || 'Tư vấn chung') !== state.leadPickFilter) return false;
+      if (state.leadAssignedFilter === '__none__' && l.assigned_to) return false;
+      if (state.leadAssignedFilter && state.leadAssignedFilter !== '__none__' && l.assigned_to !== state.leadAssignedFilter) return false;
+      if (state.leadDateFilter && !String(l.created || '').startsWith(state.leadDateFilter)) return false;
+      if (!q) return true;
+      return `${l.name} ${l.contact} ${l.phone} ${l.email} ${l.pick} ${l.note} ${l.memo} ${l.assigned_to}`.toLowerCase().includes(q);
+    });
+
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    if (state.leadPage > totalPages) state.leadPage = totalPages;
+    const pageRows = filtered.slice((state.leadPage - 1) * PAGE_SIZE, state.leadPage * PAGE_SIZE);
+
+    const tbody = el(
+      'tbody',
+      {},
+      ...(pageRows.length
+        ? pageRows.map((l) =>
             el(
-              'td',
+              'tr',
               {},
+              el('td', {}, el('strong', { text: l.name }), el('div', { class: 'muted', text: l.contact || l.phone || l.email })),
+              el('td', {}, el('div', { text: l.pick || 'Tư vấn chung' }), l.customer_type ? el('div', { class: 'field-hint', text: `${l.customer_type}${l.budget ? ' · ' + l.budget : ''}` }) : null),
+              el('td', {}, statusBadge(l.status), l.assigned_to ? el('div', { class: 'field-hint', style: 'margin-top:4px', text: `Phụ trách: ${l.assigned_to}` }) : null),
+              el('td', { class: 'tabular muted', text: l.created || '' }),
               el(
-                'div',
-                { class: 'lead-btn-row' },
-                el('button', { type: 'button', class: 'btn btn-outline btn-sm', onClick: () => openLeadDetail(l.id) }, 'Chi tiết'),
-                can('leads_delete')
-                  ? confirmActionButton('Xóa', 'Xác nhận xóa', 'btn btn-danger btn-sm', async () => {
-                      const res = await apiFetch('admin/lead/delete', { id: l.id });
-                      if (res.ok) {
-                        state.leads = state.leads.filter((x) => x.id !== l.id);
-                        if (state.selectedLeadDetail?.lead?.id === l.id) state.selectedLeadDetail = null;
-                        toast(`Đã xóa yêu cầu #${l.id}.`);
-                        renderLeads(state, can);
-                      }
-                    })
-                  : null
+                'td',
+                {},
+                el(
+                  'div',
+                  { class: 'lead-btn-row' },
+                  el('button', { type: 'button', class: 'btn btn-outline btn-sm', onClick: () => openLeadDetail(l.id) }, 'Chi tiết'),
+                  can('leads_delete')
+                    ? confirmActionButton('Xóa', 'Xác nhận xóa', 'btn btn-danger btn-sm', async () => {
+                        const res = await apiFetch('admin/lead/delete', { id: l.id });
+                        if (res.ok) {
+                          state.leads = state.leads.filter((x) => x.id !== l.id);
+                          if (state.selectedLeadDetail?.lead?.id === l.id) state.selectedLeadDetail = null;
+                          toast(`Đã xóa yêu cầu #${l.id}.`);
+                          drawLeadsList();
+                        }
+                      })
+                    : null
+                )
               )
             )
           )
+        : [el('tr', {}, el('td', { colspan: '5', class: 'muted', text: 'Không có yêu cầu nào khớp bộ lọc.' }))])
+    );
+
+    tableWrap.replaceChildren(
+      el(
+        'div',
+        { class: 'table-wrap' },
+        el(
+          'table',
+          { class: 'data-table' },
+          el('thead', {}, el('tr', {}, el('th', { text: 'Khách hàng' }), el('th', { text: 'Nhu cầu' }), el('th', { text: 'Trạng thái' }), el('th', { text: 'Thời gian' }), el('th', { text: 'Thao tác' }))),
+          tbody
         )
-      : [el('tr', {}, el('td', { colspan: '5', class: 'muted', text: 'Không có yêu cầu nào.' }))])
-  );
+      )
+    );
 
-  const detailPanel = state.selectedLeadDetail ? renderLeadDetailBox(state, can, state.selectedLeadDetail, openLeadDetail) : null;
+    pagerWrap.replaceChildren(
+      el(
+        'div',
+        { class: 'admin-toolbar', style: 'margin-top:12px' },
+        el('span', { class: 'field-hint tabular', text: `Hiển thị ${pageRows.length}/${filtered.length} · Trang ${state.leadPage}/${totalPages}` }),
+        el(
+          'div',
+          { class: 'lead-btn-row' },
+          el('button', { type: 'button', class: 'btn btn-outline btn-sm', disabled: state.leadPage <= 1, onClick: () => { state.leadPage -= 1; drawLeadsList(); } }, 'Trước'),
+          el('button', { type: 'button', class: 'btn btn-outline btn-sm', disabled: state.leadPage >= totalPages, onClick: () => { state.leadPage += 1; drawLeadsList(); } }, 'Sau')
+        )
+      )
+    );
 
-  const pager = el(
-    'div',
-    { class: 'admin-toolbar', style: 'margin-top:12px' },
-    el('span', { class: 'field-hint tabular', text: `Hiển thị ${pageRows.length}/${filtered.length} · Trang ${state.leadPage}/${totalPages}` }),
+    detailWrap.replaceChildren(
+      ...(state.selectedLeadDetail ? [renderLeadDetailBox(state, can, state.selectedLeadDetail, openLeadDetail, drawLeadsList)] : [])
+    );
+  };
+
+  qIn.addEventListener('input', () => { state.leadSearch = qIn.value; state.leadPage = 1; drawLeadsList(); });
+  stSel.addEventListener('change', () => { state.leadStatusFilter = stSel.value; state.leadPage = 1; drawLeadsList(); });
+  srcSel.addEventListener('change', () => { state.leadSourceFilter = srcSel.value; state.leadPage = 1; drawLeadsList(); });
+  pickSel.addEventListener('change', () => { state.leadPickFilter = pickSel.value; state.leadPage = 1; drawLeadsList(); });
+  assignSel.addEventListener('change', () => { state.leadAssignedFilter = assignSel.value; state.leadPage = 1; drawLeadsList(); });
+  dateIn.addEventListener('change', () => { state.leadDateFilter = dateIn.value; state.leadPage = 1; drawLeadsList(); });
+
+  const resetBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-outline btn-sm',
+    onClick: () => {
+      state.leadSearch = '';
+      state.leadStatusFilter = '';
+      state.leadSourceFilter = '';
+      state.leadPickFilter = '';
+      state.leadAssignedFilter = '';
+      state.leadDateFilter = '';
+      state.leadPage = 1;
+      qIn.value = '';
+      stSel.value = '';
+      srcSel.value = '';
+      pickSel.value = '';
+      assignSel.value = '';
+      dateIn.value = '';
+      drawLeadsList();
+    },
+  }, 'Đặt lại');
+
+  drawLeadsList();
+  box.replaceChildren(
     el(
       'div',
-      { class: 'lead-btn-row' },
-      el('button', { type: 'button', class: 'btn btn-outline btn-sm', disabled: state.leadPage <= 1, onClick: () => { state.leadPage -= 1; renderLeads(state, can); } }, 'Trước'),
-      el('button', { type: 'button', class: 'btn btn-outline btn-sm', disabled: state.leadPage >= totalPages, onClick: () => { state.leadPage += 1; renderLeads(state, can); } }, 'Sau')
-    )
-  );
-
-  box.replaceChildren(
-    el('div', { class: 'admin-toolbar' }, el('div', { class: 'admin-toolbar-group' }, qIn, stSel), el('a', { class: 'btn btn-soft btn-sm', href: '/api/admin/csv', download: 'leads-xuanthang.csv' }, 'Xuất CSV')),
-    el('div', { class: 'table-wrap' }, el('table', { class: 'data-table' }, el('thead', {}, el('tr', {}, el('th', { text: 'Khách hàng' }), el('th', { text: 'Nhu cầu' }), el('th', { text: 'Trạng thái' }), el('th', { text: 'Thời gian' }), el('th', { text: 'Thao tác' }))), tbody)),
-    pager,
-    detailPanel
+      { class: 'admin-toolbar' },
+      el('div', { class: 'admin-toolbar-group' }, qIn, stSel, uniqueSources.length ? srcSel : null, pickSel, assignSel, dateIn, resetBtn),
+      el('a', { class: 'btn btn-soft btn-sm', href: '/api/admin/csv', download: 'leads-xuanthang.csv' }, 'Xuất CSV')
+    ),
+    tableWrap,
+    pagerWrap,
+    detailWrap
   );
 }
 
-function renderLeadDetailBox(state, can, detail, openLeadDetail) {
+function renderLeadDetailBox(state, can, detail, openLeadDetail, drawLeadsList) {
   const l = detail.lead;
   const stSel = el('select', {});
   LEAD_STATUSES.forEach((s) => stSel.append(new Option(s, s, false, s === l.status)));
@@ -204,7 +609,7 @@ function renderLeadDetailBox(state, can, detail, openLeadDetail) {
       'div',
       { class: 'editor-card-head' },
       el('div', { class: 'editor-card-title' }, el('h3', { text: `Chi tiết #${l.id} — ${l.name}` }), statusBadge(l.status)),
-      el('button', { type: 'button', class: 'btn btn-outline btn-sm', onClick: () => { state.selectedLeadDetail = null; renderLeads(state, can); } }, 'Đóng')
+      el('button', { type: 'button', class: 'btn btn-outline btn-sm', onClick: () => { state.selectedLeadDetail = null; drawLeadsList(); } }, 'Đóng')
     ),
     el('p', { class: 'muted', text: `Liên hệ: ${l.contact || ''} | Zalo: ${l.zalo || '—'} | Email: ${l.email || '—'} | Lĩnh vực: ${l.industry || '—'} | Ngân sách: ${l.budget || '—'} | Thời gian: ${l.timeline || '—'}` }),
     l.note ? el('p', { class: 'preserve-lines', text: `Nội dung khách gửi: ${l.note}` }) : null,

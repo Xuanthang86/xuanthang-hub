@@ -159,6 +159,7 @@ export function renderProjects(state, saveContent) {
       meta: `${p.group || ''} · Thứ tự ${p.order ?? idx + 1}`,
       badges: [statusBadge(p.status || 'Đang phát triển'), p.pin ? statusBadge('Nổi bật') : null, p.hidden ? statusBadge('Ẩn') : null],
       actions: [
+        p.id ? el('a', { class: 'btn btn-soft btn-sm', href: `/p/${p.id}`, target: '_blank', rel: 'noopener noreferrer' }, 'Xem trang ↗') : null,
         el('button', {
           type: 'button',
           class: 'btn btn-primary btn-sm',
@@ -250,6 +251,7 @@ export function renderSolutions(state, saveContent) {
           meta: `/solutions/${s.id || ''} · Thứ tự ${s.order ?? idx + 1}`,
           badges: [statusBadge(s.published !== false ? 'Công khai' : 'Ẩn')],
           actions: [
+            s.id ? el('a', { class: 'btn btn-soft btn-sm', href: `/solutions/${s.id}`, target: '_blank', rel: 'noopener noreferrer' }, 'Xem trang ↗') : null,
             el('button', {
               type: 'button',
               class: 'btn btn-primary btn-sm',
@@ -340,6 +342,7 @@ export function renderServices(state, saveContent) {
         meta: `${s.group || ''} · /services/${s.id || ''}`,
         badges: [statusBadge(s.published !== false ? 'Công khai' : 'Ẩn')],
         actions: [
+          s.id ? el('a', { class: 'btn btn-soft btn-sm', href: `/services/${s.id}`, target: '_blank', rel: 'noopener noreferrer' }, 'Xem trang ↗') : null,
           el('button', {
             type: 'button',
             class: 'btn btn-primary btn-sm',
@@ -604,6 +607,7 @@ export function renderPosts(state, saveContent) {
         meta: `${x.category || ''} · ${x.date || ''}`,
         badges: [statusBadge(x.published ? 'Công khai' : 'Nháp')],
         actions: [
+          x.id ? el('a', { class: 'btn btn-soft btn-sm', href: `/blog/${x.id}`, target: '_blank', rel: 'noopener noreferrer' }, 'Xem trang ↗') : null,
           el('button', {
             type: 'button',
             class: 'btn btn-primary btn-sm',

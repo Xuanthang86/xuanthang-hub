@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 248 56" width="248" height="56" role="img" aria-label="MẠCH SỐ - Digital Solutions">
+  <rect x="2" y="6" width="44" height="44" rx="11" fill="#FFFFFF" fill-opacity="0.16" stroke="#FFFFFF" stroke-opacity="0.52" stroke-width="1.6"/>
+  <rect x="10" y="15" width="28" height="26" rx="5" fill="none" stroke="#FFFFFF" stroke-opacity="0.48" stroke-width="1.8"/>
+  <path d="M14.5 33L20.5 26L26 30L33.5 21" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="14.5" cy="33" r="2.3" fill="#FFFFFF"/>
+  <circle cx="20.5" cy="26" r="2.1" fill="#7AD8FF"/>
+  <circle cx="26" cy="30" r="2.1" fill="#FFFFFF"/>
+  <circle cx="33.5" cy="21" r="2.5" fill="#7AD8FF"/>
+  <rect x="15" y="18.6" width="7" height="2" rx="1" fill="#FFFFFF" fill-opacity="0.72"/>
+  <text x="58" y="29.5" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="21" font-weight="700" fill="#FFFFFF" letter-spacing="-0.4">MẠCH SỐ</text>
+  <text x="58" y="44.5" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="10.2" font-weight="600" fill="#D4F0FC" letter-spacing="0.25">Digital Solutions &amp; Web</text>
+</svg>

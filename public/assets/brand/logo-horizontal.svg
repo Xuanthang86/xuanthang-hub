@@ -1,17 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 56" width="240" height="56" role="img" aria-label="MẠCH SỐ - Digital Products &amp; Solutions">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 248 56" width="248" height="56" role="img" aria-label="MẠCH SỐ - Digital Solutions">
   <defs>
-    <linearGradient id="ms-hbg" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="ms-hlight" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#168BEB"/>
-      <stop offset="100%" stop-color="#0875CE"/>
+      <stop offset="100%" stop-color="#12A6C7"/>
     </linearGradient>
   </defs>
-  <rect x="2" y="6" width="44" height="44" rx="11" fill="url(#ms-hbg)"/>
-  <path d="M12 37V21L24 30L36 19" fill="none" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M36 19V37" fill="none" stroke="#65C5F5" stroke-width="3.8" stroke-linecap="round"/>
-  <circle cx="12" cy="37" r="2.6" fill="#FFFFFF"/>
-  <circle cx="24" cy="30" r="2.6" fill="#FFFFFF"/>
-  <circle cx="36" cy="19" r="2.8" fill="#65C5F5"/>
-  <circle cx="36" cy="37" r="2.6" fill="#FFFFFF"/>
-  <text x="58" y="30" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="21" font-weight="700" fill="#12345A" letter-spacing="-0.4">MẠCH SỐ</text>
-  <text x="58" y="45" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#637789" letter-spacing="0.2">Digital Products &amp; Solutions</text>
+  <rect x="2" y="6" width="44" height="44" rx="11" fill="url(#ms-hlight)"/>
+  <rect x="10" y="15" width="28" height="26" rx="5" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="1.8"/>
+  <path d="M14.5 33L20.5 26L26 30L33.5 21" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="14.5" cy="33" r="2.3" fill="#FFFFFF"/>
+  <circle cx="20.5" cy="26" r="2.1" fill="#65C5F5"/>
+  <circle cx="26" cy="30" r="2.1" fill="#FFFFFF"/>
+  <circle cx="33.5" cy="21" r="2.5" fill="#E7F8F8"/>
+  <rect x="15" y="18.6" width="7" height="2" rx="1" fill="rgba(255,255,255,0.68)"/>
+  <text x="58" y="29.5" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="21" font-weight="700" fill="#123F61" letter-spacing="-0.4">MẠCH SỐ</text>
+  <text x="58" y="44.5" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="10.2" font-weight="600" fill="#637789" letter-spacing="0.25">Digital Solutions &amp; Web</text>
 </svg>

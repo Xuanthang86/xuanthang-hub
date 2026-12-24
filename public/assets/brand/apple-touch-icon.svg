@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+  <defs>
+    <linearGradient id="ms-ati" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#168BEB"/>
+      <stop offset="100%" stop-color="#12A6C7"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="180" height="180" rx="38" fill="url(#ms-ati)"/>
+  <rect x="36" y="42" width="108" height="96" rx="18" fill="none" stroke="rgba(255,255,255,0.44)" stroke-width="5.5"/>
+  <path d="M52 110L76 82L98 98L128 63" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="52" cy="110" r="9" fill="#FFFFFF"/>
+  <circle cx="76" cy="82" r="8" fill="#7AD8FF"/>
+  <circle cx="98" cy="98" r="8" fill="#FFFFFF"/>
+  <circle cx="128" cy="63" r="10" fill="#E7F8F8"/>
+  <rect x="54" y="57" width="28" height="7" rx="3.5" fill="rgba(255,255,255,0.72)"/>
+</svg>

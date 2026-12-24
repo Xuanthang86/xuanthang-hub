@@ -9,8 +9,13 @@ import {
   CONTENT_KEYS,
   USER_ROLES,
   UserRole,
+  classifyTrafficSource,
+  detectDeviceCategory,
+  extractReferrerDomain,
   hasPermission,
+  isBotUserAgent,
   isSafeWebhookUrl,
+  validateAnalyticsEvent,
   validateContentPayload,
   validateLeadInput,
   validateLeadUpdate,
@@ -224,6 +229,277 @@ function csvCell(v: unknown): string {
   return `"${s}"`;
 }
 
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const fmtDay = (d: Date): string => d.toISOString().slice(0, 10);
+const addDays = (dayStr: string, delta: number): string => {
+  const d = new Date(`${dayStr}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + delta);
+  return fmtDay(d);
+};
+const diffDaysInclusive = (from: string, to: string): number => {
+  const a = new Date(`${from}T00:00:00Z`).getTime();
+  const b = new Date(`${to}T00:00:00Z`).getTime();
+  return Math.max(1, Math.round((b - a) / 86400000) + 1);
+};
+
+function resolveDateRange(url: URL): { preset: string; from: string; to: string; prevFrom: string; prevTo: string; days: number } {
+  const today = fmtDay(new Date());
+  const preset = String(url.searchParams.get('range') || '30d');
+  let from = addDays(today, -29);
+  let to = today;
+
+  if (preset === 'today') {
+    from = today;
+    to = today;
+  } else if (preset === 'yesterday') {
+    from = addDays(today, -1);
+    to = from;
+  } else if (preset === '7d') {
+    from = addDays(today, -6);
+    to = today;
+  } else if (preset === '30d') {
+    from = addDays(today, -29);
+    to = today;
+  } else if (preset === '90d') {
+    from = addDays(today, -89);
+    to = today;
+  } else if (preset === 'this_month') {
+    from = `${today.slice(0, 7)}-01`;
+    to = today;
+  } else if (preset === 'last_month') {
+    const firstThis = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
+    const lastPrev = new Date(firstThis.getTime() - 86400000);
+    to = fmtDay(lastPrev);
+    from = `${to.slice(0, 7)}-01`;
+  } else if (preset === 'custom') {
+    const cf = String(url.searchParams.get('from') || '');
+    const ct = String(url.searchParams.get('to') || '');
+    if (DAY_RE.test(cf) && DAY_RE.test(ct) && cf <= ct) {
+      from = cf;
+      to = ct;
+    }
+  }
+
+  let days = diffDaysInclusive(from, to);
+  if (days > 180) {
+    from = addDays(to, -179);
+    days = 180;
+  }
+  const prevTo = addDays(from, -1);
+  const prevFrom = addDays(prevTo, -(days - 1));
+  return { preset, from, to, prevFrom, prevTo, days };
+}
+
+function pctDelta(cur: number, prev: number): number | null {
+  if (prev === 0) return cur === 0 ? 0 : null;
+  return Math.round(((cur - prev) / prev) * 1000) / 10;
+}
+
+interface AnalyticsEventRow {
+  event_type: string;
+  path: string;
+  label: string;
+  referrer_domain: string;
+  source: string;
+  device: string;
+  session_id: string;
+  visitor_id: string;
+  is_landing: number;
+  day: string;
+  created: string;
+}
+
+function summarizeEvents(rows: AnalyticsEventRow[], leadCount: number) {
+  const pvRows = rows.filter((r) => r.event_type === 'pageview');
+  const sessions = new Map<string, { views: number; source: string; device: string; lastPath: string; lastCreated: string }>();
+  const visitors = new Set<string>();
+  for (const r of pvRows) {
+    visitors.add(r.visitor_id);
+    const s = sessions.get(r.session_id) || { views: 0, source: r.source || 'direct', device: r.device || 'desktop', lastPath: r.path, lastCreated: r.created };
+    s.views += 1;
+    if (r.created >= s.lastCreated) {
+      s.lastPath = r.path;
+      s.lastCreated = r.created;
+    }
+    sessions.set(r.session_id, s);
+  }
+  const totalSessions = sessions.size;
+  let bounced = 0;
+  for (const s of sessions.values()) if (s.views === 1) bounced += 1;
+  const pageviews = pvRows.length;
+  const ctaClicks = rows.filter((r) => r.event_type === 'cta_click').length;
+  const formStarts = rows.filter((r) => r.event_type === 'form_start').length;
+  const formSubmits = rows.filter((r) => r.event_type === 'form_submit').length;
+  return {
+    pageviews,
+    sessions: totalSessions,
+    visitors: visitors.size,
+    bounceRate: totalSessions ? Math.round((bounced / totalSessions) * 1000) / 10 : 0,
+    avgViewsPerSession: totalSessions ? Math.round((pageviews / totalSessions) * 100) / 100 : 0,
+    ctaClicks,
+    formStarts,
+    formSubmits,
+    leads: leadCount,
+    conversionRate: totalSessions ? Math.round((leadCount / totalSessions) * 1000) / 10 : 0,
+    _sessions: sessions,
+  };
+}
+
+function buildAnalyticsReport(
+  range: { preset: string; from: string; to: string; prevFrom: string; prevTo: string; days: number },
+  curEvents: AnalyticsEventRow[],
+  prevEvents: AnalyticsEventRow[],
+  curLeads: Array<{ status: string; pick: string; customer_type: string; created: string }>,
+  prevLeadCount: number
+) {
+  const cur = summarizeEvents(curEvents, curLeads.length);
+  const prev = summarizeEvents(prevEvents, prevLeadCount);
+
+  const dayMap = new Map<string, { day: string; pageviews: number; sessions: Set<string>; visitors: Set<string>; leads: number; ctaClicks: number }>();
+  for (let i = 0; i < range.days; i += 1) {
+    const d = addDays(range.from, i);
+    dayMap.set(d, { day: d, pageviews: 0, sessions: new Set(), visitors: new Set(), leads: 0, ctaClicks: 0 });
+  }
+  for (const r of curEvents) {
+    const bucket = dayMap.get(r.day);
+    if (!bucket) continue;
+    if (r.event_type === 'pageview') {
+      bucket.pageviews += 1;
+      bucket.sessions.add(r.session_id);
+      bucket.visitors.add(r.visitor_id);
+    } else if (r.event_type === 'cta_click') {
+      bucket.ctaClicks += 1;
+    }
+  }
+  for (const l of curLeads) {
+    const d = String(l.created || '').slice(0, 10);
+    const bucket = dayMap.get(d);
+    if (bucket) bucket.leads += 1;
+  }
+  const daily = [...dayMap.values()].map((b) => ({
+    day: b.day,
+    pageviews: b.pageviews,
+    sessions: b.sessions.size,
+    visitors: b.visitors.size,
+    leads: b.leads,
+    ctaClicks: b.ctaClicks,
+  }));
+
+  const countMap = (map: Map<string, number>, key: string) => {
+    map.set(key, (map.get(key) || 0) + 1);
+  };
+  const sortTop = (map: Map<string, number>, limit = 10) =>
+    [...map.entries()]
+      .map(([key, count]) => ({ key, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, limit);
+
+  const sourceMap = new Map<string, number>();
+  const deviceMap = new Map<string, number>();
+  const refDomainMap = new Map<string, number>();
+  const exitMap = new Map<string, number>();
+  for (const s of cur._sessions.values()) {
+    countMap(sourceMap, s.source);
+    countMap(deviceMap, s.device);
+    countMap(exitMap, s.lastPath);
+  }
+
+  const pageMap = new Map<string, { views: number; sessions: Set<string> }>();
+  const serviceMap = new Map<string, number>();
+  const solutionMap = new Map<string, number>();
+  const projectMap = new Map<string, number>();
+  const postMap = new Map<string, number>();
+  const ctaMap = new Map<string, number>();
+  let planViews = 0;
+
+  for (const r of curEvents) {
+    if (r.event_type === 'pageview') {
+      const p = pageMap.get(r.path) || { views: 0, sessions: new Set() };
+      p.views += 1;
+      p.sessions.add(r.session_id);
+      pageMap.set(r.path, p);
+      if (r.is_landing && r.referrer_domain) countMap(refDomainMap, r.referrer_domain);
+    } else if (r.event_type === 'service_view') {
+      countMap(serviceMap, r.label || r.path);
+    } else if (r.event_type === 'solution_view') {
+      countMap(solutionMap, r.label || r.path);
+    } else if (r.event_type === 'project_view') {
+      countMap(projectMap, r.label || r.path);
+    } else if (r.event_type === 'post_view') {
+      countMap(postMap, r.label || r.path);
+    } else if (r.event_type === 'plan_view') {
+      planViews += 1;
+    } else if (r.event_type === 'cta_click') {
+      countMap(ctaMap, r.label || r.path);
+    }
+  }
+
+  const topPages = [...pageMap.entries()]
+    .map(([p, v]) => {
+      const exits = exitMap.get(p) || 0;
+      return {
+        path: p,
+        views: v.views,
+        sessions: v.sessions.size,
+        exits,
+        exitRate: v.sessions.size ? Math.round((exits / v.sessions.size) * 1000) / 10 : 0,
+      };
+    })
+    .sort((a, b) => b.views - a.views)
+    .slice(0, 12);
+
+  const leadStatusMap = new Map<string, number>();
+  const leadPickMap = new Map<string, number>();
+  const leadTypeMap = new Map<string, number>();
+  for (const l of curLeads) {
+    countMap(leadStatusMap, l.status || 'Mới');
+    countMap(leadPickMap, l.pick || 'Tư vấn chung');
+    countMap(leadTypeMap, l.customer_type || 'Khác');
+  }
+
+  const { _sessions: _drop1, ...summary } = cur;
+  const { _sessions: _drop2, ...prevSummary } = prev;
+
+  return {
+    range: { preset: range.preset, from: range.from, to: range.to, prevFrom: range.prevFrom, prevTo: range.prevTo, days: range.days },
+    hasData: curEvents.length > 0 || curLeads.length > 0,
+    summary: {
+      ...summary,
+      prev: prevSummary,
+      trends: {
+        pageviews: pctDelta(summary.pageviews, prevSummary.pageviews),
+        sessions: pctDelta(summary.sessions, prevSummary.sessions),
+        visitors: pctDelta(summary.visitors, prevSummary.visitors),
+        leads: pctDelta(summary.leads, prevSummary.leads),
+        ctaClicks: pctDelta(summary.ctaClicks, prevSummary.ctaClicks),
+        conversionRate: pctDelta(summary.conversionRate, prevSummary.conversionRate),
+      },
+    },
+    daily,
+    sources: sortTop(sourceMap, 10),
+    devices: sortTop(deviceMap, 5),
+    referrers: sortTop(refDomainMap, 10),
+    topPages,
+    topServices: sortTop(serviceMap, 10),
+    topSolutions: sortTop(solutionMap, 10),
+    topProjects: sortTop(projectMap, 10),
+    topPosts: sortTop(postMap, 10),
+    topCtas: sortTop(ctaMap, 10),
+    funnel: [
+      { step: 'Phiên truy cập', count: summary.sessions },
+      { step: 'Xem Dịch vụ / Bảng giá', count: [...serviceMap.values()].reduce((a, b) => a + b, 0) + planViews },
+      { step: 'Nhấn CTA tư vấn', count: summary.ctaClicks },
+      { step: 'Bắt đầu điền biểu mẫu', count: summary.formStarts },
+      { step: 'Gửi yêu cầu thành công', count: summary.leads },
+    ],
+    leadBreakdown: {
+      byStatus: sortTop(leadStatusMap, 12),
+      byPick: sortTop(leadPickMap, 10),
+      byCustomerType: sortTop(leadTypeMap, 8),
+    },
+  };
+}
+
 export const onRequest: PagesFunction<Env> = async ({
   request: req,
   env,
@@ -261,6 +537,52 @@ export const onRequest: PagesFunction<Env> = async ({
   // Public content endpoint
   if (path === 'content' && !isPost) {
     return json(await getAllContent(env));
+  }
+
+  // Public first-party privacy-safe analytics ingestion (separate from `hits` rate-limit table)
+  if (path === 'analytics/event' && isPost) {
+    if (isBotUserAgent(ua)) {
+      return json({ ok: true, ignored: 'bot' });
+    }
+    if (await isRateLimited(env, `ana:${ip}`, 60)) {
+      return json({ error: 'Quá nhiều sự kiện thống kê.' }, 429);
+    }
+    const checked = validateAnalyticsEvent(body);
+    if (!checked.ok) return json({ error: checked.error }, 400);
+    const d = checked.data;
+
+    const day = fmtDay(new Date());
+    const cutoffDay = addDays(day, -180);
+    const refDomain = extractReferrerDomain(d.referrer, url.hostname);
+    const source = classifyTrafficSource(refDomain);
+    const device = detectDeviceCategory(ua);
+    const dailySalt = `${env.SESSION_SECRET || 'xt-daily-salt'}:${day}`;
+    const visitorId = (await sha256Hex(`${dailySalt}:${d.session_id}`)).slice(0, 32);
+
+    const dup = await env.DB.prepare(
+      "SELECT id FROM analytics_events WHERE session_id = ? AND event_type = ? AND path = ? AND label = ? AND created >= datetime('now', '-5 seconds') LIMIT 1"
+    )
+      .bind(d.session_id, d.event_type, d.path, d.label)
+      .first<{ id: number }>()
+      .catch(() => null);
+    if (dup) return json({ ok: true, ignored: 'duplicate' });
+
+    await env.DB.prepare(
+      'INSERT INTO analytics_events(event_type, path, label, referrer_domain, source, device, session_id, visitor_id, is_landing, day) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    )
+      .bind(d.event_type, d.path, d.label, refDomain, source, device, d.session_id, visitorId, d.is_landing, day)
+      .run();
+
+    // Opportunistic 180-day retention cleanup
+    if (Math.random() < 0.02) {
+      waitUntil(
+        env.DB.prepare('DELETE FROM analytics_events WHERE day < ?')
+          .bind(cutoffDay)
+          .run()
+          .catch(() => {})
+      );
+    }
+    return json({ ok: true });
   }
 
   // Public lead submission with rate-limit and 60s duplicate protection
@@ -484,11 +806,12 @@ export const onRequest: PagesFunction<Env> = async ({
 
   // Admin: System health
   if (path === 'admin/health' && !isPost) {
-    const [leadRow, userRow, mediaRow, auditRow] = await Promise.all([
+    const [leadRow, userRow, mediaRow, auditRow, anaRow] = await Promise.all([
       env.DB.prepare('SELECT COUNT(*) AS c FROM leads').first<{ c: number }>(),
       env.DB.prepare('SELECT COUNT(*) AS c FROM users').first<{ c: number }>(),
       env.DB.prepare('SELECT COUNT(*) AS c FROM media').first<{ c: number }>(),
       env.DB.prepare('SELECT COUNT(*) AS c FROM audit_logs').first<{ c: number }>(),
+      env.DB.prepare('SELECT COUNT(*) AS c FROM analytics_events').first<{ c: number }>().catch(() => ({ c: 0 })),
     ]);
     return json({
       database: 'Cloudflare D1 (connected)',
@@ -498,9 +821,71 @@ export const onRequest: PagesFunction<Env> = async ({
         users: Number(userRow?.c ?? 0),
         media: Number(mediaRow?.c ?? 0),
         auditLogs: Number(auditRow?.c ?? 0),
+        analyticsEvents: Number(anaRow?.c ?? 0),
       },
       webhookConfigured: Boolean(env.WEBHOOK_URL && isSafeWebhookUrl(env.WEBHOOK_URL)),
     });
+  }
+
+  // Admin: Privacy-safe Analytics overview & report
+  if (path === 'admin/analytics' && !isPost) {
+    const denied = requirePerm('analytics');
+    if (denied) return denied;
+    const range = resolveDateRange(url);
+    const [curEvRes, prevEvRes, curLeadsRes, prevLeadRow] = await Promise.all([
+      env.DB.prepare(
+        'SELECT event_type, path, label, referrer_domain, source, device, session_id, visitor_id, is_landing, day, created FROM analytics_events WHERE day >= ? AND day <= ? ORDER BY id ASC LIMIT 20000'
+      )
+        .bind(range.from, range.to)
+        .all<AnalyticsEventRow>()
+        .catch(() => ({ results: [] as AnalyticsEventRow[] })),
+      env.DB.prepare(
+        'SELECT event_type, path, label, referrer_domain, source, device, session_id, visitor_id, is_landing, day, created FROM analytics_events WHERE day >= ? AND day <= ? ORDER BY id ASC LIMIT 20000'
+      )
+        .bind(range.prevFrom, range.prevTo)
+        .all<AnalyticsEventRow>()
+        .catch(() => ({ results: [] as AnalyticsEventRow[] })),
+      env.DB.prepare(
+        'SELECT status, pick, customer_type, created FROM leads WHERE substr(created, 1, 10) >= ? AND substr(created, 1, 10) <= ?'
+      )
+        .bind(range.from, range.to)
+        .all<{ status: string; pick: string; customer_type: string; created: string }>(),
+      env.DB.prepare(
+        'SELECT COUNT(*) AS c FROM leads WHERE substr(created, 1, 10) >= ? AND substr(created, 1, 10) <= ?'
+      )
+        .bind(range.prevFrom, range.prevTo)
+        .first<{ c: number }>(),
+    ]);
+    return json(
+      buildAnalyticsReport(range, curEvRes.results, prevEvRes.results, curLeadsRes.results, Number(prevLeadRow?.c ?? 0))
+    );
+  }
+
+  // Admin: Analytics CSV export
+  if (path === 'admin/analytics/csv' && !isPost) {
+    const denied = requirePerm('analytics');
+    if (denied) return denied;
+    const range = resolveDateRange(url);
+    const { results } = await env.DB.prepare(
+      'SELECT day, event_type, path, label, source, referrer_domain, device, created FROM analytics_events WHERE day >= ? AND day <= ? ORDER BY id DESC LIMIT 10000'
+    )
+      .bind(range.from, range.to)
+      .all<Record<string, unknown>>()
+      .catch(() => ({ results: [] as Record<string, unknown>[] }));
+    const rows = results.map((r) =>
+      [r.day, r.event_type, r.path, r.label, r.source, r.referrer_domain, r.device, r.created].map(csvCell).join(',')
+    );
+    return new Response(
+      '\uFEFFday,event_type,path,label,source,referrer_domain,device,created\n' + rows.join('\n'),
+      {
+        headers: {
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': `attachment; filename="analytics-${range.from}-to-${range.to}.csv"`,
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      }
+    );
   }
 
   // Admin: Leads list

@@ -10,31 +10,40 @@ Kiến trúc chính: **Cloudflare Pages + Pages Functions + D1** (kèm `server.j
 
 - `public/` — Frontend tĩnh (HTML/CSS/ES Modules, không cần build framework)
   - `index.html`, `admin.html`
-  - `css/` — Hệ thống giao diện sáng, Header/Footer trắng: `tokens.css`, `base.css` (bao gồm `.content-copy` căn đều chọn lọc, tự chuyển trái trên mobile ≤ 480px), `layout.css`, `components.css` (accordion `<details>/<summary>`, bảng so sánh gói 16 hạng mục sticky cột trái), `public.css`, `admin.css`
-  - `assets/brand/` — Bộ nhận diện SVG: `logo-mark.svg`, `logo-horizontal.svg`, `favicon.svg`, `hero-platform.svg` (minh họa Hero về nền tảng website/CMS/responsive/SEO)
+  - `css/` — Hệ thống **Fresh Tech Blue** (Header gradient xanh dương→cyan chữ trắng đạt WCAG AA, Footer xanh đậm→teal tách biệt, dải nền section xen kẽ `#FFFFFF` / `#E7F4FC` / `#E7F8F8`): `tokens.css`, `base.css`, `layout.css` (gồm `.privacy-bar`), `components.css`, `public.css`, `admin.css`
+  - `assets/brand/` — Bộ nhận diện **8 file SVG vector**: `logo-mark.svg`, `logo-mark-light.svg`, `logo-mark-mono.svg`, `logo-horizontal.svg`, `logo-horizontal-dark.svg`, `logo-stacked.svg`, `favicon.svg`, `apple-touch-icon.svg` cùng `hero-platform.svg`
   - `assets/` — Ảnh dự án tham khảo (`T Flora`, `DAD Explore`, `Autopost`, `Wanderer’s Journeys` — hiển thị giới hạn trên trang chủ qua `home.maxHomeProjects`, không công khai link GitHub)
-  - `data/projects.config.json` — Nguồn dữ liệu cấu hình gốc cho `settings` (thương hiệu, màu sắc, logo, favicon, chủ sở hữu pháp lý), `home` (gồm `maxHomeProjects`), `capabilities`, `projects`, `solutions` (8 nhóm), `services` (16 dịch vụ với trang chi tiết `/services/{slug}`), `plans` (4 gói với `coreFeatures`, `extendedFeatures`, ma trận `compare` 16 hạng mục), `process` (7 bước), `posts` (4 bài), `pages` (7 trang pháp lý)
-  - `js/shared.js` — `DEFAULT_BRAND`, `PLAN_COMPARE_ROWS`, `PLAN_COMPARE_VALUES`, `applyBrandTheme()`, RBAC permissions, validation dùng chung (bao gồm kiểm tra opt-in đồng ý dữ liệu cá nhân), escape HTML, render Markdown an toàn, URL/webhook guard
-  - `js/public/` — Public SPA modular: `icons.js`, `seo.js`, `views.js`, `main.js` (bao gồm `/services/{slug}`, `/solutions/{slug}`, `/plans`, `/products`, `/p/{id}`, `/blog/{slug}` và trang 404 theo nhận diện thương hiệu)
-  - `js/admin/` — Admin CMS modular: `dom.js`, `views-crm.js`, `views-cms.js` (thẻ thu gọn, tìm kiếm/lọc dịch vụ & bài viết, chỉnh sửa ma trận so sánh 16 hạng mục), `views-system.js`, `main.js`
+  - `data/projects.config.json` — Nguồn dữ liệu cấu hình gốc cho `settings` (thương hiệu, bảng màu Fresh Tech Blue, bộ 8 logo/favicon, chủ sở hữu pháp lý), `home` (gồm `maxHomeProjects`), `capabilities`, `projects`, `solutions` (8 nhóm), `services` (16 dịch vụ với trang chi tiết `/services/{slug}`), `plans` (4 gói với `coreFeatures`, `extendedFeatures`, ma trận `compare` 16 hạng mục), `process` (7 bước), `posts` (4 bài), `pages` (7 trang pháp lý)
+  - `js/shared.js` — `DEFAULT_BRAND`, `PLAN_COMPARE_ROWS`, `PLAN_COMPARE_VALUES`, `ANALYTICS_EVENT_TYPES`, `getContrastRatio()`, `applyBrandTheme()`, RBAC permissions (gồm `analytics`), validation dùng chung, escape HTML, render Markdown an toàn, URL/webhook guard
+  - `js/public/` — Public SPA modular: `icons.js`, `seo.js`, `analytics.js` (thống kê nội bộ ẩn danh có thanh chấp thuận `.privacy-bar` & tôn trọng DNT), `views.js`, `main.js`
+  - `js/admin/` — Admin CMS modular: `dom.js`, `charts.js` (biểu đồ SVG tương tác zero-dependency + phễu chuyển đổi + breakdown bars), `views-crm.js` (Dashboard 5 hàng, tab Thống kê truy cập chuyên sâu + bộ lọc CRM), `views-cms.js` (thẻ thu gọn, tìm kiếm/lọc, liên kết xem nhanh trang public, chỉnh sửa ma trận so sánh 16 hạng mục), `views-system.js` (logo kit preview, color picker + hex, live Header/Footer preview, kiểm tra tương phản WCAG, khôi phục màu mặc định), `main.js`
   - `_headers`, `_redirects` (có `/services/*`), `robots.txt`, `sitemap.xml`
 - `functions/` — Cloudflare Pages Functions API
-  - `api/[[path]].ts` — Toàn bộ `/api/*` có RBAC backend, session hash trong D1, rate limit, CSRF, chống duplicate lead, SSRF guard, audit log
+  - `api/[[path]].ts` — Toàn bộ `/api/*` gồm `POST /api/analytics/event`, `GET /api/admin/analytics`, `GET /api/admin/analytics/csv`, RBAC backend, session hash trong D1, rate limit, CSRF, chống duplicate lead, SSRF guard, audit log
   - `_lib/crypto.ts` — PBKDF2-SHA256, SHA-256 session token hash, HMAC-SHA256, so sánh thời gian hằng
-  - `_lib/validation.ts` — Strict validation schemas (đồng bộ `services`, `solutions`, `plans.compare`, `home.maxHomeProjects`), opt-in consent check & RBAC permissions
+  - `_lib/validation.ts` — Strict validation schemas (đồng bộ `analytics`, `services`, `solutions`, `plans.compare`, `home.maxHomeProjects`, `settings` màu/logo mở rộng), opt-in consent check & RBAC permissions
 - `migrations/`
   - `0001_init.sql` — Schema nền (`leads`, `content`, `hits`)
   - `0002_crm_rbac.sql` — Migration cộng thêm (`lead_notes`, `lead_history`, `media`, `users`, `sessions`, `audit_logs`, cột CRM mở rộng cho `leads`)
+  - `0003_analytics.sql` — Migration cộng thêm bảng `analytics_events` + 5 index (tách biệt hoàn toàn khỏi bảng `hits` rate-limit)
 - `schema.sql` — Schema tổng đồng bộ cho database D1 tạo mới
-- `server.js` — Server Express cục bộ / preview (kèm trả HTTP `404` HTML cho route không tồn tại)
+- `server.js` — Server Express cục bộ / preview (đồng bộ toàn bộ API bao gồm Analytics in-memory & trả HTTP `404` HTML cho route không tồn tại)
 - `hash.mjs` — Tạo `ADMIN_SALT`, `ADMIN_HASH`, `SESSION_SECRET`
 
 ## Đổi thương hiệu / Logo / Màu sắc tập trung
 
-1. **Qua giao diện Admin**: Đăng nhập `/admin` → **Cài đặt, SEO & Pháp lý** → cập nhật `name`, `nameLatin`, `shortName`, `englishDesc`, `tagline`, `taglineEn`, `logoUrl`, `logoMarkUrl`, `faviconUrl`, `appleTouchIconUrl`, `primaryColor`, `primaryHoverColor`, `darkColor`, `legalOwner`, `privacyContact`.
+1. **Qua giao diện Admin**: Đăng nhập `/admin` → **Cài đặt, SEO & Pháp lý** → cập nhật `name`, `nameLatin`, `shortName`, `englishDesc`, `tagline`, `taglineEn`, `logoUrl`, `logoDarkUrl`, `logoMarkUrl`, `logoMarkLightUrl`, `logoStackedUrl`, `faviconUrl`, `appleTouchIconUrl`, 8 màu Fresh Tech Blue (`primaryColor`, `primaryHoverColor`, `cyanColor`, `darkColor`, `headerStartColor`, `headerEndColor`, `footerStartColor`, `footerEndColor`), `legalOwner`, `privacyContact`. Trang cài đặt có khung xem trước Header/Footer trực tiếp, cảnh báo tỷ lệ tương phản WCAG AA và nút **Khôi phục màu mặc định**.
 2. **Hoặc qua file cấu hình gốc** (cho triển khai mới): sửa object `settings` trong `public/data/projects.config.json` và thay các file SVG trong `public/assets/brand/`.
 
 > Các trang công khai, SEO metadata, favicon, header/footer và trang Admin tự động áp dụng cấu hình mới qua `applyBrandTheme()`.
+
+## Hệ thống Thống kê nội bộ (First-party Privacy-safe Analytics)
+
+- **Bảng dữ liệu riêng biệt**: `analytics_events` (từ `migrations/0003_analytics.sql`), tách biệt hoàn toàn khỏi bảng `hits` (chỉ dùng cho rate limit).
+- **Bảo vệ quyền riêng tư**: **Không** lưu IP gốc, **không** lưu PII/nội dung biểu mẫu, **không** lưu query string/hash, **không** fingerprinting, **không** cookie quảng cáo bên thứ ba.
+- **Tôn trọng lựa chọn người dùng**: chỉ gửi sự kiện khi khách chọn **Chấp nhận thống kê ẩn danh** trên thanh thông báo (`.privacy-bar`); tôn trọng tín hiệu `Do-Not-Track (DNT)`. Có thể đổi lại bất kỳ lúc nào qua nút **Tùy chọn thống kê** ở chân trang.
+- **Chống nhiễu & lưu trữ**: loại bỏ user-agent bot cơ bản, chặn đường dẫn `/admin` & `/api`, chống gửi trùng (client 3s / server 5s), tự động dọn bản ghi cũ hơn **180 ngày**.
+- **Báo cáo trong Admin**: **Tổng quan** (Dashboard 5 hàng với KPI + trend + biểu đồ SVG + nguồn/thiết bị + top trang/dịch vụ + leads/audit) và tab **Thống kê truy cập** (chọn khoảng thời gian, phễu chuyển đổi, tên miền giới thiệu, top CTA/dịch vụ/giải pháp/dự án/bài viết, xuất CSV).
 
 ## Chạy thử & kiểm tra cục bộ
 
@@ -57,10 +66,10 @@ Mở `http://localhost:3000` (trang chủ) và `http://localhost:3000/admin` (qu
 
 ## Vai trò phân quyền (RBAC)
 
-- `super_admin`: toàn quyền (CMS, Media, CRM, xóa leads, quản lý tài khoản, thu hồi session, Audit Logs, sao lưu & khôi phục CMS).
-- `admin`: quản lý CMS, Media, CRM, xóa leads, xem Audit Logs và xuất sao lưu (không quản lý tài khoản/khôi phục).
-- `content_manager`: Dashboard, Trang chủ, Dự án, Giải pháp, Dịch vụ, Bảng giá, Kiến thức, Cài đặt/SEO/Pháp lý và Media.
-- `sales`: Dashboard và CRM khách hàng tiềm năng (xem, cập nhật trạng thái, ghi chú, xuất CSV).
+- `super_admin`: toàn quyền (Tổng quan, Thống kê, CMS, Media, CRM, xóa leads, quản lý tài khoản, thu hồi session, Audit Logs, sao lưu & khôi phục CMS).
+- `admin`: quản lý Tổng quan, Thống kê, CMS, Media, CRM, xóa leads, xem Audit Logs và xuất sao lưu (không quản lý tài khoản/khôi phục).
+- `content_manager`: Tổng quan, Thống kê, Trang chủ, Dự án, Giải pháp, Dịch vụ, Bảng giá, Kiến thức, Cài đặt/SEO/Pháp lý và Media.
+- `sales`: Tổng quan, Thống kê và CRM khách hàng tiềm năng (xem, lọc, cập nhật trạng thái, ghi chú, xuất CSV).
 
 ## Triển khai Cloudflare (`xuanthang.io.vn`)
 
@@ -69,7 +78,8 @@ Mở `http://localhost:3000` (trang chủ) và `http://localhost:3000/admin` (qu
 1. Tạo D1 (nếu chưa có): `npx wrangler d1 create xuanthang` và điền `database_id` thật vào `wrangler.toml`.
 2. Áp dụng schema/migration an toàn:
    - Database mới: `npx wrangler d1 execute xuanthang --remote --file=schema.sql`
-   - Database đã chạy `0001_init.sql`: sao lưu trước (`npx wrangler d1 export xuanthang --remote --output=backup.sql`), sau đó chạy `npx wrangler d1 execute xuanthang --remote --file=migrations/0002_crm_rbac.sql`.
+   - Database đã chạy `0001_init.sql`: sao lưu trước (`npx wrangler d1 export xuanthang --remote --output=backup.sql`), sau đó chạy `npx wrangler d1 execute xuanthang --remote --file=migrations/0002_crm_rbac.sql` và `npx wrangler d1 execute xuanthang --remote --file=migrations/0003_analytics.sql`.
+   - Database đã chạy đến `0002_crm_rbac.sql`: sao lưu trước rồi chạy thêm `npx wrangler d1 execute xuanthang --remote --file=migrations/0003_analytics.sql`.
 3. Gắn D1 binding trong Cloudflare Pages → **Settings → Bindings → D1 database** tên biến `DB`.
 4. Cấu hình Secrets tùy chọn (nếu dùng đăng nhập env fallback thay cho khởi tạo `users` lần đầu):
    ```bash

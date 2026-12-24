@@ -1,7 +1,7 @@
 import { DEFAULT_BRAND, ROLE_LABELS, apiFetch, applyBrandTheme, hasPermission, loadSiteData, safeHref } from '../shared.js';
 import { $, ADMIN_ICONS, clearToast, el, svgIcon, toast } from './dom.js';
 import { renderHomeEditor, renderPlans, renderPosts, renderProjects, renderServices, renderSolutions } from './views-cms.js';
-import { renderLeads, renderOverview } from './views-crm.js';
+import { renderLeads, renderOverview, renderAnalytics } from './views-crm.js';
 import { renderMedia, renderSettings, renderSystem, renderUsers } from './views-system.js';
 
 const state = {
@@ -13,8 +13,17 @@ const state = {
   leads: [],
   leadSearch: '',
   leadStatusFilter: '',
+  leadSourceFilter: '',
+  leadPickFilter: '',
+  leadAssignedFilter: '',
+  leadDateFilter: '',
   leadPage: 1,
   selectedLeadDetail: null,
+  analyticsRange: '30d',
+  analyticsFrom: '',
+  analyticsTo: '',
+  analyticsData: null,
+  analyticsLoading: false,
   serviceSearch: '',
   serviceGroupFilter: '',
   postSearch: '',
@@ -32,7 +41,7 @@ function syncAdminBrand(settings) {
   const s = settings || {};
   applyBrandTheme(s);
   const brandName = s.name || DEFAULT_BRAND.name;
-  const markHref = safeHref(s.logoMarkUrl, true) || DEFAULT_BRAND.logoMarkUrl;
+  const markHref = safeHref(s.logoMarkLightUrl || DEFAULT_BRAND.logoMarkLightUrl, true) || DEFAULT_BRAND.logoMarkLightUrl;
   const nameEl = $('#admin-brand-name');
   const markEl = $('#admin-brand-mark');
   const linkEl = $('#admin-brand-link');
@@ -60,6 +69,7 @@ const NAV_GROUPS = [
     label: 'Điều hành',
     items: [
       { id: 'overview', label: 'Tổng quan', perm: 'dashboard' },
+      { id: 'analytics', label: 'Thống kê truy cập', perm: 'analytics' },
       { id: 'leads', label: 'Khách hàng (CRM)', perm: 'leads' },
     ],
   },
@@ -127,7 +137,8 @@ function switchTab(id) {
 
 function renderCurrentTab() {
   switch (state.activeTab) {
-    case 'overview': renderOverview(state, can); break;
+    case 'overview': renderOverview(state, can, switchTab); break;
+    case 'analytics': renderAnalytics(state, can, refreshAnalytics); break;
     case 'leads': renderLeads(state, can); break;
     case 'home': renderHomeEditor(state, saveContent); break;
     case 'projects': renderProjects(state, saveContent); break;
@@ -139,6 +150,25 @@ function renderCurrentTab() {
     case 'users': renderUsers(state, refreshUsersAndAudit); break;
     case 'settings': renderSettings(state, saveContent); break;
     case 'system': renderSystem(state, can); break;
+  }
+}
+
+async function refreshAnalytics(rerender = false) {
+  if (!can('analytics')) return;
+  state.analyticsLoading = true;
+  if (rerender && state.activeTab === 'analytics') renderAnalytics(state, can, refreshAnalytics);
+  const qs = new URLSearchParams({ range: state.analyticsRange || '30d' });
+  if (state.analyticsRange === 'custom' && state.analyticsFrom && state.analyticsTo) {
+    qs.set('from', state.analyticsFrom);
+    qs.set('to', state.analyticsTo);
+  }
+  try {
+    const res = await apiFetch(`admin/analytics?${qs.toString()}`);
+    if (res.ok) state.analyticsData = await res.json();
+  } finally {
+    state.analyticsLoading = false;
+    if (state.activeTab === 'overview') renderOverview(state, can, switchTab);
+    else if (state.activeTab === 'analytics') renderAnalytics(state, can, refreshAnalytics);
   }
 }
 
@@ -203,7 +233,7 @@ async function enterPanel(status) {
     const lRes = await apiFetch('admin/leads');
     if (lRes.ok) state.leads = await lRes.json();
   }
-  await Promise.all([refreshMedia(), refreshUsersAndAudit()]);
+  await Promise.all([refreshMedia(), refreshUsersAndAudit(), refreshAnalytics(false)]);
 
   $('#auth-view').hidden = true;
   $('#panel').hidden = false;

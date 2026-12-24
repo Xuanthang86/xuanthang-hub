@@ -7,7 +7,7 @@
     "start": "node server.js",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && node --check server.js",
-    "lint": "node --check server.js && node --check public/js/shared.js && node --check public/js/public/icons.js && node --check public/js/public/seo.js && node --check public/js/public/views.js && node --check public/js/public/main.js && node --check public/js/admin/dom.js && node --check public/js/admin/views-crm.js && node --check public/js/admin/views-cms.js && node --check public/js/admin/views-system.js && node --check public/js/admin/main.js"
+    "lint": "node --check server.js && node --check public/js/shared.js && node --check public/js/public/icons.js && node --check public/js/public/seo.js && node --check public/js/public/analytics.js && node --check public/js/public/views.js && node --check public/js/public/main.js && node --check public/js/admin/dom.js && node --check public/js/admin/charts.js && node --check public/js/admin/views-crm.js && node --check public/js/admin/views-cms.js && node --check public/js/admin/views-system.js && node --check public/js/admin/main.js"
   },
   "dependencies": {
     "express": "^5.1.0"

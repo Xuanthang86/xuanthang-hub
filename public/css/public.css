@@ -1,10 +1,35 @@
 /* MẠCH SỐ — Public Website Sections */
 
-/* Sections */
+/* Sections & Alternating Visual Bands */
 .section {
-  padding-block: 60px 0;
-  margin-top: 60px;
+  padding-block: 56px 0;
+  margin-top: 56px;
   border-top: 1px solid var(--border);
+}
+
+.section-band-surface,
+.section-band-blue,
+.section-band-cyan {
+  margin-top: 40px;
+  padding: 36px 32px;
+  border-top: 0;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+}
+
+.section-band-surface {
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.section-band-blue {
+  background: linear-gradient(155deg, var(--light-blue) 0%, #f1f8fd 100%);
+  border-color: rgba(22, 139, 235, 0.18);
+}
+
+.section-band-cyan {
+  background: linear-gradient(155deg, var(--pale-cyan) 0%, #f2fbfc 100%);
+  border-color: var(--pale-cyan-border);
 }
 
 .section-top-flush {
@@ -19,16 +44,16 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 28px;
+  margin-bottom: 26px;
 }
 
 .section-kicker {
   display: inline-block;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--primary-hover);
+  color: var(--cyan);
   margin-bottom: 6px;
 }
 
@@ -39,12 +64,15 @@
 
 .page-intro {
   margin-bottom: 30px;
-  padding-bottom: 22px;
-  border-bottom: 1px solid var(--border);
-  max-width: 78ch;
+  padding: 26px 28px;
+  background: linear-gradient(135deg, #ffffff 0%, var(--light-blue) 70%, var(--pale-cyan) 100%);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  border-radius: var(--radius);
+  max-width: none;
 }
 
-/* Hero Section */
+/* Hero Section — Fresh Tech Blue Highlight */
 .hero {
   position: relative;
   display: grid;
@@ -52,8 +80,9 @@
   gap: 36px;
   align-items: center;
   padding: 36px 38px;
-  background: linear-gradient(135deg, #ffffff 0%, #eaf4fc 60%, #e0effb 100%);
-  border: 1px solid var(--border);
+  background: linear-gradient(130deg, #ffffff 0%, #e7f4fc 52%, #dff6f7 100%);
+  border: 1px solid rgba(18, 166, 199, 0.24);
+  border-top: 3px solid var(--primary);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
@@ -995,19 +1024,19 @@
   box-shadow: var(--shadow-xs);
 }
 
-/* CTA Band — bright blue accent without heavy dark slab */
+/* CTA Band — Fresh Tech Blue to Tech Cyan accent */
 .cta-band {
-  margin-top: 64px;
+  margin-top: 56px;
   padding: 34px 38px;
   border-radius: var(--radius-lg);
-  background: linear-gradient(120deg, var(--primary) 0%, var(--primary-hover) 100%);
+  background: linear-gradient(115deg, var(--header-start) 0%, var(--primary) 52%, var(--header-end) 100%);
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 24px;
   flex-wrap: wrap;
-  box-shadow: 0 12px 30px rgba(22, 139, 235, 0.2);
+  box-shadow: 0 12px 30px rgba(13, 143, 168, 0.22);
 }
 
 .cta-band h2 {
@@ -1016,7 +1045,7 @@
 }
 
 .cta-band p {
-  color: rgba(255, 255, 255, 0.9);
+  color: rgba(255, 255, 255, 0.92);
   margin: 0;
   max-width: 56ch;
 }
@@ -1071,6 +1100,17 @@
   .section {
     padding-block: 44px 0;
     margin-top: 44px;
+  }
+
+  .section-band-surface,
+  .section-band-blue,
+  .section-band-cyan {
+    margin-top: 28px;
+    padding: 22px 16px;
+  }
+
+  .page-intro {
+    padding: 20px 18px;
   }
 
   .hero {
