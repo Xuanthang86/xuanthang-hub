@@ -1,0 +1,134 @@
+{
+  "settings": {
+    "name": "Xuân Thắng",
+    "tagline": "Website và công cụ số gọn nhẹ cho cá nhân, hộ kinh doanh",
+    "zalo": "",
+    "email": "",
+    "domain": "https://xuanthang.io.vn"
+  },
+  "projects": [
+    {
+      "id": "tflora",
+      "group": "Bán hàng",
+      "title": "T Flora — Hoa tươi và giỏ quà",
+      "desc": "Website bán hàng chuẩn SEO, có quản trị phân quyền và quy trình duyệt nội dung.",
+      "mods": [
+        "Danh mục sản phẩm",
+        "Phân quyền quản trị",
+        "Đồng bộ Google Sheets",
+        "API tích hợp AI",
+        "Duyệt nội dung marketing"
+      ],
+      "arch": "Cloudflare Workers, D1, ImageKit",
+      "fit": "Cửa hàng hoa tươi, giỏ quà, sản phẩm đặt theo dịp cần quản trị nội dung và đơn hỏi mua.",
+      "repo": "https://github.com/Xuanthang86/tflora2612",
+      "demo": "https://tflora.xuanthang.io.vn",
+      "img": "/assets/tflora.jpg",
+      "imgNote": "Ảnh minh họa",
+      "pin": true,
+      "hidden": false
+    },
+    {
+      "id": "dadexplore",
+      "group": "Du lịch",
+      "title": "DAD Explore — Tour Đà Nẵng, Hội An, Huế",
+      "desc": "Website giới thiệu tour riêng song ngữ Anh–Việt với quản trị nội dung và bảng giá USD/VND.",
+      "mods": [
+        "Song ngữ EN/VI",
+        "Hiển thị giá USD/VND",
+        "CMS quản trị",
+        "Đánh giá khách hàng",
+        "Thống kê truy cập"
+      ],
+      "arch": "React, TypeScript, Cloudflare Workers, D1",
+      "fit": "Đơn vị tổ chức tour riêng, dịch vụ đón khách quốc tế và nội địa tại miền Trung.",
+      "repo": "https://github.com/Xuanthang86/dadexplore",
+      "demo": "https://dadexplore.xuanthang.io.vn",
+      "img": "/assets/dadexplore.jpg",
+      "imgNote": "Ảnh minh họa",
+      "pin": true,
+      "hidden": false
+    },
+    {
+      "id": "autopost",
+      "group": "Tự động đăng bài",
+      "title": "Autopost — Lên lịch đăng bài Fanpage",
+      "desc": "Công cụ hỗ trợ soạn, duyệt và xếp lịch đăng bài cho Fanpage.",
+      "mods": [
+        "Kết nối Fanpage",
+        "Tải ảnh hàng loạt",
+        "Biên tập nội dung với AI",
+        "Xếp lịch đăng",
+        "Duyệt bản nháp"
+      ],
+      "arch": "Chưa cập nhật kiến trúc (chỉnh trong Quản trị)",
+      "fit": "Hộ kinh doanh, shop online tự vận hành kênh Facebook cần lên lịch nội dung đều đặn.",
+      "repo": "https://github.com/Xuanthang86/autopost",
+      "demo": "",
+      "img": "/assets/autopost.jpg",
+      "imgNote": "Ảnh minh họa",
+      "pin": false,
+      "hidden": false
+    },
+    {
+      "id": "webdulich",
+      "group": "Du lịch",
+      "title": "WebDuLich — Website du lịch và hành trình",
+      "desc": "Dự án website du lịch. Chưa đọc được chi tiết repository — vui lòng cập nhật mô tả thực tế trong trang Quản trị.",
+      "mods": [
+        "Chưa cập nhật danh sách module (chỉnh trong Quản trị)"
+      ],
+      "arch": "Chưa cập nhật kiến trúc (chỉnh trong Quản trị)",
+      "fit": "Chưa cập nhật đối tượng phù hợp (chỉnh trong Quản trị)",
+      "repo": "https://github.com/Xuanthang86/WebDuLich",
+      "demo": "",
+      "img": "/assets/webdulich.jpg",
+      "imgNote": "Ảnh minh họa",
+      "pin": false,
+      "hidden": false
+    }
+  ],
+  "plans": [
+    {
+      "name": "Cơ bản",
+      "price": "Liên hệ",
+      "features": "Phù hợp cá nhân, shop mới bắt đầu cần trang giới thiệu gọn nhẹ.\nCập nhật phạm vi và mức phí cụ thể trong Quản trị.",
+      "hot": false
+    },
+    {
+      "name": "Tiêu chuẩn",
+      "price": "Liên hệ",
+      "features": "Dành cho hộ kinh doanh cần website bán hàng hoặc dịch vụ kèm trang quản trị.\nCập nhật phạm vi và mức phí cụ thể trong Quản trị.",
+      "hot": true
+    },
+    {
+      "name": "Theo yêu cầu",
+      "price": "Báo giá riêng",
+      "features": "Khảo sát quy trình thực tế trước khi đề xuất tính năng, kiến trúc và tiến độ.",
+      "hot": false
+    }
+  ],
+  "posts": [
+    {
+      "id": "chon-loai-website",
+      "title": "Chọn loại website phù hợp cho hộ kinh doanh",
+      "date": "2026-12-01",
+      "excerpt": "Phân biệt nhanh giữa web bán sản phẩm, web dịch vụ/tour và công cụ tự động đăng bài.",
+      "body": "Bán sản phẩm có nhiều danh mục: nên chọn website bán hàng có bộ lọc, trang chi tiết sản phẩm và quản trị dễ cập nhật.\n\nBán dịch vụ hoặc tour du lịch: nên ưu tiên trang giới thiệu rõ lịch trình, song ngữ nếu đón khách nước ngoài và biểu mẫu nhận tư vấn/đặt lịch nhanh.\n\nCần duy trì kênh Fanpage đều đặn: kết hợp công cụ soạn và xếp lịch đăng bài để tiết kiệm thời gian vận hành.",
+      "published": true
+    },
+    {
+      "id": "checklist-ban-giao",
+      "title": "Checklist bàn giao website và công cụ số",
+      "date": "2026-12-10",
+      "excerpt": "Các hạng mục cần nhận đủ khi nghiệm thu dự án để chủ động vận hành lâu dài.",
+      "body": "Khi bàn giao dự án, bạn nên kiểm tra và lưu giữ đủ các mục sau:\n1. Quyền sở hữu tên miền và cấu hình DNS.\n2. Tài khoản Cloudflare (Pages, Workers, D1/KV) do bạn quản lý.\n3. Tài khoản quản trị website và hướng dẫn đổi mật khẩu.\n4. Kho mã nguồn GitHub kèm tài liệu hướng dẫn triển khai.\n5. Hướng dẫn sử dụng ngắn gọn và bản sao lưu dữ liệu ban đầu.",
+      "published": true
+    }
+  ],
+  "pages": {
+    "Điều khoản sử dụng": "Thông tin trên website nhằm giới thiệu các giải pháp số và tiếp nhận yêu cầu tư vấn. Phạm vi công việc, tiến độ và chi phí sẽ được xác nhận bằng trao đổi cụ thể trước khi triển khai.\n\nChủ website cập nhật điều khoản chi tiết tại mục Quản trị.",
+    "Chính sách bảo mật": "Thông tin liên hệ bạn gửi (họ tên, số điện thoại/Zalo/email và nội dung nhu cầu) chỉ được sử dụng để phản hồi yêu cầu tư vấn, không chia sẻ cho bên thứ ba vì mục đích quảng cáo.\n\nChủ website bổ sung thời hạn lưu trữ cụ thể và kênh tiếp nhận yêu cầu xóa dữ liệu tại mục Quản trị.",
+    "Bàn giao và bảo trì": "Quy trình bàn giao bao gồm mã nguồn, quyền quản trị hạ tầng Cloudflare và hướng dẫn sử dụng cơ bản. Chính sách hỗ trợ sau bàn giao được thống nhất theo từng gói triển khai."
+  }
+}

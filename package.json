@@ -1,0 +1,19 @@
+{
+  "name": "xuanthang-hub",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && node --check server.js",
+    "lint": "node --check server.js && node --check public/js/shared.js && node --check public/js/app.js && node --check public/js/admin.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "typescript": "^7.1.2"
+  }
+}

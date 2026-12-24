@@ -1,4 +1,80 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Quản trị</title><link rel="stylesheet" href="/style.css"><main>
-<h1>Quản trị</h1><form id="login"><input type="password" id="pw" placeholder="Mật khẩu" required><button>Đăng nhập</button></form>
-<div id="panel" hidden><p id="stat"></p><h2>Yêu cầu tư vấn</h2><a href="/api/admin/csv">Xuất CSV</a><table id="leads"></table>
-<h2>Nội dung</h2><p>Chọn mục, sửa dữ liệu JSON rồi lưu. Ẩn dự án: "hidden": true. Ghim: "pin": true.</p><select id="key"><option>projects</option><option>plans</option><option>posts</option><option>pages</option><option>settings</option></select><textarea id="json" rows="16"></textarea><button id="save">Lưu nội dung</button></div><output id="msg"></output></main><script src="/admin.js"></script>
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Quản trị | Xuân Thắng</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="admin-body">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">Xuân Thắng</a>
+      <nav class="site-nav admin-top-nav" aria-label="Liên kết quản trị">
+        <a href="/">Xem trang chính</a>
+        <a href="/#/contact">Trang tư vấn</a>
+      </nav>
+      <div class="header-cta">
+        <button type="button" class="btn btn-outline btn-sm" id="logout-btn" hidden>Đăng xuất</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container site-main admin-main">
+    <div id="auth-view" class="auth-card" hidden>
+      <h1 id="auth-title">Đăng nhập quản trị</h1>
+      <p id="auth-desc" class="muted"></p>
+      <form id="auth-form" class="stack-form">
+        <div class="field">
+          <label for="auth-pw">Mật khẩu quản trị</label>
+          <input type="password" id="auth-pw" autocomplete="current-password" required placeholder="Nhập mật khẩu">
+        </div>
+        <div class="field" id="auth-pw2-wrap" hidden>
+          <label for="auth-pw2">Xác nhận mật khẩu</label>
+          <input type="password" id="auth-pw2" autocomplete="new-password" placeholder="Nhập lại mật khẩu (tối thiểu 10 ký tự)">
+        </div>
+        <button type="submit" class="btn" id="auth-submit">Đăng nhập</button>
+        <p id="auth-msg" class="form-feedback" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+
+    <div id="panel" hidden>
+      <div class="admin-head">
+        <div>
+          <h1>Quản trị nội dung</h1>
+          <p class="muted" id="auth-mode-note"></p>
+        </div>
+        <div class="admin-head-actions">
+          <a class="btn btn-outline btn-sm" href="/api/admin/csv" download="leads-xuanthang.csv">Xuất CSV</a>
+        </div>
+      </div>
+
+      <div class="tab-bar" role="tablist" aria-label="Khu vực quản trị">
+        <button type="button" class="tab-btn is-active" role="tab" data-tab="overview" aria-selected="true">Tổng quan</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="leads" aria-selected="false">Yêu cầu tư vấn</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="projects" aria-selected="false">Dự án</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="plans" aria-selected="false">Gói dịch vụ</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="posts" aria-selected="false">Hướng dẫn</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="settings" aria-selected="false">Cài đặt</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="legal" aria-selected="false">Pháp lý</button>
+      </div>
+
+      <p id="admin-toast" class="form-feedback admin-toast" role="status" aria-live="polite" hidden></p>
+
+      <section id="tab-overview" class="tab-panel"></section>
+      <section id="tab-leads" class="tab-panel" hidden></section>
+      <section id="tab-projects" class="tab-panel" hidden></section>
+      <section id="tab-plans" class="tab-panel" hidden></section>
+      <section id="tab-posts" class="tab-panel" hidden></section>
+      <section id="tab-settings" class="tab-panel" hidden></section>
+      <section id="tab-legal" class="tab-panel" hidden></section>
+    </div>
+  </main>
+
+  <script type="module" src="/js/admin.js"></script>
+</body>
+</html>
