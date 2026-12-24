@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="MẠCH SỐ">
-  <rect x="2" y="2" width="60" height="60" rx="15" fill="#FFFFFF" fill-opacity="0.16" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="2"/>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="#FFFFFF" fill-opacity="0.16"/>
   <rect x="13" y="15" width="38" height="34" rx="7" fill="none" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="2.2"/>
   <path d="M19 39L27.5 29.5L35 35L45 23" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
   <circle cx="19" cy="39" r="3.2" fill="#FFFFFF"/>

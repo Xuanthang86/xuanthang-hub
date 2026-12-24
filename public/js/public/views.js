@@ -550,7 +550,7 @@ export function projectDetailView(D, p) {
           <li><span class="detail-meta-label">Nền tảng / Kiến trúc</span>${esc(p.arch || 'Đang cập nhật')}</li>
           <li><span class="detail-meta-label">Đối tượng phù hợp</span><span class="content-copy">${esc(p.fit || 'Đang cập nhật')}</span></li>
           <li>
-            <details class="inline-accordion" open>
+            <details class="inline-accordion">
               <summary>Chức năng tiêu biểu (${(p.mods || []).length})</summary>
               <ul class="module-list">${mods}</ul>
             </details>
@@ -583,7 +583,7 @@ export function solutionsPageView(D, slug) {
             <p class="muted content-copy">${esc(s.benefits || s.summary)}</p>
             <ul class="detail-meta-list">
               <li>
-                <details class="inline-accordion" open>
+                <details class="inline-accordion">
                   <summary>Chức năng chính (${(s.features || []).length})</summary>
                   <ul class="module-list">${(s.features || []).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
                 </details>
@@ -664,7 +664,7 @@ export function serviceDetailView(D, sv) {
           ${
             (sv.features || []).length
               ? `<li>
-                  <details class="inline-accordion" open>
+                  <details class="inline-accordion">
                     <summary>Chức năng bao gồm (${sv.features.length})</summary>
                     <ul class="module-list">${sv.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
                   </details>

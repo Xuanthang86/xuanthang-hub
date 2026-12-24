@@ -13,14 +13,14 @@
   --pale-cyan-border: #bfe6ea;
 
   /* Configurable Header & Footer Brand Surfaces (WCAG AA tuned for white text) */
-  --header-start: #0b6ec2;
-  --header-end: #0a7c93;
-  --footer-start: #103a59;
-  --footer-end: #0c6275;
-  --footer-ink: #eaf6fd;
-  --footer-muted: #c2e3f4;
-  --footer-link: #dcf1fc;
-  --footer-accent: #7ad8ff;
+  --header-start: #17618f;
+  --header-end: #287889;
+  --footer-start: #183f5b;
+  --footer-end: #285b6d;
+  --footer-ink: #edf4f8;
+  --footer-muted: #c7d8e3;
+  --footer-link: #e2edf3;
+  --footer-accent: #a8cbdc;
 
   /* Neutrals */
   --bg: #f3f8fc;
