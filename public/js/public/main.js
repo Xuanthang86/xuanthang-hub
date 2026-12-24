@@ -11,9 +11,11 @@ import {
   productsPageView,
   projectDetailView,
   renderFooterHtml,
+  serviceDetailView,
   servicesPageView,
   solutionsPageView,
   sortedProjects,
+  sortedServices,
   sortedSolutions,
 } from './views.js';
 
@@ -111,12 +113,12 @@ function render() {
   if (route === 'products') {
     html = productsPageView(D, activeGroup, searchQuery);
     updateSeo(s, {
-      title: `Sản phẩm đã triển khai | ${brandName}`,
-      description: 'Khám phá 4 sản phẩm website và công cụ số độc lập: T Flora, DAD Explore, Autopost và Wanderer’s Journeys.',
+      title: `Dự án tham khảo | ${brandName}`,
+      description: 'Tham khảo các dự án website và công cụ số độc lập đã xây dựng hoặc đang phát triển theo nhiều mô hình kinh doanh.',
       path: '/products',
       breadcrumbs: [
         { name: 'Trang chủ', path: '/' },
-        { name: 'Sản phẩm', path: '/products' },
+        { name: 'Dự án tham khảo', path: '/products' },
       ],
     });
   } else if (route === 'p') {
@@ -124,26 +126,26 @@ function render() {
     if (p) {
       html = projectDetailView(D, p);
       updateSeo(s, {
-        title: `${p.title} | ${brandName}`,
+        title: `${p.title} – Dự án tham khảo | ${brandName}`,
         description: p.desc,
         image: p.img,
         path: `/p/${p.id}`,
         breadcrumbs: [
           { name: 'Trang chủ', path: '/' },
-          { name: 'Sản phẩm', path: '/products' },
+          { name: 'Dự án tham khảo', path: '/products' },
           { name: p.title, path: `/p/${p.id}` },
         ],
       });
     } else {
-      html = `<div class="empty-state"><h2>Không tìm thấy sản phẩm</h2><p>Sản phẩm không tồn tại hoặc đang tạm ẩn.</p><a class="btn btn-primary" href="/products">Quay lại danh sách</a></div>`;
-      updateSeo(s, { title: `Không tìm thấy | ${brandName}`, path: pathname });
+      html = notFoundView();
+      updateSeo(s, { title: `Không tìm thấy dự án | ${brandName}`, path: pathname });
     }
   } else if (route === 'solutions') {
     html = solutionsPageView(D, id);
     const sol = id ? sortedSolutions(D).find((x) => x.id === id) : null;
     updateSeo(s, {
-      title: sol ? `${sol.title} | ${brandName}` : `Giải pháp số | ${brandName}`,
-      description: sol ? sol.summary : 'Các giải pháp website bán hàng, doanh nghiệp, du lịch và công cụ marketing cho hộ kinh doanh.',
+      title: sol ? (sol.seoTitle || `${sol.title} | ${brandName}`) : `Giải pháp website & chuyển đổi số | ${brandName}`,
+      description: sol ? (sol.seoDescription || sol.summary) : 'Giải pháp website cho cửa hàng bán lẻ, doanh nghiệp, dịch vụ, du lịch/lưu trú và quản lý nội bộ.',
       image: sol?.img,
       path: sol ? `/solutions/${sol.id}` : '/solutions',
       breadcrumbs: [
@@ -153,16 +155,35 @@ function render() {
       ],
     });
   } else if (route === 'services') {
-    html = servicesPageView(D);
-    updateSeo(s, {
-      title: `Dịch vụ thiết kế & triển khai | ${brandName}`,
-      description: 'Thiết kế website, xây dựng CMS, tối ưu SEO kỹ thuật, tích hợp AI và triển khai Cloudflare gọn nhẹ.',
-      path: '/services',
-      breadcrumbs: [
-        { name: 'Trang chủ', path: '/' },
-        { name: 'Dịch vụ', path: '/services' },
-      ],
-    });
+    const sv = id ? sortedServices(D).find((x) => x.id === id) : null;
+    if (id && sv) {
+      html = serviceDetailView(D, sv);
+      updateSeo(s, {
+        title: sv.seoTitle || `${sv.title} | ${brandName}`,
+        description: sv.seoDescription || sv.desc,
+        image: sv.img,
+        path: `/services/${sv.id}`,
+        breadcrumbs: [
+          { name: 'Trang chủ', path: '/' },
+          { name: 'Dịch vụ', path: '/services' },
+          { name: sv.title, path: `/services/${sv.id}` },
+        ],
+      });
+    } else if (id && !sv) {
+      html = notFoundView();
+      updateSeo(s, { title: `Không tìm thấy dịch vụ | ${brandName}`, path: pathname });
+    } else {
+      html = servicesPageView(D);
+      updateSeo(s, {
+        title: `Dịch vụ thiết kế & xây dựng website | ${brandName}`,
+        description: 'Thiết kế website doanh nghiệp, bán hàng, du lịch, CMS/CRM, nâng cấp tối ưu, tích hợp AI và tự động hóa quy trình.',
+        path: '/services',
+        breadcrumbs: [
+          { name: 'Trang chủ', path: '/' },
+          { name: 'Dịch vụ', path: '/services' },
+        ],
+      });
+    }
   } else if (route === 'plans') {
     html = plansSection(D, true);
     updateSeo(s, {
@@ -236,7 +257,7 @@ function render() {
       ],
     });
   } else if (route === '') {
-    html = homeView(D, activeGroup, searchQuery);
+    html = homeView(D);
     updateSeo(s, { path: '/' });
   } else {
     html = notFoundView();
@@ -264,6 +285,19 @@ function render() {
         applyProjectFilters();
       });
     });
+    const resetBtn = $('#reset-project-filters');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        activeGroup = '';
+        searchQuery = '';
+        qInput.value = '';
+        document.querySelectorAll('[data-filter-group]').forEach((b, idx) => {
+          b.classList.toggle('is-active', idx === 0);
+          b.setAttribute('aria-pressed', String(idx === 0));
+        });
+        applyProjectFilters();
+      });
+    }
     applyProjectFilters();
   }
 

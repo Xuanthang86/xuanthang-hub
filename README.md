@@ -2,7 +2,7 @@
 
 > Lưu ý: **`MẠCH SỐ`** là **tên thương hiệu tạm thời**, được quản lý tập trung tại `public/data/projects.config.json` (`settings`) và chỉnh sửa trực tiếp trong **Admin → Cài đặt, SEO & Pháp lý** mà không cần sửa rải rác mã nguồn. Tên miền chính thức giữ nguyên: `https://xuanthang.io.vn`.
 
-Website giới thiệu **Digital Products & Solutions** (sản phẩm công nghệ, website, phần mềm và giải pháp số cho cá nhân, hộ kinh doanh và doanh nghiệp), kèm hệ thống Admin CMS/CRM/RBAC.
+Website **dịch vụ xây dựng website, phần mềm & giải pháp số** cho cá nhân, hộ kinh doanh và doanh nghiệp (định vị service-first: dịch vụ, bảng giá, quy trình & kiến thức làm trọng tâm; các sản phẩm đã triển khai đóng vai trò **dự án tham khảo**), kèm hệ thống Admin CMS/CRM/RBAC.
 
 Kiến trúc chính: **Cloudflare Pages + Pages Functions + D1** (kèm `server.js` chạy Express preview cục bộ — dùng bộ nhớ RAM chỉ để thử nghiệm, **không** dùng RAM cho Production).
 
@@ -10,18 +10,18 @@ Kiến trúc chính: **Cloudflare Pages + Pages Functions + D1** (kèm `server.j
 
 - `public/` — Frontend tĩnh (HTML/CSS/ES Modules, không cần build framework)
   - `index.html`, `admin.html`
-  - `css/` — Hệ thống giao diện sáng, hiện đại: `tokens.css`, `base.css`, `layout.css`, `components.css`, `public.css`, `admin.css`
-  - `assets/brand/` — Bộ nhận diện SVG: `logo-mark.svg`, `logo-horizontal.svg`, `favicon.svg`
-  - `assets/` — Ảnh minh họa cho 4 sản phẩm đang vận hành (`T Flora`, `DAD Explore`, `Autopost`, `Wanderer’s Journeys`)
-  - `data/projects.config.json` — Nguồn dữ liệu cấu hình gốc cho `settings` (thương hiệu, màu sắc, logo, favicon, chủ sở hữu pháp lý), `home`, `capabilities`, `projects`, `solutions`, `services`, `plans`, `process`, `posts`, `pages`
-  - `js/shared.js` — `DEFAULT_BRAND`, `applyBrandTheme()`, RBAC permissions, validation dùng chung (bao gồm kiểm tra opt-in đồng ý dữ liệu cá nhân), escape HTML, render Markdown an toàn, URL/webhook guard
-  - `js/public/` — Public SPA modular: `icons.js`, `seo.js`, `views.js`, `main.js` (bao gồm trang 404 theo nhận diện thương hiệu)
-  - `js/admin/` — Admin CMS modular: `dom.js`, `views-crm.js`, `views-cms.js`, `views-system.js`, `main.js`
-  - `_headers`, `_redirects`, `robots.txt`, `sitemap.xml`
+  - `css/` — Hệ thống giao diện sáng, Header/Footer trắng: `tokens.css`, `base.css` (bao gồm `.content-copy` căn đều chọn lọc, tự chuyển trái trên mobile ≤ 480px), `layout.css`, `components.css` (accordion `<details>/<summary>`, bảng so sánh gói 16 hạng mục sticky cột trái), `public.css`, `admin.css`
+  - `assets/brand/` — Bộ nhận diện SVG: `logo-mark.svg`, `logo-horizontal.svg`, `favicon.svg`, `hero-platform.svg` (minh họa Hero về nền tảng website/CMS/responsive/SEO)
+  - `assets/` — Ảnh dự án tham khảo (`T Flora`, `DAD Explore`, `Autopost`, `Wanderer’s Journeys` — hiển thị giới hạn trên trang chủ qua `home.maxHomeProjects`, không công khai link GitHub)
+  - `data/projects.config.json` — Nguồn dữ liệu cấu hình gốc cho `settings` (thương hiệu, màu sắc, logo, favicon, chủ sở hữu pháp lý), `home` (gồm `maxHomeProjects`), `capabilities`, `projects`, `solutions` (8 nhóm), `services` (16 dịch vụ với trang chi tiết `/services/{slug}`), `plans` (4 gói với `coreFeatures`, `extendedFeatures`, ma trận `compare` 16 hạng mục), `process` (7 bước), `posts` (4 bài), `pages` (7 trang pháp lý)
+  - `js/shared.js` — `DEFAULT_BRAND`, `PLAN_COMPARE_ROWS`, `PLAN_COMPARE_VALUES`, `applyBrandTheme()`, RBAC permissions, validation dùng chung (bao gồm kiểm tra opt-in đồng ý dữ liệu cá nhân), escape HTML, render Markdown an toàn, URL/webhook guard
+  - `js/public/` — Public SPA modular: `icons.js`, `seo.js`, `views.js`, `main.js` (bao gồm `/services/{slug}`, `/solutions/{slug}`, `/plans`, `/products`, `/p/{id}`, `/blog/{slug}` và trang 404 theo nhận diện thương hiệu)
+  - `js/admin/` — Admin CMS modular: `dom.js`, `views-crm.js`, `views-cms.js` (thẻ thu gọn, tìm kiếm/lọc dịch vụ & bài viết, chỉnh sửa ma trận so sánh 16 hạng mục), `views-system.js`, `main.js`
+  - `_headers`, `_redirects` (có `/services/*`), `robots.txt`, `sitemap.xml`
 - `functions/` — Cloudflare Pages Functions API
   - `api/[[path]].ts` — Toàn bộ `/api/*` có RBAC backend, session hash trong D1, rate limit, CSRF, chống duplicate lead, SSRF guard, audit log
   - `_lib/crypto.ts` — PBKDF2-SHA256, SHA-256 session token hash, HMAC-SHA256, so sánh thời gian hằng
-  - `_lib/validation.ts` — Strict validation schemas, opt-in consent check & RBAC permissions
+  - `_lib/validation.ts` — Strict validation schemas (đồng bộ `services`, `solutions`, `plans.compare`, `home.maxHomeProjects`), opt-in consent check & RBAC permissions
 - `migrations/`
   - `0001_init.sql` — Schema nền (`leads`, `content`, `hits`)
   - `0002_crm_rbac.sql` — Migration cộng thêm (`lead_notes`, `lead_history`, `media`, `users`, `sessions`, `audit_logs`, cột CRM mở rộng cho `leads`)

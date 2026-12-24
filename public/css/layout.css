@@ -14,7 +14,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
+  gap: 14px;
   min-height: var(--header-h);
 }
 
@@ -89,12 +89,12 @@
 .site-nav a {
   position: relative;
   color: var(--ink);
-  font-size: 0.89rem;
+  font-size: 0.87rem;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
   flex-shrink: 0;
-  padding: 8px 11px;
+  padding: 8px 9px;
   border-radius: var(--radius-xs);
   transition: background-color 0.16s ease, color 0.16s ease;
 }
@@ -282,7 +282,7 @@
 }
 
 /* Header & Footer Responsive */
-@media (max-width: 1140px) {
+@media (max-width: 1180px) {
   .header-inner {
     flex-wrap: wrap;
     padding-block: 10px;

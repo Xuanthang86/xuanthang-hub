@@ -17,6 +17,32 @@ export const PROJECT_STATUSES = [
   'Tạm ẩn',
 ];
 
+export const PLAN_COMPARE_VALUES = [
+  'Có sẵn',
+  'Có giới hạn',
+  'Tùy chọn mở rộng',
+  'Báo giá riêng',
+];
+
+export const PLAN_COMPARE_ROWS = [
+  { key: 'publicSite', label: 'Website Public hoàn chỉnh' },
+  { key: 'pages', label: 'Số lượng / nhóm trang' },
+  { key: 'responsive', label: 'Giao diện Responsive (đa thiết bị)' },
+  { key: 'cms', label: 'Hệ thống quản trị nội dung (CMS)' },
+  { key: 'contactForm', label: 'Biểu mẫu liên hệ & tư vấn' },
+  { key: 'leadMgmt', label: 'Tiếp nhận & xem yêu cầu tư vấn' },
+  { key: 'seo', label: 'SEO (title, meta, sitemap, robots)' },
+  { key: 'media', label: 'Quản lý hình ảnh / Media' },
+  { key: 'blog', label: 'Chuyên mục Kiến thức / Blog' },
+  { key: 'crm', label: 'Quản lý khách hàng tiềm năng (CRM)' },
+  { key: 'products', label: 'Quản lý sản phẩm / dịch vụ' },
+  { key: 'orders', label: 'Giỏ hàng & quản lý đơn hàng' },
+  { key: 'rbac', label: 'Phân quyền nhiều vai trò (RBAC)' },
+  { key: 'integrations', label: 'Tích hợp API / AI / Webhook' },
+  { key: 'analytics', label: 'Thống kê & báo cáo' },
+  { key: 'support', label: 'Bảo trì & hỗ trợ sau triển khai' },
+];
+
 export const USER_ROLES = [
   'super_admin',
   'admin',
@@ -297,6 +323,8 @@ export function validateContentPayload(key, value) {
         fit: cleanStr(raw.fit, 400),
         scope: cleanStr(raw.scope, 600),
         img: cleanStr(raw.img, 300),
+        seoTitle: cleanStr(raw.seoTitle, 160),
+        seoDescription: cleanStr(raw.seoDescription, 320),
         order: Number.isFinite(Number(raw.order)) ? Number(raw.order) : out.length + 1,
         published: raw.published !== false,
       });
@@ -306,17 +334,35 @@ export function validateContentPayload(key, value) {
 
   if (key === 'services') {
     if (!Array.isArray(value) || value.length > 60) return { ok: false, error: 'Danh sách dịch vụ không hợp lệ.' };
+    const ids = new Set();
     const out = [];
     for (const raw of value) {
       if (!raw || typeof raw !== 'object') return { ok: false, error: 'Dữ liệu dịch vụ sai định dạng.' };
       const title = cleanStr(raw.title, 160);
       if (!title) return { ok: false, error: 'Mỗi dịch vụ cần có tiêu đề.' };
+      let id = cleanSlug(raw.id, 80) || `dich-vu-${out.length + 1}`;
+      if (ids.has(id)) id = `${id}-${out.length + 1}`;
+      ids.add(id);
+      if (!isSafeLinkUrl(raw.img, true)) {
+        return { ok: false, error: `Ảnh dịch vụ "${title}" không hợp lệ.` };
+      }
       out.push({
-        id: cleanSlug(raw.id, 80) || `dich-vu-${out.length + 1}`,
-        group: cleanStr(raw.group, 80) || 'Dịch vụ',
+        id,
+        group: cleanStr(raw.group, 80) || 'Thiết kế và phát triển website',
         title,
         desc: cleanStr(raw.desc, 600),
-        scope: cleanStr(raw.scope, 400),
+        problem: cleanStr(raw.problem, 1000),
+        benefits: cleanStr(raw.benefits, 1000),
+        features: Array.isArray(raw.features) ? raw.features.map((f) => cleanStr(f, 200)).filter(Boolean).slice(0, 30) : [],
+        fit: cleanStr(raw.fit, 400),
+        scope: cleanStr(raw.scope, 600),
+        processNote: cleanStr(raw.processNote, 600),
+        relatedPlans: Array.isArray(raw.relatedPlans)
+          ? raw.relatedPlans.map((p) => cleanSlug(p, 60)).filter(Boolean).slice(0, 8)
+          : [],
+        img: cleanStr(raw.img, 300),
+        seoTitle: cleanStr(raw.seoTitle, 160),
+        seoDescription: cleanStr(raw.seoDescription, 320),
         published: raw.published !== false,
         order: Number.isFinite(Number(raw.order)) ? Number(raw.order) : out.length + 1,
       });
@@ -334,13 +380,23 @@ export function validateContentPayload(key, value) {
       const priceType = ['contact', 'fixed', 'range', 'from'].includes(String(raw.priceType))
         ? String(raw.priceType)
         : 'contact';
+      const compareOut = {};
+      if (raw.compare && typeof raw.compare === 'object' && !Array.isArray(raw.compare)) {
+        for (const row of PLAN_COMPARE_ROWS) {
+          const val = cleanStr(raw.compare[row.key], 40);
+          if (PLAN_COMPARE_VALUES.includes(val)) compareOut[row.key] = val;
+        }
+      }
       out.push({
         id: cleanSlug(raw.id, 60) || `goi-${out.length + 1}`,
         name,
         desc: cleanStr(raw.desc, 400),
         priceType,
         price: cleanStr(raw.price, 80) || 'Liên hệ báo giá',
-        features: cleanStr(raw.features, 1500),
+        coreFeatures: cleanStr(raw.coreFeatures, 2000),
+        extendedFeatures: cleanStr(raw.extendedFeatures, 2000),
+        features: cleanStr(raw.features, 2500),
+        compare: compareOut,
         ctaLabel: cleanStr(raw.ctaLabel, 80) || `Chọn gói ${name}`,
         hot: Boolean(raw.hot),
         published: raw.published !== false,
@@ -416,12 +472,13 @@ export function validateContentPayload(key, value) {
         heroKicker: cleanStr(value.heroKicker, 120),
         heroTitle: cleanStr(value.heroTitle, 200),
         heroLead: cleanStr(value.heroLead, 500),
-        heroPrimaryCta: cleanStr(value.heroPrimaryCta, 60) || 'Khám phá sản phẩm',
-        heroSecondaryCta: cleanStr(value.heroSecondaryCta, 60) || 'Xem giải pháp',
-        heroTertiaryCta: cleanStr(value.heroTertiaryCta, 60) || 'Nhận tư vấn',
+        heroPrimaryCta: cleanStr(value.heroPrimaryCta, 60) || 'Khám phá dịch vụ',
+        heroSecondaryCta: cleanStr(value.heroSecondaryCta, 60) || 'Nhận tư vấn xây dựng website',
+        heroTertiaryCta: cleanStr(value.heroTertiaryCta, 60) || 'Xem dự án tham khảo',
         heroImageMain: cleanStr(value.heroImageMain, 300),
         heroImageSub1: cleanStr(value.heroImageSub1, 300),
         heroImageSub2: cleanStr(value.heroImageSub2, 300),
+        maxHomeProjects: Math.min(6, Math.max(1, Math.round(Number(value.maxHomeProjects) || 3))),
         sections: Array.isArray(value.sections)
           ? value.sections
               .filter((s) => s && typeof s === 'object' && cleanSlug(s.id, 40))

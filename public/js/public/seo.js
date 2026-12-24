@@ -20,7 +20,7 @@ export function updateSeo(settings, options = {}) {
   const description = options.description || s.seoDescription || s.tagline || DEFAULT_BRAND.tagline;
   const path = options.path || window.location.pathname || '/';
   const canonicalUrl = `${domain}${path === '/' ? '/' : path.replace(/\/+$/, '')}`;
-  const imageUrl = absoluteUrl(domain, options.image || s.ogImage || '/assets/dadexplore.jpg');
+  const imageUrl = absoluteUrl(domain, options.image || s.ogImage || '/assets/brand/hero-platform.svg');
   const ogType = options.type || 'website';
 
   document.title = title;
@@ -50,7 +50,7 @@ export function updateSeo(settings, options = {}) {
       '@id': `${domain}/#organization`,
       name: brand,
       url: `${domain}/`,
-      logo: absoluteUrl(domain, s.logoUrl || '/assets/tflora.jpg'),
+      logo: absoluteUrl(domain, s.logoMarkUrl || s.logoUrl || '/assets/brand/logo-mark.svg'),
       ...(s.email ? { email: s.email } : {}),
       ...(s.phone ? { telephone: s.phone } : {}),
       ...(safeHref(s.facebook) ? { sameAs: [safeHref(s.facebook)] } : {}),

@@ -83,6 +83,20 @@ p {
   white-space: pre-line;
 }
 
+.content-copy {
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 480px) {
+  .content-copy {
+    text-align: left;
+    hyphens: none;
+  }
+}
+
 .muted {
   color: var(--ink-muted);
 }

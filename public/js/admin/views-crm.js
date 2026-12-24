@@ -8,6 +8,9 @@ export function renderOverview(state, can) {
   const D = state.D;
   const leads = state.leads;
   const activeProjects = (D.projects || []).filter((p) => !p.hidden && p.status !== 'Tạm ẩn').length;
+  const activeServices = (D.services || []).filter((s) => s.published !== false).length;
+  const activeSolutions = (D.solutions || []).filter((s) => s.published !== false).length;
+  const activePlans = (D.plans || []).filter((p) => p.published !== false).length;
   const pubPosts = (D.posts || []).filter((p) => p.published).length;
   const newLeads = leads.filter((l) => l.status === 'Mới').length;
   const activeLeads = leads.filter((l) => ['Đã tiếp nhận', 'Đang tư vấn', 'Đang khảo sát', 'Đang thương lượng'].includes(l.status)).length;
@@ -25,13 +28,24 @@ export function renderOverview(state, can) {
   const stats = el(
     'div',
     { class: 'stats-row' },
-    tile('Dự án đang hiển thị', `${activeProjects}/${(D.projects || []).length}`, ADMIN_ICONS.projects),
-    tile('Dịch vụ / Gói giá', `${(D.services || []).length} / ${(D.plans || []).length}`, ADMIN_ICONS.plans),
+    tile('Dịch vụ / Giải pháp', `${activeServices} / ${activeSolutions}`, ADMIN_ICONS.services),
+    tile('Gói dịch vụ / Dự án tham khảo', `${activePlans} / ${activeProjects}`, ADMIN_ICONS.plans),
     tile('Bài viết đã đăng', `${pubPosts}/${(D.posts || []).length}`, ADMIN_ICONS.posts),
     tile('Yêu cầu tư vấn (Mới)', can('leads') ? `${leads.length} (${newLeads})` : '—', ADMIN_ICONS.leads)
   );
 
-  const blocks = [stats];
+  const blocks = [];
+  if (state.healthInfo?.storageMode && state.healthInfo.storageMode !== 'persistent_d1') {
+    blocks.push(
+      el(
+        'div',
+        { class: 'preview-banner', role: 'status' },
+        el('strong', { text: 'Lưu ý môi trường Preview: ' }),
+        'Hệ thống đang chạy bằng cơ sở dữ liệu tạm trong RAM (in-memory). Các thay đổi sẽ mất khi khởi động lại máy chủ Preview. Khi triển khai lên Cloudflare Pages với D1 binding, dữ liệu sẽ được lưu bền vững.'
+      )
+    );
+  }
+  blocks.push(stats);
 
   if (can('leads')) {
     const counts = LEAD_STATUSES.map((s) => ({ status: s, n: leads.filter((l) => l.status === s).length }));
