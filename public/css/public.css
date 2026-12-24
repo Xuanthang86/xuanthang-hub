@@ -1169,3 +1169,131 @@
     text-align: center;
   }
 }
+
+
+/* Content refinement: reduce decorative frames and let spacing do the grouping. */
+.section {
+  border-top: 0;
+}
+
+.section-band-surface,
+.section-band-blue,
+.section-band-cyan {
+  border: 0;
+  box-shadow: none;
+}
+
+.section-band-surface {
+  background: #ffffff;
+}
+
+.section-band-blue {
+  background: linear-gradient(155deg, #edf6fc 0%, #f7fbfe 100%);
+}
+
+.section-band-cyan {
+  background: linear-gradient(155deg, #eef8f8 0%, #f8fcfc 100%);
+}
+
+.page-intro,
+.hero {
+  border: 0;
+  box-shadow: 0 10px 30px rgba(18, 63, 97, 0.055);
+}
+
+.hero {
+  border-top: 0;
+}
+
+.hero-kicker {
+  border: 0;
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.cap-card,
+.project-card,
+.detail-panel,
+.solution-card,
+.service-group-card,
+.service-row-card,
+.plan-card,
+.process-step,
+.post-card,
+.article-body,
+.contact-info-card,
+.notfound-card,
+.form-card,
+.legal-item {
+  border: 0;
+  box-shadow: 0 8px 24px rgba(18, 63, 97, 0.055);
+}
+
+.cap-card:hover,
+.project-card:hover,
+.solution-card:hover,
+.service-row-card:hover,
+.plan-card:hover,
+.post-card:hover {
+  border-color: transparent;
+  box-shadow: 0 14px 30px rgba(18, 63, 97, 0.10);
+}
+
+.project-card.is-featured {
+  border: 0;
+  box-shadow: 0 0 0 1px rgba(22, 139, 235, 0.12), 0 8px 24px rgba(18, 63, 97, 0.055);
+}
+
+.service-group-card {
+  border-top: 0;
+}
+
+.plan-card.is-popular {
+  border: 0;
+  box-shadow: 0 0 0 2px rgba(22, 139, 235, 0.55), 0 12px 28px rgba(18, 63, 97, 0.10);
+}
+
+.cost-note,
+.detail-callout {
+  border: 0;
+  background: #eef6fc;
+}
+
+.contact-info-card {
+  border-top: 0;
+}
+
+.notfound-card {
+  border-top: 0;
+}
+
+.legal-item {
+  background: #ffffff;
+}
+
+@media (max-width: 600px) {
+  .section-band-surface,
+  .section-band-blue,
+  .section-band-cyan {
+    padding: 26px 18px;
+    border-radius: 16px;
+  }
+
+  .hero {
+    box-shadow: 0 6px 18px rgba(18, 63, 97, 0.05);
+  }
+
+  .cap-card,
+  .project-card,
+  .solution-card,
+  .service-group-card,
+  .service-row-card,
+  .plan-card,
+  .process-step,
+  .post-card,
+  .article-body,
+  .contact-info-card,
+  .form-card,
+  .legal-item {
+    box-shadow: 0 5px 16px rgba(18, 63, 97, 0.05);
+  }
+}
