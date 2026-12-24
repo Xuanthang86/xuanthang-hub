@@ -739,7 +739,7 @@ export function servicesPageView(D) {
           <div class="faq-list">
             ${items
               .map(
-                (i, iIdx) => `<details class="faq-item service-accordion"${gIdx === 0 && iIdx === 0 ? ' open' : ''}>
+                (i, iIdx) => `<details class="faq-item service-accordion">
                   <summary>
                     <span class="service-acc-title">
                       <strong>${esc(i.title)}</strong>
