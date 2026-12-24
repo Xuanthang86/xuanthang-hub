@@ -1,4 +1,4 @@
-import { ROLE_LABELS, apiFetch, hasPermission, loadSiteData } from '../shared.js';
+import { DEFAULT_BRAND, ROLE_LABELS, apiFetch, applyBrandTheme, hasPermission, loadSiteData, safeHref } from '../shared.js';
 import { $, ADMIN_ICONS, clearToast, el, svgIcon, toast } from './dom.js';
 import { renderHomeEditor, renderPlans, renderPosts, renderProjects, renderServices, renderSolutions } from './views-cms.js';
 import { renderLeads, renderOverview } from './views-crm.js';
@@ -24,6 +24,20 @@ const state = {
 
 const can = (perm) => Boolean(state.currentUser && hasPermission(state.currentUser.role, perm));
 
+function syncAdminBrand(settings) {
+  const s = settings || {};
+  applyBrandTheme(s);
+  const brandName = s.name || DEFAULT_BRAND.name;
+  const markHref = safeHref(s.logoMarkUrl, true) || DEFAULT_BRAND.logoMarkUrl;
+  const nameEl = $('#admin-brand-name');
+  const markEl = $('#admin-brand-mark');
+  const linkEl = $('#admin-brand-link');
+  if (nameEl) nameEl.textContent = brandName;
+  if (markEl) markEl.setAttribute('src', markHref);
+  if (linkEl) linkEl.setAttribute('aria-label', `${brandName} — Trang chủ`);
+  document.title = `Quản trị CMS | ${brandName}`;
+}
+
 async function saveContent(key, value) {
   const res = await apiFetch('admin/content', { key, value });
   const data = await res.json().catch(() => ({}));
@@ -32,6 +46,7 @@ async function saveContent(key, value) {
     return false;
   }
   state.D[key] = data.value ?? value;
+  if (key === 'settings') syncAdminBrand(state.D.settings);
   toast('Đã lưu thay đổi.');
   return true;
 }
@@ -177,6 +192,7 @@ async function enterPanel(status) {
   state.currentUser = status.user;
   state.currentMode = status.mode;
   state.D = await loadSiteData();
+  syncAdminBrand(state.D.settings);
   const hRes = await apiFetch('admin/health');
   if (hRes.ok) state.healthInfo = await hRes.json();
   if (can('leads')) {
@@ -242,6 +258,8 @@ async function boot() {
   });
 
   try {
+    const publicData = await loadSiteData().catch(() => null);
+    if (publicData?.settings) syncAdminBrand(publicData.settings);
     const res = await apiFetch('auth-status');
     const status = await res.json();
     if (status.authenticated) {

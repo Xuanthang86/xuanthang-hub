@@ -4,8 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#12345A">
-  <title>Quản trị CMS | Xuân Thắng</title>
+  <meta name="theme-color" content="#168BEB">
+  <title>Quản trị CMS | MẠCH SỐ</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
+  <link rel="apple-touch-icon" href="/assets/brand/logo-mark.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -18,11 +20,11 @@
 <body class="admin-body">
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="/">
-        <span class="brand-mark" aria-hidden="true">XT</span>
+      <a class="brand" href="/" id="admin-brand-link" aria-label="MẠCH SỐ — Trang chủ">
+        <img class="brand-mark-img" id="admin-brand-mark" src="/assets/brand/logo-mark.svg" alt="" width="36" height="36">
         <span class="brand-text">
-          <span>Xuân Thắng</span>
-          <span class="brand-sub">Hệ thống quản trị CMS</span>
+          <span id="admin-brand-name">MẠCH SỐ</span>
+          <span class="brand-sub" id="admin-brand-sub">Hệ thống quản trị CMS</span>
         </span>
       </a>
       <nav class="site-nav" aria-label="Liên kết nhanh">
@@ -32,7 +34,7 @@
       </nav>
       <div class="header-cta">
         <span id="current-user-label" class="admin-header-meta" hidden></span>
-        <button type="button" class="btn btn-ghost-dark btn-sm" id="logout-btn" hidden>Đăng xuất</button>
+        <button type="button" class="btn btn-outline btn-sm" id="logout-btn" hidden>Đăng xuất</button>
       </div>
     </div>
   </header>

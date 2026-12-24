@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 56" width="240" height="56" role="img" aria-label="MẠCH SỐ - Digital Products &amp; Solutions">
+  <defs>
+    <linearGradient id="ms-hbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#168BEB"/>
+      <stop offset="100%" stop-color="#0875CE"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="6" width="44" height="44" rx="11" fill="url(#ms-hbg)"/>
+  <path d="M12 37V21L24 30L36 19" fill="none" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M36 19V37" fill="none" stroke="#65C5F5" stroke-width="3.8" stroke-linecap="round"/>
+  <circle cx="12" cy="37" r="2.6" fill="#FFFFFF"/>
+  <circle cx="24" cy="30" r="2.6" fill="#FFFFFF"/>
+  <circle cx="36" cy="19" r="2.8" fill="#65C5F5"/>
+  <circle cx="36" cy="37" r="2.6" fill="#FFFFFF"/>
+  <text x="58" y="30" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="21" font-weight="700" fill="#12345A" letter-spacing="-0.4">MẠCH SỐ</text>
+  <text x="58" y="45" font-family="'Be Vietnam Pro', system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#637789" letter-spacing="0.2">Digital Products &amp; Solutions</text>
+</svg>

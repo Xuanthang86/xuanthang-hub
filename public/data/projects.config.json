@@ -1,24 +1,35 @@
 {
   "settings": {
-    "name": "Xuân Thắng",
-    "tagline": "Giải pháp số thiết thực cho cá nhân và hộ kinh doanh.",
+    "name": "MẠCH SỐ",
+    "nameLatin": "MACH SO",
+    "shortName": "MS",
+    "englishDesc": "Digital Products & Solutions",
+    "tagline": "Kết nối công nghệ, mở lối giải pháp.",
+    "taglineEn": "Connecting Technology, Creating Digital Possibilities.",
     "domain": "https://xuanthang.io.vn",
     "email": "",
     "phone": "",
     "zalo": "",
     "facebook": "",
     "address": "",
-    "logoUrl": "",
-    "faviconUrl": "",
-    "seoTitle": "Xuân Thắng | Giải pháp số thiết thực cho cá nhân và hộ kinh doanh",
-    "seoDescription": "Thiết kế website, phát triển công cụ số và ứng dụng AI giúp cá nhân, hộ kinh doanh và doanh nghiệp nhỏ kinh doanh trực tuyến hiệu quả hơn.",
+    "legalOwner": "",
+    "privacyContact": "",
+    "logoUrl": "/assets/brand/logo-horizontal.svg",
+    "logoMarkUrl": "/assets/brand/logo-mark.svg",
+    "faviconUrl": "/assets/brand/favicon.svg",
+    "appleTouchIconUrl": "/assets/brand/logo-mark.svg",
+    "primaryColor": "#168BEB",
+    "primaryHoverColor": "#0875CE",
+    "darkColor": "#12345A",
+    "seoTitle": "Mạch Số | Sản phẩm công nghệ và giải pháp số cho kinh doanh",
+    "seoDescription": "Mạch Số giới thiệu các sản phẩm công nghệ, website, phần mềm và giải pháp số giúp cá nhân, hộ kinh doanh và doanh nghiệp tối ưu hoạt động, phát triển kinh doanh.",
     "ogImage": "/assets/dadexplore.jpg",
-    "footerNote": "Giải pháp website, công cụ số và tự động hóa triển khai gọn nhẹ trên Cloudflare."
+    "footerNote": "Sản phẩm công nghệ, website, phần mềm quản lý và giải pháp tự động hóa thiết thực cho cá nhân, hộ kinh doanh và doanh nghiệp nhỏ."
   },
   "home": {
-    "heroKicker": "Xuân Thắng · xuanthang.io.vn",
-    "heroTitle": "Giải pháp số thiết thực cho cá nhân và hộ kinh doanh.",
-    "heroLead": "Thiết kế website, phát triển công cụ số và ứng dụng AI giúp hoạt động kinh doanh trực tuyến thuận tiện, hiệu quả hơn.",
+    "heroKicker": "Digital Products & Solutions",
+    "heroTitle": "Kết nối công nghệ, mở lối giải pháp cho hoạt động kinh doanh số.",
+    "heroLead": "Xây dựng website, phần mềm quản lý, công cụ marketing và giải pháp ứng dụng AI thực tiễn — dễ sử dụng, chi phí hợp lý và sẵn sàng mở rộng cùng bạn.",
     "heroPrimaryCta": "Khám phá sản phẩm",
     "heroSecondaryCta": "Xem giải pháp",
     "heroTertiaryCta": "Nhận tư vấn",
@@ -318,7 +329,7 @@
       "img": "/assets/tflora.jpg",
       "excerpt": "Phân biệt nhanh giữa website bán hàng, website dịch vụ/du lịch và công cụ hỗ trợ đăng bài.",
       "body": "## 1. Khi nào nên làm website bán hàng?\nNếu bạn có nhiều sản phẩm, phân loại rõ ràng và khách cần xem giá, hình ảnh rồi đặt hàng nhanh, hãy chọn website bán hàng.\n\n## 2. Khi nào nên chọn website giới thiệu dịch vụ?\nVới dịch vụ tư vấn, sửa chữa, lưu trú hoặc tour du lịch, ưu tiên trang giới thiệu rõ quy trình, bảng giá tham khảo, câu hỏi thường gặp và biểu mẫu nhận tư vấn.\n\n## 3. Kết hợp công cụ đăng bài\nKhi kênh Fanpage cần duy trì bài viết đều đặn nhưng bạn không có nhiều thời gian, công cụ lên lịch và biên tập nội dung sẽ hỗ trợ tiết kiệm đáng kể thao tác lặp lại.",
-      "seoTitle": "Chọn loại website phù hợp cho hộ kinh doanh | Xuân Thắng",
+      "seoTitle": "Chọn loại website phù hợp cho hộ kinh doanh | Mạch Số",
       "seoDescription": "Hướng dẫn phân biệt website bán hàng, website giới thiệu dịch vụ và công cụ đăng bài cho cá nhân, hộ kinh doanh.",
       "published": true
     },
@@ -329,8 +340,8 @@
       "date": "2026-12-10",
       "img": "/assets/dadexplore.jpg",
       "excerpt": "Các hạng mục cần nhận đủ khi nghiệm thu website để chủ động vận hành và bảo mật lâu dài.",
-      "body": "Khi hoàn tất triển khai website trên Cloudflare, bạn nên xác nhận đã lưu giữ đầy đủ các mục sau:\n- Quyền sở hữu tên miền và thông tin gia hạn.\n- Tài khoản Cloudflare (Pages, Functions, D1) do chính bạn đứng tên.\n- Tài khoản quản trị /admin và mật khẩu mạnh riêng biệt.\n- Kho mã nguồn GitHub kèm hướng dẫn cài đặt cục bộ.\n- Bản sao lưu dữ liệu (JSON/CSV) và hướng dẫn sử dụng các chức năng chính.",
-      "seoTitle": "Checklist bàn giao website trên Cloudflare | Xuân Thắng",
+      "body": "Khi hoàn tất triển khai website trên Cloudflare, bạn nên xác nhận đã lưu giữ đầy đủ các mục sau:\n- Quyền sở hữu tên miền và thông tin gia hạn.\n- Tài khoản Cloudflare (Pages, Functions, D1) do chính bạn đứng tên.\n- Tài khoản quản trị /admin và mật khẩu mạnh riêng biệt.\n- Kho mã nguồn kèm hướng dẫn cài đặt cục bộ.\n- Bản sao lưu dữ liệu (JSON/CSV) và hướng dẫn sử dụng các chức năng chính.",
+      "seoTitle": "Checklist bàn giao website trên Cloudflare | Mạch Số",
       "seoDescription": "Danh sách các mục quan trọng cần kiểm tra khi nghiệm thu và bàn giao website trên Cloudflare Pages và D1.",
       "published": true
     },
@@ -342,14 +353,18 @@
       "img": "/assets/autopost.jpg",
       "excerpt": "Hiểu rõ chi phí tên miền, hạ tầng Cloudflare, API AI và dịch vụ bên thứ ba trước khi triển khai.",
       "body": "## Chi phí bắt buộc\n- Tên miền riêng (gia hạn hàng năm theo nhà đăng ký).\n- Chi phí thiết kế và phát triển website theo phạm vi thống nhất.\n\n## Chi phí theo mức sử dụng / mở rộng\nCloudflare Pages, Functions và D1 có gói miễn phí phù hợp cho website quy mô nhỏ; tuy nhiên hạn mức có thể thay đổi và khi lưu lượng tăng cao có thể phát sinh gói trả phí.\n\n## Chi phí tùy chọn\n- API AI (Gemini, OpenAI, Claude) nếu dùng tính năng biên tập nội dung tự động.\n- Dịch vụ email chuyên nghiệp, lưu trữ media lớn (R2/ImageKit) hoặc gói bảo trì định kỳ.",
-      "seoTitle": "Phân biệt chi phí làm website trên Cloudflare | Xuân Thắng",
+      "seoTitle": "Phân biệt chi phí làm website trên Cloudflare | Mạch Số",
       "seoDescription": "Minh bạch các khoản chi phí bắt buộc, chi phí theo mức sử dụng và chi phí tùy chọn khi vận hành website.",
       "published": true
     }
   ],
   "pages": {
-    "Điều khoản sử dụng": "Thông tin trên website nhằm giới thiệu năng lực, sản phẩm mẫu và tiếp nhận yêu cầu tư vấn. Phạm vi công việc, tiến độ, chi phí triển khai và các khoản phát sinh bên thứ ba (tên miền, API AI, lưu trữ khi vượt hạn mức) sẽ được xác nhận cụ thể trước khi thực hiện.\n\nChủ website có thể chỉnh sửa điều khoản chi tiết tại mục Quản trị → Pháp lý.",
-    "Chính sách bảo mật": "Thông tin liên hệ bạn gửi (họ tên, SĐT, Zalo, email, lĩnh vực và mô tả nhu cầu) chỉ được sử dụng để phản hồi yêu cầu tư vấn, không bán hoặc chia sẻ cho bên thứ ba phục vụ quảng cáo.\n\nBạn có thể yêu cầu cập nhật hoặc xóa thông tin liên hệ của mình thông qua kênh liên hệ chính thức của website.",
-    "Bàn giao và bảo trì": "Quy trình bàn giao gồm mã nguồn, quyền quản trị tài khoản Cloudflare/tên miền do khách hàng đứng tên và hướng dẫn vận hành cơ bản. Chính sách hỗ trợ kỹ thuật, bảo trì và sao lưu được thống nhất theo từng gói dịch vụ."
+    "Chính sách bảo mật": "Website chỉ thu thập thông tin liên hệ mà người dùng chủ động gửi qua biểu mẫu tư vấn (họ tên, số điện thoại/Zalo/email, loại hình, nhu cầu, ngân sách dự kiến và mô tả ngắn). Thông tin không được bán hoặc chia sẻ cho bên thứ ba phục vụ quảng cáo.\n\nHạ tầng kỹ thuật áp dụng mã hóa HTTPS, kiểm soát truy cập theo vai trò (RBAC), lưu trữ có giới hạn quyền và ghi nhận nhật ký thao tác đối với tài khoản quản trị.",
+    "Chính sách bảo vệ dữ liệu cá nhân": "Chính sách này được xây dựng theo tinh thần Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP:\n\n1. Mục đích xử lý: Phản hồi yêu cầu tư vấn, báo giá và trao đổi phạm vi kỹ thuật theo yêu cầu chủ động của người gửi.\n2. Căn cứ xử lý: Sự đồng ý rõ ràng (không tự động tích chọn) của chủ thể dữ liệu trước khi gửi biểu mẫu. Việc đồng ý nhận tin tức/ưu đãi được tách riêng và hoàn toàn không bắt buộc.\n3. Thời hạn lưu trữ: Lưu trữ trong thời gian cần thiết để phục vụ tư vấn/chăm sóc khách hàng hoặc đến khi chủ thể dữ liệu yêu cầu xóa.\n4. Quyền của chủ thể dữ liệu: Bạn có quyền yêu cầu được biết, truy cập, chỉnh sửa, rút lại sự đồng ý hoặc yêu cầu xóa dữ liệu cá nhân của mình thông qua kênh liên hệ chính thức của website.",
+    "Điều khoản sử dụng": "Website này giới thiệu năng lực, các sản phẩm công nghệ, dịch vụ và tiếp nhận yêu cầu tư vấn. Website hiện không vận hành như sàn giao dịch thương mại điện tử trung gian và không thực hiện thanh toán trực tuyến tự động.\n\nMọi phạm vi công việc, tiến độ, chi phí triển khai và các khoản phát sinh bên thứ ba (tên miền, API AI, lưu trữ khi vượt hạn mức) đều được xác nhận bằng văn bản trước khi thực hiện.",
+    "Chính sách cookie": "Khu vực Public của website không sử dụng cookie quảng cáo hoặc theo dõi hành vi bên thứ ba.\n\nKhu vực quản trị (/admin) sử dụng cookie phiên thiết yếu (HttpOnly, SameSite) chỉ nhằm duy trì trạng thái đăng nhập bảo mật cho quản trị viên. Phiên đăng nhập tự hết hạn sau khoảng thời gian quy định hoặc khi người dùng đăng xuất.",
+    "Điều khoản cung cấp dịch vụ": "Quy trình cung cấp dịch vụ gồm: tiếp nhận yêu cầu, khảo sát, thống nhất phạm vi và báo giá, thiết kế, phát triển & kiểm thử, triển khai, bàn giao hướng dẫn sử dụng và hỗ trợ sau triển khai theo thỏa thuận.\n\nKhách hàng được bàn giao mã nguồn và hướng dẫn đứng tên tài khoản tên miền/Cloudflare riêng để chủ động kiểm soát lâu dài.",
+    "Liên hệ & tiếp nhận khiếu nại": "Mọi phản ánh về chất lượng thông tin, quyền dữ liệu cá nhân hoặc yêu cầu hỗ trợ kỹ thuật xin gửi qua biểu mẫu Liên hệ trên website hoặc thông tin liên hệ chính thức khi chủ website cấu hình tại mục Quản trị → Cài đặt & Thương hiệu.\n\nChủ website cần bổ sung đầy đủ thông tin đơn vị vận hành (họ tên/pháp nhân, địa chỉ, email, điện thoại) tại trang Quản trị trước khi công bố chính thức.",
+    "Bản quyền và sở hữu trí tuệ": "Nội dung văn bản, cấu trúc thiết kế và mã nguồn riêng của website thuộc quyền quản lý của chủ sở hữu website. Tên gọi MẠCH SỐ là tên thương hiệu tạm thời, chưa tuyên bố đã đăng ký bảo hộ nhãn hiệu độc quyền.\n\nCác tên sản phẩm bên thứ ba được nhắc đến (nếu có) như Cloudflare, Google, Meta, OpenAI, Anthropic thuộc quyền sở hữu của các đơn vị tương ứng."
   }
 }

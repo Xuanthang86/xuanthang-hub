@@ -1,4 +1,4 @@
-import { apiFetch, loadSiteData, validateLeadInput } from '../shared.js';
+import { DEFAULT_BRAND, apiFetch, applyBrandTheme, loadSiteData, safeHref, validateLeadInput } from '../shared.js';
 import { updateSeo } from './seo.js';
 import {
   aboutView,
@@ -6,6 +6,7 @@ import {
   contactView,
   homeView,
   legalView,
+  notFoundView,
   plansSection,
   productsPageView,
   projectDetailView,
@@ -103,7 +104,7 @@ function render() {
   if (!D) return;
   const { pathname, route, id } = parseRoute();
   const s = D.settings || {};
-  const brandName = s.name || 'Xuân Thắng';
+  const brandName = s.name || DEFAULT_BRAND.name;
   const appEl = $('#app');
   let html = '';
 
@@ -193,7 +194,7 @@ function render() {
     } else {
       updateSeo(s, {
         title: `Kiến thức & hướng dẫn | ${brandName}`,
-        description: 'Chia sẻ thực tế về website, quản trị, chi phí hạ tầng Cloudflare và công cụ số cho hộ kinh doanh.',
+        description: 'Chia sẻ thực tế về website, quản trị, chi phí hạ tầng web và công cụ số cho hộ kinh doanh.',
         path: '/blog',
         breadcrumbs: [
           { name: 'Trang chủ', path: '/' },
@@ -205,7 +206,7 @@ function render() {
     html = aboutView(D);
     updateSeo(s, {
       title: `Giới thiệu | ${brandName}`,
-      description: s.tagline || 'Định hướng phát triển và năng lực triển khai website, công cụ số của Xuân Thắng.',
+      description: s.tagline || `Định hướng phát triển và năng lực triển khai sản phẩm công nghệ, giải pháp số của ${brandName}.`,
       path: '/about',
       breadcrumbs: [
         { name: 'Trang chủ', path: '/' },
@@ -234,9 +235,12 @@ function render() {
         { name: 'Chính sách', path: '/legal' },
       ],
     });
-  } else {
+  } else if (route === '') {
     html = homeView(D, activeGroup, searchQuery);
     updateSeo(s, { path: '/' });
+  } else {
+    html = notFoundView();
+    updateSeo(s, { title: `404 – Không tìm thấy trang | ${brandName}`, path: pathname });
   }
 
   appEl.innerHTML = html;
@@ -277,6 +281,8 @@ function render() {
       const msg = $('#lead-msg');
       const submitBtn = $('#lead-submit');
       const fd = new FormData(form);
+      const marketingOptIn = form.querySelector('#lead-marketing')?.checked === true;
+      const baseNote = String(fd.get('note') || '').trim();
       const rawPayload = {
         name: fd.get('name'),
         phone: fd.get('phone'),
@@ -288,7 +294,7 @@ function render() {
         pick: fd.get('pick'),
         budget: fd.get('budget'),
         timeline: fd.get('timeline'),
-        note: fd.get('note'),
+        note: marketingOptIn ? `${baseNote}\n[Đồng ý nhận thông tin bài viết/sản phẩm mới]`.trim() : baseNote,
         consent: form.querySelector('#lead-consent')?.checked === true,
       };
       const checked = validateLeadInput(rawPayload);
@@ -370,8 +376,19 @@ async function init() {
 
   try {
     D = await loadSiteData();
+    applyBrandTheme(D.settings);
+    const s = D.settings || {};
+    const brandName = s.name || DEFAULT_BRAND.name;
     const brandNameEl = $('#brand-name');
-    if (brandNameEl) brandNameEl.textContent = D.settings.name || 'Xuân Thắng';
+    const brandSubEl = $('#brand-sub');
+    const brandMarkImg = $('#brand-mark-img');
+    const brandEl = $('#brand');
+    if (brandNameEl) brandNameEl.textContent = brandName;
+    if (brandSubEl) brandSubEl.textContent = s.englishDesc || DEFAULT_BRAND.englishDesc;
+    if (brandMarkImg && safeHref(s.logoMarkUrl, true)) {
+      brandMarkImg.setAttribute('src', safeHref(s.logoMarkUrl, true));
+    }
+    if (brandEl) brandEl.setAttribute('aria-label', `${brandName} - Trang chủ`);
     $('#foot').innerHTML = renderFooterHtml(D);
     render();
   } catch {

@@ -1,4 +1,4 @@
-import { safeHref } from '../shared.js';
+import { DEFAULT_BRAND, safeHref } from '../shared.js';
 
 function setMeta(selector, attr, value) {
   const el = document.querySelector(selector);
@@ -14,10 +14,10 @@ function absoluteUrl(domain, pathOrUrl) {
 
 export function updateSeo(settings, options = {}) {
   const s = settings || {};
-  const domain = (safeHref(s.domain) || 'https://xuanthang.io.vn').replace(/\/$/, '');
-  const brand = s.name || 'Xuân Thắng';
-  const title = options.title || s.seoTitle || `${brand} | Giải pháp số thiết thực cho cá nhân và hộ kinh doanh`;
-  const description = options.description || s.seoDescription || s.tagline || '';
+  const domain = (safeHref(s.domain) || DEFAULT_BRAND.domain).replace(/\/$/, '');
+  const brand = s.name || DEFAULT_BRAND.name;
+  const title = options.title || s.seoTitle || `${brand} | ${s.englishDesc || DEFAULT_BRAND.englishDesc}`;
+  const description = options.description || s.seoDescription || s.tagline || DEFAULT_BRAND.tagline;
   const path = options.path || window.location.pathname || '/';
   const canonicalUrl = `${domain}${path === '/' ? '/' : path.replace(/\/+$/, '')}`;
   const imageUrl = absoluteUrl(domain, options.image || s.ogImage || '/assets/dadexplore.jpg');
@@ -26,6 +26,7 @@ export function updateSeo(settings, options = {}) {
   document.title = title;
   setMeta('meta[name="description"]', 'content', description);
   setMeta('link[rel="canonical"]', 'href', canonicalUrl);
+  setMeta('meta[property="og:site_name"]', 'content', brand);
   setMeta('meta[property="og:type"]', 'content', ogType);
   setMeta('meta[property="og:title"]', 'content', title);
   setMeta('meta[property="og:description"]', 'content', description);

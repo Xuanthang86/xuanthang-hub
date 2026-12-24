@@ -1,4 +1,4 @@
-/* Xuân Thắng Hub — Public Website Sections */
+/* MẠCH SỐ — Public Website Sections */
 
 /* Sections */
 .section {
@@ -808,32 +808,55 @@
 }
 
 .contact-info-card {
-  background: var(--primary-dark);
-  color: rgba(232, 244, 253, 0.9);
+  background: linear-gradient(155deg, #ffffff 0%, var(--light-blue) 100%);
+  color: var(--ink);
+  border: 1px solid rgba(22, 139, 235, 0.24);
+  border-top: 4px solid var(--primary);
   border-radius: var(--radius);
   padding: 28px;
   box-shadow: var(--shadow-sm);
 }
 
 .contact-info-card h1 {
-  color: #fff;
+  color: var(--primary-dark);
   font-size: clamp(1.6rem, 2.6vw, 2.15rem);
 }
 
 .contact-info-card p {
-  color: rgba(232, 244, 253, 0.82);
+  color: var(--ink-muted);
 }
 
 .contact-info-card a {
-  color: var(--sky);
+  color: var(--primary-hover);
+  font-weight: 600;
 }
 
 .contact-info-card .detail-meta-list > li {
-  border-top-color: rgba(255, 255, 255, 0.14);
+  border-top-color: rgba(18, 52, 90, 0.1);
 }
 
 .contact-info-card .detail-meta-label {
-  color: var(--sky);
+  color: var(--primary-hover);
+}
+
+.notfound-card {
+  max-width: 580px;
+  margin: 48px auto;
+  padding: 44px 32px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.notfound-code {
+  font-size: clamp(3rem, 8vw, 4.5rem);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--primary);
+  margin-bottom: 10px;
 }
 
 .form-card {
@@ -865,19 +888,19 @@
   box-shadow: var(--shadow-xs);
 }
 
-/* CTA Band */
+/* CTA Band — bright blue accent without heavy dark slab */
 .cta-band {
   margin-top: 64px;
-  padding: 36px 38px;
+  padding: 34px 38px;
   border-radius: var(--radius-lg);
-  background: linear-gradient(125deg, var(--primary-dark) 0%, #174b80 100%);
+  background: linear-gradient(120deg, var(--primary) 0%, var(--primary-hover) 100%);
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 24px;
   flex-wrap: wrap;
-  box-shadow: var(--shadow-md);
+  box-shadow: 0 12px 30px rgba(22, 139, 235, 0.2);
 }
 
 .cta-band h2 {
@@ -886,7 +909,7 @@
 }
 
 .cta-band p {
-  color: rgba(232, 244, 253, 0.84);
+  color: rgba(255, 255, 255, 0.9);
   margin: 0;
   max-width: 56ch;
 }

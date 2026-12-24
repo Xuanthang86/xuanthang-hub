@@ -81,7 +81,8 @@ export function isSafeLinkUrl(raw: unknown, allowRelativeAsset = false): boolean
   if (!s) return true;
   if (
     allowRelativeAsset &&
-    /^\/assets\/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp|svg|ico)$/i.test(s)
+    !s.includes('..') &&
+    /^\/assets\/(?:[a-zA-Z0-9._-]+\/)?[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp|svg|ico)$/i.test(s)
   ) {
     return true;
   }
@@ -90,6 +91,11 @@ export function isSafeLinkUrl(raw: unknown, allowRelativeAsset = false): boolean
   } catch {
     return false;
   }
+}
+
+export function isValidHexColor(raw: unknown): boolean {
+  const s = String(raw ?? '').trim();
+  return !s || /^#[0-9a-fA-F]{6}$/.test(s);
 }
 
 export function isSafeWebhookUrl(raw: string): boolean {
@@ -146,7 +152,7 @@ export function validateLeadInput(
   const budget = cleanStr(body.budget, 80);
   const timeline = cleanStr(body.timeline, 80);
   const note = cleanStr(body.note, 1500);
-  const consent = body.consent === false || body.consent === 0 ? 0 : 1;
+  const consent = body.consent === true || body.consent === 1 || body.consent === 'true' ? 1 : 0;
 
   if (name.length < 2) {
     return { ok: false, error: 'Vui lòng nhập họ tên (ít nhất 2 ký tự).' };
@@ -469,29 +475,55 @@ export function validateContentPayload(
   const facebook = cleanStr(s.facebook, 300);
   if (facebook && !isSafeLinkUrl(facebook)) return { ok: false, error: 'Link Facebook phải bắt đầu bằng https://' };
   const logoUrl = cleanStr(s.logoUrl, 300);
+  const logoMarkUrl = cleanStr(s.logoMarkUrl, 300);
   const faviconUrl = cleanStr(s.faviconUrl, 300);
+  const appleTouchIconUrl = cleanStr(s.appleTouchIconUrl, 300);
   const ogImage = cleanStr(s.ogImage, 300);
-  if (!isSafeLinkUrl(logoUrl, true) || !isSafeLinkUrl(faviconUrl, true) || !isSafeLinkUrl(ogImage, true)) {
+  if (
+    !isSafeLinkUrl(logoUrl, true) ||
+    !isSafeLinkUrl(logoMarkUrl, true) ||
+    !isSafeLinkUrl(faviconUrl, true) ||
+    !isSafeLinkUrl(appleTouchIconUrl, true) ||
+    !isSafeLinkUrl(ogImage, true)
+  ) {
     return { ok: false, error: 'Đường dẫn ảnh logo/favicon/OG không hợp lệ.' };
+  }
+  const primaryColor = cleanStr(s.primaryColor, 10);
+  const primaryHoverColor = cleanStr(s.primaryHoverColor, 10);
+  const darkColor = cleanStr(s.darkColor, 10);
+  if (!isValidHexColor(primaryColor) || !isValidHexColor(primaryHoverColor) || !isValidHexColor(darkColor)) {
+    return { ok: false, error: 'Mã màu thương hiệu phải theo định dạng #RRGGBB.' };
   }
   const email = cleanStr(s.email, 160);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
     return { ok: false, error: 'Email liên hệ không hợp lệ.' };
   }
+  const privacyContact = cleanStr(s.privacyContact, 160);
   return {
     ok: true,
     key: k,
     value: {
-      name: cleanStr(s.name, 80) || 'Xuân Thắng',
+      name: cleanStr(s.name, 80) || 'MẠCH SỐ',
+      nameLatin: cleanStr(s.nameLatin, 80),
+      shortName: cleanStr(s.shortName, 12),
+      englishDesc: cleanStr(s.englishDesc, 120),
       tagline: cleanStr(s.tagline, 200),
+      taglineEn: cleanStr(s.taglineEn, 200),
       domain: domain || 'https://xuanthang.io.vn',
       email,
       phone: cleanStr(s.phone, 40),
       zalo: cleanStr(s.zalo, 40),
       facebook,
       address: cleanStr(s.address, 240),
+      legalOwner: cleanStr(s.legalOwner, 200),
+      privacyContact,
       logoUrl,
+      logoMarkUrl,
       faviconUrl,
+      appleTouchIconUrl,
+      primaryColor: primaryColor || '#168BEB',
+      primaryHoverColor: primaryHoverColor || '#0875CE',
+      darkColor: darkColor || '#12345A',
       seoTitle: cleanStr(s.seoTitle, 160),
       seoDescription: cleanStr(s.seoDescription, 320),
       ogImage,

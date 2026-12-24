@@ -1,4 +1,4 @@
-import { esc, formatDateVi, renderSafeMarkdown, safeHref } from '../shared.js';
+import { DEFAULT_BRAND, esc, formatDateVi, renderSafeMarkdown, safeHref } from '../shared.js';
 import { iconForCapability, iconForServiceGroup, iconForSolution, icons } from './icons.js';
 
 export function statusBadge(status) {
@@ -256,7 +256,19 @@ export function faqBlock() {
       <details class="faq-item"><summary>Chưa có tên miền hoặc tài khoản Cloudflare thì sao?</summary><p class="faq-answer">Bạn sẽ được hướng dẫn đăng ký tên miền đứng tên chính mình và mở tài khoản Cloudflare riêng để chủ động quản lý lâu dài.</p></details>
       <details class="faq-item"><summary>Tôi có thể tự cập nhật sản phẩm và bài viết sau khi bàn giao không?</summary><p class="faq-answer">Có. Trang quản trị tiếng Việt (/admin) cho phép bạn chỉnh sửa sản phẩm, giải pháp, dịch vụ, bảng giá, bài viết, hình ảnh và theo dõi khách hàng tiềm năng.</p></details>
       <details class="faq-item"><summary>Chi phí vận hành hàng tháng có cao không?</summary><p class="faq-answer">Các website quy mô nhỏ ưu tiên dùng Cloudflare Pages, Functions và D1 với gói miễn phí phù hợp. Bạn chỉ trả phí cho tên miền và các dịch vụ tùy chọn như API AI hoặc lưu trữ mở rộng khi thực sự cần.</p></details>
-      <details class="faq-item"><summary>Các dự án mẫu có dùng chung dữ liệu với website tổng không?</summary><p class="faq-answer">Không. T Flora, Autopost, DAD Explore và Wanderer’s Journeys là các hệ thống độc lập; Xuân Thắng Hub chỉ giới thiệu năng lực và điều hướng trực tiếp đến từng sản phẩm.</p></details>
+      <details class="faq-item"><summary>Các dự án mẫu có dùng chung dữ liệu với website tổng không?</summary><p class="faq-answer">Không. T Flora, Autopost, DAD Explore và Wanderer’s Journeys là các hệ thống độc lập; nền tảng chỉ giới thiệu năng lực và điều hướng trực tiếp đến từng sản phẩm.</p></details>
+    </div>
+  </section>`;
+}
+
+export function notFoundView() {
+  return `<section class="notfound-card" aria-labelledby="nf-title">
+    <div class="notfound-code tabular">404</div>
+    <h1 id="nf-title" style="font-size:1.65rem">Không tìm thấy trang</h1>
+    <p class="muted">Đường dẫn bạn truy cập không tồn tại, đã đổi tên hoặc đang tạm ẩn.</p>
+    <div class="hero-actions" style="justify-content:center;margin-top:24px">
+      <a class="btn btn-primary" href="/">Về trang chủ</a>
+      <a class="btn btn-outline" href="/products">Xem sản phẩm</a>
     </div>
   </section>`;
 }
@@ -276,8 +288,9 @@ export function ctaBand() {
 
 export function homeView(D, activeGroup, searchQuery) {
   const h = D.home || {};
+  const s = D.settings || {};
   const list = sortedProjects(D);
-  const visibleMap = new Map((h.sections || []).map((s) => [s.id, s.visible !== false]));
+  const visibleMap = new Map((h.sections || []).map((sec) => [sec.id, sec.visible !== false]));
   const isShown = (id) => (visibleMap.has(id) ? visibleMap.get(id) : true);
 
   const sectionRenderers = {
@@ -302,7 +315,7 @@ export function homeView(D, activeGroup, searchQuery) {
 
   const orderedIds =
     Array.isArray(h.sections) && h.sections.length
-      ? h.sections.map((s) => s.id)
+      ? h.sections.map((sec) => sec.id)
       : ['capabilities', 'products', 'solutions', 'services', 'process', 'plans', 'faq'];
 
   const heroMain = safeHref(h.heroImageMain || '/assets/tflora.jpg', true);
@@ -311,9 +324,9 @@ export function homeView(D, activeGroup, searchQuery) {
 
   return `<section class="hero">
       <div class="hero-copy">
-        <div class="hero-kicker">${esc(h.heroKicker || 'Xuân Thắng · xuanthang.io.vn')}</div>
-        <h1>${esc(h.heroTitle || 'Giải pháp số thiết thực cho cá nhân và hộ kinh doanh.')}</h1>
-        <p class="hero-lead">${esc(h.heroLead || 'Thiết kế website, phát triển công cụ số và ứng dụng AI giúp hoạt động kinh doanh trực tuyến thuận tiện, hiệu quả hơn.')}</p>
+        <div class="hero-kicker">${esc(h.heroKicker || s.englishDesc || DEFAULT_BRAND.englishDesc)}</div>
+        <h1>${esc(h.heroTitle || s.tagline || DEFAULT_BRAND.tagline)}</h1>
+        <p class="hero-lead">${esc(h.heroLead || s.seoDescription || '')}</p>
         <div class="hero-actions">
           <a class="btn btn-primary btn-lg" href="/products">${esc(h.heroPrimaryCta || 'Khám phá sản phẩm')} ${icons.arrowRight(16)}</a>
           <a class="btn btn-outline btn-lg" href="/solutions">${esc(h.heroSecondaryCta || 'Xem giải pháp')}</a>
@@ -551,10 +564,11 @@ export function blogView(D, slug, activeBlogCat) {
 
 export function aboutView(D) {
   const s = D.settings || {};
+  const brand = s.name || DEFAULT_BRAND.name;
   return `<div class="page-intro">
       <span class="section-kicker">Về chúng tôi</span>
-      <h1>Giới thiệu ${esc(s.name || 'Xuân Thắng')}</h1>
-      <p class="muted">${esc(s.tagline || 'Giải pháp số thiết thực cho cá nhân và hộ kinh doanh.')}</p>
+      <h1>Giới thiệu ${esc(brand)}</h1>
+      <p class="muted">${esc(s.tagline || DEFAULT_BRAND.tagline)}${s.taglineEn ? ` — ${esc(s.taglineEn)}` : ''}</p>
     </div>
     <div class="about-grid">
       <div class="legal-item">
@@ -701,9 +715,13 @@ export function contactView(D, target) {
             <label for="lead-note">Mô tả ngắn nhu cầu</label>
             <textarea id="lead-note" name="note" maxlength="1500" placeholder="Bạn đang bán gì, cần tính năng nào hoặc gặp vướng mắc gì?"></textarea>
           </div>
-          <label class="checkbox-row">
-            <input type="checkbox" name="consent" id="lead-consent" checked>
-            <span>Tôi đồng ý với <a href="/legal">chính sách bảo mật</a> để nhận phản hồi tư vấn.</span>
+          <label class="checkbox-row" style="align-items:flex-start">
+            <input type="checkbox" name="consent" id="lead-consent" required style="margin-top:3px">
+            <span>Tôi đồng ý cho phép lưu và xử lý thông tin trên để phản hồi yêu cầu tư vấn theo <a href="/legal">chính sách bảo vệ dữ liệu cá nhân</a>. *</span>
+          </label>
+          <label class="checkbox-row" style="align-items:flex-start">
+            <input type="checkbox" name="marketing_consent" id="lead-marketing" style="margin-top:3px">
+            <span class="field-hint" style="font-size:0.88rem">Tùy chọn: Tôi đồng ý nhận thông tin bài viết, sản phẩm mới (có thể rút lại sự đồng ý bất kỳ lúc nào).</span>
           </label>
           <div><button type="submit" class="btn btn-primary btn-lg" id="lead-submit">Gửi yêu cầu tư vấn</button></div>
           <p id="lead-msg" class="form-feedback" role="status" aria-live="polite"></p>
@@ -713,10 +731,13 @@ export function contactView(D, target) {
 }
 
 export function legalView(D) {
+  const s = D.settings || {};
+  const domain = s.domain || DEFAULT_BRAND.domain;
   return `<div class="page-intro">
-      <span class="section-kicker">Pháp lý & cam kết</span>
+      <span class="section-kicker">Pháp lý &amp; bảo vệ dữ liệu</span>
       <h1>Điều khoản và chính sách</h1>
-      <p class="muted">Quy định sử dụng, bảo mật thông tin và nguyên tắc bàn giao trên ${esc(D.settings.domain || 'https://xuanthang.io.vn')}.</p>
+      <p class="muted">Quy định sử dụng, bảo vệ dữ liệu cá nhân (tham chiếu Luật 91/2025/QH15 &amp; Nghị định 356/2025/NĐ-CP) và nguyên tắc dịch vụ trên ${esc(domain)}.</p>
+      ${s.legalOwner ? `<p class="field-hint" style="margin-top:8px"><strong>Đơn vị/Chủ sở hữu vận hành:</strong> ${esc(s.legalOwner)}${s.address ? ` · ${esc(s.address)}` : ''}</p>` : ''}
     </div>
     <div class="legal-grid">
       ${Object.entries(D.pages || {})
@@ -729,6 +750,8 @@ export function legalView(D) {
 
 export function renderFooterHtml(D) {
   const s = D.settings || {};
+  const brand = s.name || DEFAULT_BRAND.name;
+  const markUrl = safeHref(s.logoMarkUrl || DEFAULT_BRAND.logoMarkUrl, true);
   const year = new Date().getFullYear();
   const zaloHref = s.zalo ? safeHref(`https://zalo.me/${String(s.zalo).replace(/\D/g, '')}`) : '';
   const fbHref = safeHref(s.facebook);
@@ -739,11 +762,12 @@ export function renderFooterHtml(D) {
     <div class="footer-grid">
       <div class="footer-col">
         <a class="footer-brand" href="/">
-          <span class="brand-mark" aria-hidden="true">XT</span>
-          <span>${esc(s.name || 'Xuân Thắng')}</span>
+          ${markUrl ? `<img class="brand-mark-img" src="${esc(markUrl)}" alt="" width="34" height="34">` : `<span class="brand-mark" aria-hidden="true">${esc(s.shortName || DEFAULT_BRAND.shortName)}</span>`}
+          <span>${esc(brand)}</span>
         </a>
-        <p class="footer-desc">${esc(s.footerNote || 'Giải pháp website, công cụ số và tự động hóa thiết thực cho cá nhân và hộ kinh doanh.')}</p>
-        <span class="footer-tagline">Năng lực thực tế · Chi phí minh bạch</span>
+        <p class="footer-desc">${esc(s.footerNote || 'Sản phẩm công nghệ, website, phần mềm quản lý và giải pháp tự động hóa thiết thực cho cá nhân, hộ kinh doanh và doanh nghiệp nhỏ.')}</p>
+        <span class="footer-tagline">${esc(s.tagline || DEFAULT_BRAND.tagline)}</span>
+        ${s.legalOwner ? `<p class="footer-owner-line">Vận hành: ${esc(s.legalOwner)}</p>` : ''}
       </div>
 
       <div class="footer-col">
@@ -781,16 +805,17 @@ export function renderFooterHtml(D) {
                 ${fbHref ? `<li><a href="${esc(fbHref)}" target="_blank" rel="noopener noreferrer">Facebook ${icons.external(13)}</a></li>` : ''}
               </ul>`
             : `<p class="footer-contact-note">Gửi yêu cầu trực tiếp qua biểu mẫu để nhận phản hồi tư vấn.</p>
-               <div style="margin-top:12px"><a class="btn btn-nav-cta btn-sm" href="/contact">Nhận tư vấn</a></div>`
+               <div style="margin-top:12px"><a class="btn btn-primary btn-sm" href="/contact">Nhận tư vấn</a></div>`
         }
       </div>
     </div>
   </div>
   <div class="footer-bottom">
     <div class="container footer-bottom-inner">
-      <span>© ${year} ${esc(s.name || 'Xuân Thắng')}. Bảo lưu mọi quyền.</span>
+      <span>© ${year} ${esc(brand)}. Bảo lưu mọi quyền.</span>
       <div class="footer-bottom-links">
-        <a href="/legal">Điều khoản & bảo mật</a>
+        <a href="/legal">Bảo mật &amp; dữ liệu cá nhân</a>
+        <a href="/legal">Điều khoản sử dụng</a>
         <a href="/contact">Liên hệ</a>
         <a href="/admin">Quản trị</a>
       </div>

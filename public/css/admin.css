@@ -1,4 +1,4 @@
-/* Xuân Thắng Hub — Admin CMS Dashboard Styles (Blue Brand Theme) */
+/* MẠCH SỐ — Admin CMS Dashboard Styles (Light Blue Brand Theme) */
 .admin-body {
   background: var(--bg);
 }
@@ -8,9 +8,10 @@
   align-items: center;
   gap: 8px;
   font-size: 0.83rem;
-  color: rgba(232, 244, 253, 0.88);
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  font-weight: 600;
+  color: var(--primary-dark);
+  background: var(--light-blue);
+  border: 1px solid rgba(22, 139, 235, 0.24);
   padding: 6px 12px;
   border-radius: var(--radius-full);
 }
@@ -109,13 +110,13 @@
 }
 
 .sidebar-btn.is-active {
-  background: var(--primary-dark);
-  color: #fff;
-  box-shadow: var(--shadow-xs);
+  background: var(--light-blue);
+  color: var(--primary-hover);
+  box-shadow: inset 3px 0 0 var(--primary);
 }
 
 .sidebar-btn.is-active svg {
-  color: var(--sky);
+  color: var(--primary);
 }
 
 .admin-content {

@@ -600,6 +600,19 @@ app.get(SPA_ROUTE_RE, (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
+app.use((req, res, next) => {
+  if (
+    req.method === 'GET' &&
+    !req.path.startsWith('/api') &&
+    !req.path.startsWith('/admin') &&
+    !path.extname(req.path)
+  ) {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(404).sendFile(path.join(__dirname, 'public', 'index.html'));
+  }
+  return next();
+});
+
 app.listen(PORT, HOST, () => {
   console.log(`Server running at http://${HOST}:${PORT}`);
 });

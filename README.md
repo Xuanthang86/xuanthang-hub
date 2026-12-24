@@ -1,29 +1,40 @@
-# Xuân Thắng Hub (`https://xuanthang.io.vn`)
+# MẠCH SỐ (`https://xuanthang.io.vn`)
 
-Website tổng giới thiệu năng lực, sản phẩm đã triển khai (`T Flora`, `DAD Explore`, `Autopost`, `Wanderer’s Journeys`), giải pháp, dịch vụ, bảng giá, kiến thức và hệ thống Admin CMS/CRM/RBAC cho cá nhân và hộ kinh doanh.
+> Lưu ý: **`MẠCH SỐ`** là **tên thương hiệu tạm thời**, được quản lý tập trung tại `public/data/projects.config.json` (`settings`) và chỉnh sửa trực tiếp trong **Admin → Cài đặt, SEO & Pháp lý** mà không cần sửa rải rác mã nguồn. Tên miền chính thức giữ nguyên: `https://xuanthang.io.vn`.
+
+Website giới thiệu **Digital Products & Solutions** (sản phẩm công nghệ, website, phần mềm và giải pháp số cho cá nhân, hộ kinh doanh và doanh nghiệp), kèm hệ thống Admin CMS/CRM/RBAC.
 
 Kiến trúc chính: **Cloudflare Pages + Pages Functions + D1** (kèm `server.js` chạy Express preview cục bộ — dùng bộ nhớ RAM chỉ để thử nghiệm, **không** dùng RAM cho Production).
 
 ## Cấu trúc thư mục
 
 - `public/` — Frontend tĩnh (HTML/CSS/ES Modules, không cần build framework)
-  - `index.html`, `admin.html`, `style.css`
-  - `data/projects.config.json` — Nguồn dữ liệu gốc duy nhất cho `settings`, `home`, `capabilities`, `projects`, `solutions`, `services`, `plans`, `process`, `posts`, `pages`
-  - `js/shared.js` — RBAC permissions, validation dùng chung, escape HTML, render Markdown an toàn, URL/webhook guard
-  - `js/app.js` — Giao diện Public (Trang chủ, Sản phẩm & chi tiết, Giải pháp & chi tiết, Dịch vụ, Bảng giá, Kiến thức & chi tiết, Giới thiệu, Liên hệ, Pháp lý, SEO/JSON-LD động)
-  - `js/admin.js` — Admin CMS dạng sidebar (Dashboard, CRM 9 trạng thái + ghi chú/lịch sử/CSV, Trang chủ & Hero, Dự án, Giải pháp, Dịch vụ, Bảng giá, Blog, Media, Tài khoản & Audit Logs, Cài đặt/SEO/Pháp lý, Hệ thống & Sao lưu/Khôi phục an toàn)
-  - `assets/` — Ảnh minh họa local cho 4 dự án mẫu
+  - `index.html`, `admin.html`
+  - `css/` — Hệ thống giao diện sáng, hiện đại: `tokens.css`, `base.css`, `layout.css`, `components.css`, `public.css`, `admin.css`
+  - `assets/brand/` — Bộ nhận diện SVG: `logo-mark.svg`, `logo-horizontal.svg`, `favicon.svg`
+  - `assets/` — Ảnh minh họa cho 4 sản phẩm đang vận hành (`T Flora`, `DAD Explore`, `Autopost`, `Wanderer’s Journeys`)
+  - `data/projects.config.json` — Nguồn dữ liệu cấu hình gốc cho `settings` (thương hiệu, màu sắc, logo, favicon, chủ sở hữu pháp lý), `home`, `capabilities`, `projects`, `solutions`, `services`, `plans`, `process`, `posts`, `pages`
+  - `js/shared.js` — `DEFAULT_BRAND`, `applyBrandTheme()`, RBAC permissions, validation dùng chung (bao gồm kiểm tra opt-in đồng ý dữ liệu cá nhân), escape HTML, render Markdown an toàn, URL/webhook guard
+  - `js/public/` — Public SPA modular: `icons.js`, `seo.js`, `views.js`, `main.js` (bao gồm trang 404 theo nhận diện thương hiệu)
+  - `js/admin/` — Admin CMS modular: `dom.js`, `views-crm.js`, `views-cms.js`, `views-system.js`, `main.js`
   - `_headers`, `_redirects`, `robots.txt`, `sitemap.xml`
 - `functions/` — Cloudflare Pages Functions API
   - `api/[[path]].ts` — Toàn bộ `/api/*` có RBAC backend, session hash trong D1, rate limit, CSRF, chống duplicate lead, SSRF guard, audit log
   - `_lib/crypto.ts` — PBKDF2-SHA256, SHA-256 session token hash, HMAC-SHA256, so sánh thời gian hằng
-  - `_lib/validation.ts` — Strict validation schemas & RBAC permissions
+  - `_lib/validation.ts` — Strict validation schemas, opt-in consent check & RBAC permissions
 - `migrations/`
   - `0001_init.sql` — Schema nền (`leads`, `content`, `hits`)
   - `0002_crm_rbac.sql` — Migration cộng thêm (`lead_notes`, `lead_history`, `media`, `users`, `sessions`, `audit_logs`, cột CRM mở rộng cho `leads`)
 - `schema.sql` — Schema tổng đồng bộ cho database D1 tạo mới
-- `server.js` — Server Express cục bộ / preview
+- `server.js` — Server Express cục bộ / preview (kèm trả HTTP `404` HTML cho route không tồn tại)
 - `hash.mjs` — Tạo `ADMIN_SALT`, `ADMIN_HASH`, `SESSION_SECRET`
+
+## Đổi thương hiệu / Logo / Màu sắc tập trung
+
+1. **Qua giao diện Admin**: Đăng nhập `/admin` → **Cài đặt, SEO & Pháp lý** → cập nhật `name`, `nameLatin`, `shortName`, `englishDesc`, `tagline`, `taglineEn`, `logoUrl`, `logoMarkUrl`, `faviconUrl`, `appleTouchIconUrl`, `primaryColor`, `primaryHoverColor`, `darkColor`, `legalOwner`, `privacyContact`.
+2. **Hoặc qua file cấu hình gốc** (cho triển khai mới): sửa object `settings` trong `public/data/projects.config.json` và thay các file SVG trong `public/assets/brand/`.
+
+> Các trang công khai, SEO metadata, favicon, header/footer và trang Admin tự động áp dụng cấu hình mới qua `applyBrandTheme()`.
 
 ## Chạy thử & kiểm tra cục bộ
 
@@ -36,6 +47,13 @@ npm run dev
 ```
 
 Mở `http://localhost:3000` (trang chủ) và `http://localhost:3000/admin` (quản trị).
+
+## Lưu ý pháp lý & bảo vệ dữ liệu cá nhân
+
+- Biểu mẫu liên hệ sử dụng **checkbox đồng ý không tick sẵn (explicit opt-in)** và backend từ chối yêu cầu nếu thiếu xác nhận đồng ý.
+- Checkbox nhận thông tin bài viết/sản phẩm mới được tách riêng và không bắt buộc.
+- Bộ trang chính sách gồm: *Chính sách bảo mật*, *Chính sách bảo vệ dữ liệu cá nhân*, *Điều khoản sử dụng*, *Chính sách cookie*, *Điều khoản cung cấp dịch vụ*, *Liên hệ & tiếp nhận khiếu nại*, *Bản quyền và sở hữu trí tuệ*.
+- **Không** tự điền thông tin pháp nhân, MST, địa chỉ hoặc số điện thoại giả định; chủ sở hữu cần bổ sung thông tin thật và rà soát theo pháp luật hiện hành (Luật BVDLCN 91/2025/QH15, Nghị định 356/2025/NĐ-CP, Luật TMĐT 122/2025/QH15 khi phát sinh giao dịch điện tử).
 
 ## Vai trò phân quyền (RBAC)
 

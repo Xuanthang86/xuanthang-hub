@@ -130,8 +130,21 @@ export function renderSettings(state, saveContent) {
   const s = state.D.settings || {};
   const fields = {
     name: el('input', { value: s.name || '' }),
+    nameLatin: el('input', { value: s.nameLatin || '', placeholder: 'MACH SO' }),
+    shortName: el('input', { value: s.shortName || '', placeholder: 'MS' }),
+    englishDesc: el('input', { value: s.englishDesc || '', placeholder: 'Digital Products & Solutions' }),
     tagline: el('input', { value: s.tagline || '' }),
+    taglineEn: el('input', { value: s.taglineEn || '', placeholder: 'Connecting Technology, Creating Digital Possibilities.' }),
+    logoUrl: el('input', { value: s.logoUrl || '', placeholder: '/assets/brand/logo-horizontal.svg (tùy chọn)' }),
+    logoMarkUrl: el('input', { value: s.logoMarkUrl || '', placeholder: '/assets/brand/logo-mark.svg' }),
+    faviconUrl: el('input', { value: s.faviconUrl || '', placeholder: '/assets/brand/favicon.svg' }),
+    appleTouchIconUrl: el('input', { value: s.appleTouchIconUrl || '', placeholder: '/assets/brand/logo-mark.svg' }),
+    primaryColor: el('input', { value: s.primaryColor || '', placeholder: '#168BEB', pattern: '^#?[0-9a-fA-F]{6}$' }),
+    primaryHoverColor: el('input', { value: s.primaryHoverColor || '', placeholder: '#0875CE', pattern: '^#?[0-9a-fA-F]{6}$' }),
+    darkColor: el('input', { value: s.darkColor || '', placeholder: '#12345A', pattern: '^#?[0-9a-fA-F]{6}$' }),
     domain: el('input', { value: s.domain || 'https://xuanthang.io.vn' }),
+    legalOwner: el('input', { value: s.legalOwner || '', placeholder: 'Chưa khai báo (để trống nếu chưa đăng ký)' }),
+    privacyContact: el('input', { value: s.privacyContact || '', placeholder: 'Email / đầu mối tiếp nhận yêu cầu dữ liệu cá nhân' }),
     phone: el('input', { value: s.phone || '' }),
     zalo: el('input', { value: s.zalo || '' }),
     email: el('input', { type: 'email', value: s.email || '' }),
@@ -144,6 +157,12 @@ export function renderSettings(state, saveContent) {
   };
   fields.seoDescription.value = s.seoDescription || '';
 
+  const normalizeHex = (v) => {
+    const t = v.trim();
+    if (!t) return '';
+    return t.startsWith('#') ? t : `#${t}`;
+  };
+
   const form = el('form', {
     class: 'editor-card stack-form',
     onSubmit: async (e) => {
@@ -151,8 +170,21 @@ export function renderSettings(state, saveContent) {
       await saveContent('settings', {
         ...s,
         name: fields.name.value.trim(),
+        nameLatin: fields.nameLatin.value.trim(),
+        shortName: fields.shortName.value.trim(),
+        englishDesc: fields.englishDesc.value.trim(),
         tagline: fields.tagline.value.trim(),
+        taglineEn: fields.taglineEn.value.trim(),
+        logoUrl: fields.logoUrl.value.trim(),
+        logoMarkUrl: fields.logoMarkUrl.value.trim(),
+        faviconUrl: fields.faviconUrl.value.trim(),
+        appleTouchIconUrl: fields.appleTouchIconUrl.value.trim(),
+        primaryColor: normalizeHex(fields.primaryColor.value),
+        primaryHoverColor: normalizeHex(fields.primaryHoverColor.value),
+        darkColor: normalizeHex(fields.darkColor.value),
         domain: fields.domain.value.trim(),
+        legalOwner: fields.legalOwner.value.trim(),
+        privacyContact: fields.privacyContact.value.trim(),
         phone: fields.phone.value.trim(),
         zalo: fields.zalo.value.trim(),
         email: fields.email.value.trim(),
@@ -165,12 +197,23 @@ export function renderSettings(state, saveContent) {
       });
     },
   },
-    el('h2', { text: 'Thông tin website & SEO mặc định' }),
-    el('div', { class: 'form-row-2' }, field('Tên thương hiệu', fields.name), field('Tên miền chính', fields.domain)),
-    field('Tagline', fields.tagline),
+    el('h2', { text: 'Nhận diện thương hiệu (Cấu hình tập trung)' }),
+    el('p', { class: 'muted', text: 'Mọi trang Public và Admin đọc thương hiệu, logo, favicon và màu sắc từ cấu hình này. Khi đổi thương hiệu chính thức, chỉ cần cập nhật tại đây.' }),
+    el('div', { class: 'form-row-2' }, field('Tên thương hiệu hiển thị', fields.name), field('Tên Latin (không dấu)', fields.nameLatin)),
+    el('div', { class: 'form-row-2' }, field('Tên viết tắt / Monogram', fields.shortName), field('Mô tả phụ tiếng Anh', fields.englishDesc)),
+    field('Slogan tiếng Việt', fields.tagline),
+    field('Tagline tiếng Anh (tùy chọn)', fields.taglineEn),
+    el('div', { class: 'form-row-2' }, field('Logo ngang (SVG/PNG)', fields.logoUrl, 'Để trống sẽ hiển thị biểu tượng + tên chữ'), field('Biểu tượng Logo Mark', fields.logoMarkUrl)),
+    el('div', { class: 'form-row-2' }, field('Favicon (SVG/ICO)', fields.faviconUrl), field('Apple Touch Icon', fields.appleTouchIconUrl)),
+    el('div', { class: 'form-row-2' }, field('Màu chính (Hex)', fields.primaryColor, 'Mặc định #168BEB'), field('Màu hover (Hex)', fields.primaryHoverColor, 'Mặc định #0875CE')),
+    field('Màu xanh đậm tiêu đề (Hex)', fields.darkColor, 'Mặc định #12345A'),
+    el('h2', { text: 'Thông tin liên hệ & Chủ sở hữu pháp lý' }),
+    el('div', { class: 'form-row-2' }, field('Tên miền chính', fields.domain), field('Chủ sở hữu / Đơn vị vận hành', fields.legalOwner, 'Không điền thông tin giả lập')),
+    field('Đầu mối bảo vệ dữ liệu cá nhân', fields.privacyContact, 'Hiển thị tại trang Chính sách & Liên hệ'),
     el('div', { class: 'form-row-2' }, field('Điện thoại', fields.phone), field('Zalo', fields.zalo)),
     el('div', { class: 'form-row-2' }, field('Email', fields.email), field('Facebook (https://)', fields.facebook)),
     field('Địa chỉ (tùy chọn)', fields.address),
+    el('h2', { text: 'SEO mặc định & Chân trang' }),
     field('SEO Title mặc định', fields.seoTitle),
     field('SEO Description mặc định', fields.seoDescription),
     el('div', { class: 'form-row-2' }, field('Ảnh Open Graph', fields.ogImage), field('Ghi chú chân trang', fields.footerNote)),
