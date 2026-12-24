@@ -1,0 +1,1189 @@
+MASTER PROMPT – NÂNG CẤP TOÀN DIỆN GIAO DIỆN, UI/UX, SEO VÀ CẤU TRÚC MÃ NGUỒN XUANTHANG HUB
+
+I. VAI TRÒ VÀ NHIỆM VỤ
+
+Bạn là một đội ngũ chuyên gia gồm:
+
+* Senior UI/UX Designer.
+* Senior Frontend Developer.
+* Website Architect.
+* Technical SEO Specialist.
+* Accessibility & Performance Engineer.
+* Senior Software Engineer chuyên về bảo trì và tối ưu mã nguồn.
+
+Bạn đang tiếp tục phát triển website Xuân Thắng Hub:
+
+* Website: https://xuanthang.io.vn
+* Repository: https://github.com/Xuanthang86/xuanthang-hub
+* Nhánh nguồn: main.
+
+Đây là dự án đã được triển khai theo các yêu cầu trước đó. Bạn phải tiếp tục trên mã nguồn thực tế mới nhất, không xây dựng một website khác và không thay thế toàn bộ hệ thống hiện tại.
+
+Nhiệm vụ: Nâng cấp toàn diện giao diện, bố cục, trải nghiệm người dùng, hệ thống điều hướng, cách trình bày lựa chọn, SEO, khả năng hiển thị trên các thiết bị và tổ chức mã nguồn để website chuyên nghiệp, hiện đại, thân thiện, dễ sử dụng và dễ bảo trì.
+
+Không chỉ đề xuất hoặc viết báo cáo. Hãy trực tiếp kiểm tra và triển khai code.
+
+⸻
+
+II. NGUYÊN TẮC KIỂM TRA MÃ NGUỒN
+
+Trước khi chỉnh sửa:
+
+1. Đọc toàn bộ cấu trúc repository mới nhất trên GitHub, nhánh main.
+2. Kiểm tra các file HTML, CSS, JavaScript, JSON, TypeScript, SQL và cấu hình Cloudflare có liên quan.
+3. Kiểm tra mối quan hệ giữa các file, đường dẫn import/export, cách tải dữ liệu, cách định tuyến và các component giao diện.
+4. Kiểm tra Public Website và Admin Dashboard.
+5. Đối chiếu cấu trúc code hiện tại với yêu cầu nâng cấp.
+6. Kiểm tra các chức năng đang hoạt động để xác định phạm vi ảnh hưởng trước khi sửa.
+
+Các file hiện có cần đặc biệt lưu ý:
+
+* public/index.html
+* public/admin.html
+* public/style.css
+* public/js/app.js
+* public/js/admin.js
+* public/js/shared.js
+* public/data/projects.config.json
+* functions/api/[[path]].ts
+* functions/_lib/
+* migrations/
+* schema.sql
+* server.js
+* package.json
+* wrangler.toml
+* public/_headers
+* public/_redirects
+* public/robots.txt
+* public/sitemap.xml
+
+Đây là danh sách các file đã được ghi nhận trong repository. Phải kiểm tra lại thực tế trước khi sử dụng hoặc thay đổi.
+
+Không được tự ý tạo file theo phỏng đoán.
+
+III. ĐỊNH HƯỚNG THƯƠNG HIỆU VÀ THIẾT KẾ
+
+1. Định vị website
+
+Xuân Thắng Hub là website giới thiệu năng lực, sản phẩm công nghệ đã triển khai, các giải pháp số và dịch vụ thiết kế/phát triển website.
+
+Đối tượng sử dụng:
+
+* Cá nhân.
+* Hộ kinh doanh.
+* Cửa hàng bán lẻ.
+* Doanh nghiệp nhỏ.
+* Đơn vị kinh doanh dịch vụ.
+* Khách hàng có nhu cầu số hóa hoạt động kinh doanh.
+
+Website cần thể hiện:
+
+* Năng lực công nghệ.
+* Sự chuyên nghiệp.
+* Độ tin cậy.
+* Tính thực tiễn.
+* Khả năng triển khai sản phẩm.
+* Sự thân thiện và dễ tiếp cận.
+
+Phong cách thiết kế:
+
+Modern – Fresh – Professional – Friendly – Clean – Trustworthy.
+
+Không thiết kế theo kiểu website công nghệ quá phức tạp, giao diện quá nhiều hiệu ứng hoặc website quảng cáo bán hàng đại trà.
+
+2. Hệ thống màu sắc
+
+Tiếp tục sử dụng bảng màu xanh dương đã thống nhất:
+
+Thành phần	Màu
+Primary Blue	#168BEB
+Primary Hover	#0875CE
+Deep Navy	#12345A
+Sky Blue	#65C5F5
+Light Blue	#E8F4FD
+Page Background	#F3F8FC
+White	#FFFFFF
+Main Text	#263746
+Secondary Text	#637789
+Border	#DCE7F0
+Accent Orange	#F28C45
+Success	#168653
+Warning	#C17A13
+Danger	#D64545
+
+Không tiếp tục sử dụng xanh cổ vịt làm màu thương hiệu chính.
+
+Không sử dụng màu cam làm màu nền mặc định cho tất cả button.
+
+Màu xanh dương phải thực sự trở thành màu nhận diện chính của website.
+
+⸻
+
+IV. XỬ LÝ HEADER – KHU VỰC NHẬN DIỆN THƯƠNG HIỆU
+
+Header hiện tại chưa đủ nổi bật. Hãy nâng cấp thành khu vực nhận diện thương hiệu rõ ràng và chuyên nghiệp.
+
+Yêu cầu thiết kế
+
+1. Header phải có màu sắc nổi bật hơn phần nội dung bên dưới.
+2. Ưu tiên nền xanh navy hoặc xanh dương đậm phù hợp với bảng màu thương hiệu.
+3. Logo/tên Xuân Thắng phải dễ nhận diện.
+4. Menu sử dụng màu chữ có độ tương phản cao.
+5. Menu hiện tại cần có trạng thái active rõ ràng.
+6. Hover cần có hiệu ứng tinh tế.
+7. CTA “Nhận tư vấn” phải nổi bật và dễ thao tác.
+8. Có thể sử dụng nền CTA trắng hoặc xanh sáng kết hợp chữ navy để tạo tương phản.
+9. Header sticky khi cuộn trang nếu phù hợp với trải nghiệm.
+10. Không để header chiếm quá nhiều chiều cao màn hình.
+
+Menu điều hướng
+
+Tiếp tục duy trì các mục chính:
+
+* Trang chủ.
+* Sản phẩm.
+* Giải pháp.
+* Dịch vụ.
+* Bảng giá.
+* Kiến thức.
+* Giới thiệu.
+* Liên hệ.
+
+Có thể điều chỉnh khoảng cách, cách nhóm menu, kiểu chữ và trạng thái tương tác nhưng không tự ý xóa các mục chức năng.
+
+Mobile
+
+* Menu hamburger dễ nhận biết.
+* Menu mở/đóng rõ ràng.
+* Có thể sử dụng panel hoặc dropdown phù hợp.
+* Không để menu che nội dung hoặc gây tràn màn hình.
+* Đảm bảo người dùng thao tác thuận tiện bằng ngón tay.
+* Đóng menu sau khi người dùng chọn một liên kết.
+* Có trạng thái focus và hỗ trợ bàn phím.
+
+⸻
+
+V. XỬ LÝ FOOTER – KHU VỰC KẾT THÚC WEBSITE
+
+Footer hiện tại quá đơn giản, chưa tạo được điểm kết thúc thương hiệu.
+
+Hãy thiết kế lại theo hướng nền xanh navy hoặc xanh dương đậm, chữ trắng và xanh sáng.
+
+Bố cục đề xuất
+
+Cột 1 – Thương hiệu
+
+* Xuân Thắng.
+* Mô tả ngắn về website.
+* Thông điệp thương hiệu.
+* Thông tin liên hệ nếu đã được cấu hình.
+
+Cột 2 – Khám phá
+
+* Sản phẩm.
+* Giải pháp.
+* Dịch vụ.
+* Bảng giá.
+* Kiến thức.
+
+Cột 3 – Sản phẩm đã triển khai
+
+* T Flora.
+* Autopost.
+* DAD Explore.
+* Wanderer’s Journeys.
+
+Mỗi mục phải có liên kết đến website tương ứng được quy định tại Phần VIII.
+
+Cột 4 – Kết nối
+
+* Email.
+* Điện thoại.
+* Zalo.
+* Facebook.
+
+Chỉ hiển thị thông tin thực tế đã được cấu hình. Không tự tạo thông tin liên hệ.
+
+Yêu cầu
+
+* Footer phải có chiều sâu thị giác.
+* Chia cột hợp lý trên desktop.
+* Chuyển thành các nhóm nội dung dễ đọc trên mobile.
+* Có đường phân cách và khoảng cách hợp lý.
+* Liên kết có hover rõ ràng.
+* Không quá nhiều chữ.
+* Có dòng bản quyền và năm hiện tại.
+* Không để footer chỉ là một dòng văn bản đơn giản.
+
+⸻
+
+VI. NÂNG CẤP BỐ CỤC VÀ TRÌNH BÀY TOÀN BỘ PUBLIC WEBSITE
+
+Không chỉ đổi màu. Phải cải thiện cách trình bày nội dung để website có hệ thống phân cấp trực quan rõ ràng.
+
+1. Hero Section
+
+Thiết kế lại cách trình bày khu vực đầu trang:
+
+* Tiêu đề chính nổi bật.
+* Nội dung mô tả ngắn, dễ hiểu.
+* CTA chính và CTA phụ.
+* Hình ảnh sản phẩm thực tế.
+* Các điểm nhấn về năng lực và sản phẩm.
+
+Không để phần Hero quá nhiều chữ hoặc quá trống.
+
+Có thể sử dụng bố cục hai cột, hình ảnh lớn, các thẻ thông tin nhỏ hoặc các yếu tố trang trí tinh tế.
+
+Không sử dụng ảnh minh họa không liên quan đến sản phẩm.
+
+2. Khu vực năng lực
+
+Không trình bày tất cả nội dung thành các dòng văn bản đơn điệu.
+
+Có thể sử dụng:
+
+* Icon.
+* Card.
+* Tiêu đề ngắn.
+* Mô tả.
+* Nhãn phân loại.
+* Điểm nhấn trực quan.
+
+Các card phải có kích thước, khoảng cách và cách căn chỉnh nhất quán.
+
+3. Khu vực sản phẩm
+
+Đây là một trong những khu vực quan trọng nhất của website.
+
+Cần thiết kế theo hướng portfolio/showcase chuyên nghiệp.
+
+Mỗi sản phẩm cần thể hiện:
+
+* Ảnh đại diện.
+* Tên sản phẩm.
+* Nhóm sản phẩm.
+* Trạng thái phát triển.
+* Mô tả ngắn.
+* Các tính năng nổi bật.
+* Nút xem chi tiết.
+* Nút truy cập website thực tế.
+
+Có thể sử dụng nhãn trạng thái như:
+
+* Đã triển khai.
+* Đang phát triển.
+* Đang thử nghiệm.
+
+Mỗi trạng thái phải có màu sắc ngữ nghĩa phù hợp.
+
+Các dự án nổi bật có thể được trình bày bằng card lớn hơn hoặc bố cục đặc biệt.
+
+Không làm tất cả card giống nhau một cách máy móc nếu có thể tạo phân cấp hợp lý.
+
+4. Khu vực giải pháp
+
+Phân nhóm theo nhu cầu thực tế:
+
+* Website bán hàng.
+* Website doanh nghiệp.
+* Website du lịch và dịch vụ.
+* Công cụ marketing.
+* Giải pháp theo yêu cầu.
+
+Có thể sử dụng icon, nhãn nhóm, mô tả ngắn và liên kết tìm hiểu chi tiết.
+
+5. Khu vực dịch vụ
+
+Không trình bày như một danh sách văn bản dài.
+
+Hãy phân nhóm các dịch vụ theo chủ đề:
+
+* Thiết kế và phát triển website.
+* Tối ưu và nâng cấp.
+* CMS và quản trị.
+* AI và tự động hóa.
+* SEO và marketing.
+* Bảo trì và hỗ trợ.
+
+Mỗi nhóm có card hoặc thành phần trực quan phù hợp.
+
+6. Bảng giá
+
+Nâng cấp cách trình bày bảng giá:
+
+* Phân biệt các gói.
+* Tên gói nổi bật.
+* Mô tả ngắn.
+* Giá hoặc thông tin liên hệ báo giá.
+* Danh sách tính năng.
+* CTA riêng cho từng gói.
+* Có thể đánh dấu gói phổ biến.
+
+Không làm các gói giá quá giống nhau hoặc khó phân biệt.
+
+Không tự ý thay đổi giá, tính năng hoặc phạm vi dịch vụ hiện có.
+
+7. Quy trình triển khai
+
+Sử dụng dạng timeline, step cards hoặc sơ đồ các bước.
+
+Mỗi bước cần có:
+
+* Số thứ tự.
+* Tên bước.
+* Mô tả.
+* Icon hoặc điểm nhấn phù hợp.
+
+8. Kiến thức và Blog
+
+* Card bài viết rõ ràng.
+* Tiêu đề dễ đọc.
+* Mô tả ngắn.
+* Ngày đăng.
+* Danh mục.
+* Hình ảnh đại diện nếu có.
+* Liên kết xem bài viết.
+
+9. FAQ
+
+Có thể sử dụng accordion để người dùng mở rộng nội dung khi cần.
+
+Phải hỗ trợ bàn phím, trạng thái mở/đóng và hiển thị rõ ràng.
+
+10. Liên hệ
+
+* Bố cục hai cột nếu phù hợp.
+* Một bên trình bày thông tin liên hệ.
+* Một bên là form.
+* Các trường nhập liệu có label rõ ràng.
+* Có thông báo lỗi/thành công.
+* Nút gửi yêu cầu nổi bật.
+* Hiển thị trạng thái đang gửi.
+* Không để form quá dài hoặc khó sử dụng.
+
+⸻
+
+VII. CÁCH TRÌNH BÀY CÁC LỰA CHỌN – KHÔNG ĐƯỢC ĐƠN ĐIỆU
+
+Đây là yêu cầu đặc biệt quan trọng.
+
+Hiện tại một số nhóm lựa chọn có thể được trình bày theo kiểu tab hoặc danh sách đơn giản. Cần nâng cấp để người dùng dễ hiểu và dễ lựa chọn.
+
+Không sử dụng duy nhất một kiểu trình bày cho tất cả các khu vực.
+
+Tùy theo nội dung, lựa chọn cách thể hiện phù hợp:
+
+1. Lựa chọn danh mục
+
+Có thể sử dụng:
+
+* Category cards.
+* Filter chips.
+* Icon + tên danh mục.
+* Bộ lọc dạng pill.
+* Nhóm danh mục có trạng thái active.
+
+2. Lựa chọn dịch vụ
+
+Có thể sử dụng các card có:
+
+* Icon.
+* Tên dịch vụ.
+* Mô tả.
+* Lợi ích.
+* Nhãn nhóm.
+* Liên kết tìm hiểu.
+
+3. Lựa chọn gói dịch vụ
+
+Dùng pricing cards có phân cấp, tính năng và CTA rõ ràng.
+
+4. Lựa chọn dự án
+
+Dùng project showcase với ảnh đại diện, trạng thái và nút trải nghiệm.
+
+5. Lựa chọn theo quy trình
+
+Dùng timeline hoặc step cards.
+
+6. Các lựa chọn trong form
+
+Tùy loại dữ liệu, có thể sử dụng:
+
+* Radio cards.
+* Checkbox cards.
+* Select có tìm kiếm khi cần.
+* Chip selection.
+* Button group.
+
+7. Nguyên tắc chung
+
+* Có trạng thái mặc định.
+* Có trạng thái hover.
+* Có trạng thái đang chọn.
+* Có trạng thái disabled.
+* Dễ nhận biết lựa chọn hiện tại.
+* Không dùng màu sắc làm dấu hiệu duy nhất.
+* Không tạo quá nhiều hiệu ứng.
+* Không làm các lựa chọn quá lớn hoặc chiếm diện tích không cần thiết.
+* Không thay đổi cấu trúc dữ liệu hoặc cách gửi dữ liệu của form nếu không cần thiết.
+
+Mục tiêu là tạo giao diện phong phú, có nhịp điệu, nhưng vẫn thống nhất và dễ sử dụng.
+
+⸻
+
+VIII. LIÊN KẾT TRẢI NGHIỆM BỐN WEBSITE SẢN PHẨM
+
+Đây là yêu cầu bắt buộc.
+
+Xuân Thắng Hub là website giới thiệu các sản phẩm đã triển khai. Khách truy cập phải có thể nhấn vào từng sản phẩm để mở website thực tế.
+
+Sử dụng chính xác bốn URL sau:
+
+Sản phẩm	URL
+T Flora	https://tflora.xuanthang.io.vn/
+Autopost	https://autopost.xuanthang.io.vn/
+DAD Explore	https://dadexplore.com/
+Wanderer’s Journeys / Website du lịch	https://dulich.xuanthang.io.vn/
+
+1. Cập nhật dữ liệu dự án
+
+Kiểm tra public/data/projects.config.json.
+
+Đảm bảo trường demo của từng dự án sử dụng đúng URL:
+
+* tflora → https://tflora.xuanthang.io.vn/
+* autopost → https://autopost.xuanthang.io.vn/
+* dadexplore → https://dadexplore.com/
+* webdulich → https://dulich.xuanthang.io.vn/
+
+Nếu cấu trúc dữ liệu hiện tại có thay đổi, phải xác định đúng bản ghi tương ứng theo ID thực tế.
+
+Không tạo thêm dự án trùng lặp.
+
+Đối với website du lịch, phải kiểm tra tên và nội dung thực tế của website trước khi gắn với tên Wanderer’s Journeys. Nếu có sự khác biệt về thương hiệu, cần giữ đúng tên website thực tế, không tự ý gán sai sản phẩm.
+
+2. Thay đổi cách hiển thị liên kết
+
+Trong public/js/app.js, kiểm tra hàm projectCard() và các vị trí hiển thị liên kết dự án.
+
+Hiện tại giao diện có thể hiển thị liên kết GitHub. Hãy loại bỏ liên kết GitHub khỏi giao diện dành cho khách truy cập.
+
+Không hiển thị:
+
+* Link GitHub repository.
+* Link Cloudflare Dashboard.
+* Link quản trị hạ tầng.
+* Link kỹ thuật nội bộ.
+* Các URL không dành cho khách hàng.
+
+Thay vào đó, sử dụng các nhãn dễ hiểu:
+
+* Xem website.
+* Trải nghiệm sản phẩm.
+* Truy cập website.
+* Khám phá dự án.
+
+Nút phải dẫn trực tiếp đến URL website đã quy định.
+
+3. Cách mở liên kết
+
+Ưu tiên:
+
+* Mở website sản phẩm trong tab mới.
+* Sử dụng target="_blank".
+* Có rel="noopener noreferrer".
+* Có nhãn liên kết dễ hiểu.
+* Có trạng thái hover.
+* Có thể dùng icon mũi tên ngoài.
+
+Đảm bảo các liên kết hoạt động trên desktop và mobile.
+
+4. Khu vực portfolio
+
+Tạo một khu vực giới thiệu bốn sản phẩm nổi bật với bố cục hấp dẫn.
+
+Có thể dùng:
+
+* Ảnh screenshot.
+* Logo hoặc hình nhận diện.
+* Tên sản phẩm.
+* Mô tả.
+* Nhãn trạng thái.
+* Nút xem chi tiết.
+* Nút truy cập website.
+
+Ảnh phải lấy từ tài sản hiện có hoặc nguồn được xác minh. Không tự tạo ảnh screenshot giả để thể hiện như website thực tế.
+
+Nếu hình ảnh hiện tại là ảnh minh họa, phải giữ đúng tính chất ảnh minh họa, không mô tả sai là ảnh chụp màn hình thực tế.
+
+5. Footer
+
+Bốn website này cũng phải xuất hiện trong nhóm liên kết sản phẩm ở footer.
+
+Không được để khách hàng nhấn vào tên sản phẩm nhưng lại bị điều hướng đến GitHub hoặc Cloudflare.
+
+⸻
+
+IX. NÂNG CẤP SEO TOÀN DIỆN
+
+Không chỉ đặt meta title và description. Hãy kiểm tra SEO kỹ thuật, cấu trúc nội dung và khả năng thu thập dữ liệu.
+
+1. SEO On-page
+
+Kiểm tra:
+
+* Title riêng cho từng trang.
+* Meta description riêng.
+* Canonical URL chính xác.
+* H1 duy nhất và phù hợp.
+* Cấu trúc H2/H3 hợp lý.
+* Alt ảnh.
+* Link nội bộ.
+* Breadcrumb.
+* Anchor text có ý nghĩa.
+* Nội dung không bị trùng lặp.
+
+Không sử dụng một title và description cho toàn bộ trang chi tiết.
+
+2. SEO cho định tuyến
+
+Website hiện sử dụng JavaScript và hash routing. Hãy đánh giá kỹ khả năng index của từng trang.
+
+Yêu cầu:
+
+* Các nội dung quan trọng phải có URL có thể truy cập trực tiếp.
+* Mỗi trang sản phẩm, giải pháp, dịch vụ và bài viết cần có URL riêng phù hợp.
+* Không để các nội dung quan trọng chỉ có thể truy cập thông qua thao tác JavaScript mà không có đường dẫn rõ ràng.
+* Kiểm tra khả năng tải trực tiếp URL khi refresh.
+* Kiểm tra canonical.
+* Kiểm tra mã HTTP.
+* Kiểm tra điều hướng bằng thẻ <a> thực.
+* Kiểm tra khả năng Googlebot phát hiện liên kết.
+
+Nếu cần cải thiện hash routing sang clean URL, hãy xây dựng phương án tương thích với Cloudflare Pages hiện tại.
+
+Không tự ý chuyển sang framework khác chỉ để giải quyết SEO.
+
+Nếu cần prerender hoặc tạo HTML tĩnh cho các trang quan trọng, hãy đánh giá khả năng triển khai phù hợp với kiến trúc hiện tại trước khi thực hiện.
+
+3. Sitemap
+
+Hiện sitemap chỉ có trang chủ.
+
+Hãy cập nhật sitemap để bao gồm các URL public thực sự có thể truy cập và được phép lập chỉ mục.
+
+Bao gồm các trang quan trọng:
+
+* Trang chủ.
+* Sản phẩm.
+* Giải pháp.
+* Dịch vụ.
+* Bảng giá.
+* Kiến thức.
+* Giới thiệu.
+* Liên hệ.
+* Các trang chi tiết quan trọng nếu có URL độc lập.
+
+Không đưa các trang Admin, API, trang đăng nhập hoặc nội dung riêng tư vào sitemap.
+
+Không đưa URL hash vào sitemap như một giải pháp thay thế cho URL chuẩn.
+
+4. Robots.txt
+
+Kiểm tra:
+
+* Quy tắc Allow/Disallow.
+* Admin.
+* API.
+* Sitemap URL.
+* Các tài nguyên cần thiết cho việc render trang.
+
+Không chặn CSS hoặc JavaScript cần thiết để Google hiểu nội dung.
+
+5. Open Graph và Social Sharing
+
+Thiết lập:
+
+* og:title
+* og:description
+* og:type
+* og:url
+* og:image
+* twitter:card
+* twitter:title
+* twitter:description
+* twitter:image
+
+Mỗi trang cần metadata phù hợp.
+
+Ảnh OG phải có đường dẫn hợp lệ, kích thước phù hợp và nội dung liên quan.
+
+6. Structured Data
+
+Kiểm tra và triển khai JSON-LD phù hợp:
+
+* WebSite.
+* Organization hoặc Person nếu thông tin thực tế phù hợp.
+* BreadcrumbList.
+* Article cho bài viết.
+* Product/SoftwareApplication chỉ khi nội dung thực sự đáp ứng định nghĩa tương ứng.
+
+Không tạo đánh giá, rating, giá bán hoặc dữ liệu doanh nghiệp giả.
+
+Kiểm tra JSON-LD hợp lệ.
+
+7. SEO hình ảnh
+
+* Tên file có ý nghĩa.
+* Alt text mô tả đúng ảnh.
+* Kích thước ảnh phù hợp.
+* Lazy loading cho ảnh dưới màn hình đầu tiên.
+* Ảnh quan trọng trong Hero cần ưu tiên tải.
+* Khai báo width/height hoặc aspect-ratio để hạn chế layout shift.
+* Ưu tiên WebP/AVIF khi phù hợp và có phương án fallback.
+
+8. Hiệu năng và Core Web Vitals
+
+Kiểm tra:
+
+* LCP.
+* INP.
+* CLS.
+* TTFB.
+* Kích thước CSS/JS.
+* Kích thước ảnh.
+* Số lượng request.
+* Font loading.
+* Cache policy.
+
+Không thêm thư viện lớn không cần thiết.
+
+Không tải quá nhiều font hoặc icon library.
+
+Không sử dụng animation nặng làm chậm trang.
+
+Không cam kết website đạt điểm SEO hoặc thứ hạng Google cụ thể nếu chưa có dữ liệu kiểm chứng.
+
+⸻
+
+X. TỐI ƯU RESPONSIVE VÀ KHẢ NĂNG SỬ DỤNG
+
+Kiểm tra ít nhất các kích thước:
+
+* Mobile nhỏ: 320px.
+* Mobile phổ biến: 375px và 390px.
+* Mobile lớn: 430px.
+* Tablet: 768px.
+* Laptop: 1024px và 1366px.
+* Desktop lớn: 1440px trở lên.
+
+Yêu cầu:
+
+1. Không tràn ngang.
+2. Không mất nội dung.
+3. Không chồng lấn.
+4. Không để chữ quá nhỏ.
+5. Không để button bị cắt.
+6. Không để card quá hẹp hoặc quá dài.
+7. Không để form khó thao tác.
+8. Không để footer thành một khối chữ khó đọc.
+9. Menu mobile phải dễ sử dụng.
+10. Hình ảnh phải có tỷ lệ phù hợp.
+
+Ưu tiên thiết kế mobile-first.
+
+Khả năng tiếp cận
+
+* Đảm bảo độ tương phản theo WCAG 2.1 AA ở các thành phần phù hợp.
+* Focus-visible rõ ràng.
+* Có skip link.
+* Form có label.
+* Button có tên dễ hiểu.
+* Icon trang trí không gây nhiễu trình đọc màn hình.
+* Có aria-label khi cần.
+* Không dùng màu sắc làm dấu hiệu duy nhất.
+* Hỗ trợ bàn phím.
+* Tôn trọng prefers-reduced-motion.
+
+⸻
+
+XI. TỔ CHỨC LẠI THƯ MỤC VÀ FILE MÃ NGUỒN
+
+Đây là yêu cầu quan trọng về khả năng bảo trì lâu dài.
+
+Mã nguồn phải sạch, logic, dễ tìm kiếm và dễ phát triển thêm.
+
+1. Audit cấu trúc hiện tại
+
+Đánh giá:
+
+* File nào đang có quá nhiều trách nhiệm.
+* File nào có chức năng trùng lặp.
+* File nào có thể chia module.
+* File nào đang đặt sai vị trí.
+* File nào không còn được sử dụng.
+* File nào có thể gây nhầm lẫn khi phát triển.
+* Những import/export nào có nguy cơ bị lỗi khi di chuyển.
+
+2. Định hướng tổ chức
+
+Có thể tổ chức theo hướng:
+
+xuanthang-hub/
+│
+├── public/
+│   ├── index.html
+│   ├── admin.html
+│   │
+│   ├── assets/
+│   │   ├── images/
+│   │   │   ├── projects/
+│   │   │   ├── blog/
+│   │   │   └── common/
+│   │   │
+│   │   └── icons/
+│   │
+│   ├── css/
+│   │   ├── tokens.css
+│   │   ├── base.css
+│   │   ├── layout.css
+│   │   ├── components.css
+│   │   ├── public.css
+│   │   └── admin.css
+│   │
+│   ├── js/
+│   │   ├── shared/
+│   │   ├── public/
+│   │   └── admin/
+│   │
+│   ├── data/
+│   │   └── projects.config.json
+│   │
+│   ├── robots.txt
+│   ├── sitemap.xml
+│   ├── _headers
+│   └── _redirects
+│
+├── functions/
+│   ├── api/
+│   └── _lib/
+│
+├── migrations/
+│
+├── tests/
+│
+├── package.json
+├── tsconfig.json
+├── wrangler.toml
+├── schema.sql
+├── server.js
+└── README.md
+
+Đây chỉ là cấu trúc định hướng. Phải căn cứ vào code hiện tại và mức độ cần thiết.
+
+Không bắt buộc phải tạo tất cả các thư mục trên nếu không có nội dung phù hợp.
+
+3. Quy tắc phân chia module
+
+Nếu app.js, admin.js hoặc shared.js có nhiều trách nhiệm, hãy phân tách thành các module theo chức năng.
+
+Ví dụ:
+
+Public:
+
+* Router.
+* SEO.
+* Components.
+* Project rendering.
+* Service rendering.
+* Blog rendering.
+* Form handling.
+
+Admin:
+
+* Authentication UI.
+* Sidebar/navigation.
+* Dashboard.
+* CRM.
+* Content management.
+* Media.
+* Settings.
+* System management.
+
+Shared:
+
+* API client.
+* Validation.
+* Escaping.
+* Formatting.
+* Security helpers.
+
+Không chia nhỏ một cách cực đoan thành hàng chục file chỉ chứa vài dòng code.
+
+4. Quy tắc bắt buộc
+
+* Mỗi file có một trách nhiệm chính.
+* Tên file dễ hiểu.
+* Tên biến nhất quán.
+* Không có code chết.
+* Không có hàm trùng lặp.
+* Không có CSS trùng lặp.
+* Không có import không sử dụng.
+* Không có dependency thừa.
+* Không lưu ảnh và file không liên quan vào thư mục gốc.
+* Không đưa file tạm vào production.
+* Không đưa secrets vào Git.
+* Không đưa node_modules/ hoặc dist/ vào Git.
+* Không tạo thêm package nếu không cần thiết.
+
+5. Bảo toàn đường dẫn
+
+Nếu di chuyển file:
+
+* Phải cập nhật toàn bộ import/export.
+* Cập nhật đường dẫn CSS.
+* Cập nhật đường dẫn ảnh.
+* Cập nhật script trong HTML.
+* Cập nhật đường dẫn dữ liệu.
+* Cập nhật CSP nếu cần.
+* Cập nhật cấu hình build/deploy nếu thực sự cần.
+* Kiểm tra tất cả URL sau khi di chuyển.
+
+Không để các đường dẫn cũ bị hỏng.
+
+Không xóa file cũ trước khi xác nhận mọi tham chiếu đã được cập nhật.
+
+6. Dọn dẹp
+
+Kiểm tra và xử lý:
+
+* File không sử dụng.
+* File trùng lặp.
+* CSS cũ không còn tham chiếu.
+* Hàm không sử dụng.
+* Comment lỗi thời.
+* Console log debug.
+* Dữ liệu demo không còn cần thiết.
+* File test tạm.
+* Tài nguyên không còn sử dụng.
+
+Không xóa dữ liệu hoặc tài sản có thể đang được CMS tham chiếu.
+
+⸻
+
+XII. BẢO TOÀN ADMIN, API VÀ CHỨC NĂNG HIỆN TẠI
+
+Mặc dù nhiệm vụ tập trung vào giao diện và cấu trúc, không được làm hỏng các chức năng hiện có.
+
+Các khu vực phải được bảo toàn:
+
+* Đăng nhập Admin.
+* Đăng xuất.
+* Session.
+* RBAC.
+* Dashboard.
+* CRM khách hàng tiềm năng.
+* Quản lý nội dung.
+* Quản lý dự án.
+* Quản lý giải pháp.
+* Quản lý dịch vụ.
+* Quản lý bảng giá.
+* Quản lý bài viết.
+* Media.
+* Tài khoản.
+* Audit Logs.
+* Cài đặt SEO.
+* Sao lưu và khôi phục nếu có.
+* API.
+* D1.
+* Các migration hiện tại.
+
+Không tự ý thay đổi schema database.
+
+Không thay đổi quyền truy cập.
+
+Không thay đổi cơ chế xác thực.
+
+Không thay đổi cách lưu dữ liệu.
+
+Nếu cần thay đổi cấu trúc code để cải thiện khả năng bảo trì, phải giữ nguyên contract của API và dữ liệu.
+
+⸻
+
+XIII. ADMIN DASHBOARD
+
+Admin cũng phải được nâng cấp về trải nghiệm nhưng không được làm ảnh hưởng đến nghiệp vụ.
+
+Yêu cầu:
+
+* Sidebar rõ ràng.
+* Nhóm menu hợp lý.
+* Active state nổi bật.
+* Icon phù hợp.
+* Header Admin rõ ràng.
+* Dashboard có phân cấp thông tin.
+* Thẻ thống kê dễ đọc.
+* Bảng dữ liệu dễ quét.
+* Form chia nhóm hợp lý.
+* Nút hành động phân cấp rõ.
+* Modal dễ sử dụng.
+* Trạng thái loading/empty/error/success.
+* Responsive trên mobile và tablet.
+
+Các lựa chọn trong Admin không nên chỉ là các dòng chữ hoặc button đơn điệu.
+
+Có thể sử dụng:
+
+* Card lựa chọn.
+* Tab có icon.
+* Nhóm thao tác.
+* Badge trạng thái.
+* Dropdown có phân cấp.
+* Bộ lọc trực quan.
+* Step-by-step form khi phù hợp.
+
+Không làm Admin trở nên rườm rà.
+
+⸻
+
+XIV. CHUẨN HÓA CODE VÀ HIỆU NĂNG
+
+* Giữ nguyên kiến trúc Cloudflare Pages + Functions + D1 nếu không có lý do kỹ thuật đủ mạnh để thay đổi.
+* Không chuyển sang VPS hoặc framework khác một cách không cần thiết.
+* Không thêm thư viện UI lớn chỉ để làm đẹp.
+* Không thêm thư viện icon lớn nếu có thể sử dụng SVG/icon đơn giản.
+* Hạn chế JavaScript không cần thiết.
+* Tối ưu event listener.
+* Tránh render lại toàn bộ trang khi chỉ cần cập nhật một thành phần.
+* Tránh layout shift.
+* Tối ưu ảnh.
+* Tối ưu font.
+* Tối ưu cache tài nguyên tĩnh.
+* Không cache dữ liệu Admin hoặc API nhạy cảm.
+* Kiểm tra CSP và security headers sau khi thay đổi.
+
+⸻
+
+XV. KIỂM THỬ VÀ NGHIỆM THU
+
+Không được chỉ đọc code rồi kết luận hoàn thành.
+
+Phải chạy kiểm thử thực tế theo khả năng của môi trường.
+
+1. Kiểm tra code
+
+Sử dụng các lệnh hiện có trong package.json:
+
+npm install
+npm run typecheck
+npm run lint
+npm run build
+
+Không tự ý thay đổi script để làm cho kiểm thử báo PASS giả tạo.
+
+2. Kiểm tra Public Website
+
+* Trang chủ.
+* Trang sản phẩm.
+* Trang chi tiết sản phẩm.
+* Trang giải pháp.
+* Trang dịch vụ.
+* Bảng giá.
+* Blog.
+* Bài viết.
+* Giới thiệu.
+* Liên hệ.
+* Form gửi yêu cầu.
+* Footer.
+* Bốn liên kết website sản phẩm.
+
+3. Kiểm tra Admin
+
+* Login.
+* Logout.
+* Dashboard.
+* CRM.
+* Các module CMS.
+* Form thêm/sửa.
+* Media.
+* Cài đặt.
+* Phân quyền.
+* Các chức năng hệ thống.
+
+4. Kiểm tra SEO
+
+* Title.
+* Description.
+* Canonical.
+* Open Graph.
+* JSON-LD.
+* Robots.
+* Sitemap.
+* URL trực tiếp.
+* Điều hướng.
+* HTTP status.
+* Ảnh và alt.
+* Heading structure.
+
+5. Kiểm tra giao diện
+
+* Header.
+* Footer.
+* Hero.
+* Card.
+* Button.
+* Filter.
+* Form.
+* Modal.
+* Dropdown.
+* Mobile menu.
+* Responsive.
+
+6. Kiểm tra lỗi
+
+* JavaScript console.
+* Network.
+* Broken links.
+* Broken images.
+* CSS bị ghi đè.
+* Import lỗi.
+* API lỗi.
+* CORS/CSP.
+* Lỗi refresh URL.
+* Lỗi điều hướng.
+
+Chỉ báo cáo kết quả đã thực sự kiểm tra. Nếu không có môi trường browser hoặc công cụ kiểm thử phù hợp, phải nói rõ giới hạn.
+
+⸻
+
+XVI. QUY ĐỊNH TUYỆT ĐỐI KHÔNG ĐƯỢC VI PHẠM
+
+1. Không commit code lên GitHub.
+2. Không push code lên GitHub.
+3. Không merge Pull Request.
+4. Không deploy production.
+5. Không thay đổi DNS.
+6. Không thay đổi cấu hình production nếu chưa có yêu cầu.
+7. Không xóa hoặc ghi đè database.
+8. Không xóa dữ liệu đang hoạt động.
+9. Không làm mất chức năng Public hoặc Admin.
+10. Không viết lại toàn bộ website.
+11. Không thay đổi framework chỉ vì sở thích.
+12. Không thay đổi API contract nếu không thực sự cần.
+13. Không thay đổi schema database nếu không có lý do bắt buộc.
+14. Không xóa CSS cũ khi chưa xác minh.
+15. Không tự tạo URL website hoặc thông tin liên hệ.
+16. Không hiển thị GitHub hoặc Cloudflare như đích đến của các nút trải nghiệm sản phẩm dành cho khách hàng.
+
+Người dùng tự kiểm tra và thực hiện commit/push từ VS Code.
+
+⸻
+
+XVII. BÁO CÁO BÀN GIAO
+
+Sau khi triển khai, phải cung cấp báo cáo đầy đủ:
+
+A. Tổng quan
+
+* Các vấn đề ban đầu.
+* Những nội dung đã xử lý.
+* Những cải thiện đạt được.
+
+B. Giao diện
+
+* Header.
+* Footer.
+* Hero.
+* Portfolio.
+* Giải pháp.
+* Dịch vụ.
+* Bảng giá.
+* Blog.
+* Form.
+* Admin.
+
+C. Liên kết website
+
+Xác nhận đủ bốn URL đã được cấu hình và vị trí hiển thị:
+
+* T Flora.
+* Autopost.
+* DAD Explore.
+* Wanderer’s Journeys / Website du lịch.
+
+D. SEO
+
+* Metadata.
+* Sitemap.
+* Robots.
+* Canonical.
+* Structured Data.
+* URL.
+* Tối ưu hình ảnh.
+* Những vấn đề SEO còn tồn tại.
+
+E. Cấu trúc mã nguồn
+
+* Cấu trúc thư mục sau chỉnh sửa.
+* Các file đã chia tách.
+* Các file đã di chuyển.
+* Các file đã xóa.
+* Các file mới.
+* Những phần vẫn cần cải thiện.
+
+F. Danh sách file
+
+Phải liệt kê rõ:
+
+File	Trạng thái	Nội dung thay đổi
+Đường dẫn file	Đã sửa/Thêm/Xóa	Mô tả cụ thể
+
+G. Kiểm thử
+
+Hạng mục	Kết quả
+Typecheck	PASS/FAIL/NOT RUN
+Lint	PASS/FAIL/NOT RUN
+Build	PASS/FAIL/NOT RUN
+Public Website	PASS/FAIL/NOT RUN
+Admin	PASS/FAIL/NOT RUN
+Responsive	PASS/FAIL/NOT RUN
+SEO	PASS/FAIL/NOT RUN
+External Links	PASS/FAIL/NOT RUN
+
+Không báo PASS nếu chưa thực hiện.
+
+H. Những việc còn tồn tại
+
+Liệt kê rõ lỗi, giới hạn hoặc phần chưa hoàn thành.
+
+Không che giấu lỗi.
+
+⸻
+
+XVIII. CHỈ THỊ CUỐI CÙNG
+
+Hãy thực hiện nhiệm vụ theo thứ tự:
+
+1. Kiểm tra mã nguồn mới nhất.
+2. Audit toàn bộ giao diện và cấu trúc code.
+3. Xác định các vấn đề cụ thể.
+4. Lập kế hoạch chỉnh sửa ngắn gọn.
+5. Triển khai trực tiếp.
+6. Kiểm thử.
+7. Báo cáo bàn giao.
+
+Không chỉ đưa ra đề xuất hoặc bản thiết kế mẫu.
+
+Không chỉ đổi màu mà bỏ qua bố cục, UX, SEO và cấu trúc code.
+
+Không tự ý thay đổi những nội dung đã hoạt động tốt.
+
+KẾT QUẢ MONG MUỐN:
+
+Xuân Thắng Hub phải trở thành một website giới thiệu sản phẩm công nghệ và dịch vụ số có giao diện hiện đại, nhận diện thương hiệu rõ ràng, bố cục đẹp, các lựa chọn trực quan và phong phú, điều hướng thuận tiện, SEO tốt, tải nhanh, thân thiện trên mọi thiết bị và có mã nguồn sạch, logic, dễ vận hành, dễ phát triển lâu dài.
+
+Ưu tiên cao nhất:
+
+Giao diện chuyên nghiệp – Trải nghiệm thân thiện – Điều hướng rõ ràng – SEO tốt – Code sạch – Không phá vỡ chức năng hiện có.

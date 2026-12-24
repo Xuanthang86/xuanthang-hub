@@ -4,31 +4,42 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#12345A">
   <title>Quản trị CMS | Xuân Thắng</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/admin.css">
 </head>
 <body class="admin-body">
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="/">Xuân Thắng</a>
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">XT</span>
+        <span class="brand-text">
+          <span>Xuân Thắng</span>
+          <span class="brand-sub">Hệ thống quản trị CMS</span>
+        </span>
+      </a>
       <nav class="site-nav" aria-label="Liên kết nhanh">
-        <a href="/">Xem trang chính</a>
-        <a href="/#/products">Sản phẩm</a>
-        <a href="/#/contact">Trang liên hệ</a>
+        <a href="/">Trang chủ</a>
+        <a href="/products">Sản phẩm</a>
+        <a href="/contact">Trang liên hệ</a>
       </nav>
-      <div class="header-cta" style="gap:12px">
-        <span id="current-user-label" class="field-hint" hidden></span>
-        <button type="button" class="btn btn-outline btn-sm" id="logout-btn" hidden>Đăng xuất</button>
+      <div class="header-cta">
+        <span id="current-user-label" class="admin-header-meta" hidden></span>
+        <button type="button" class="btn btn-ghost-dark btn-sm" id="logout-btn" hidden>Đăng xuất</button>
       </div>
     </div>
   </header>
 
   <main class="container site-main">
     <div id="auth-view" class="auth-card" hidden>
-      <h1 id="auth-title" style="font-size:1.6rem">Đăng nhập quản trị</h1>
+      <h1 id="auth-title">Đăng nhập quản trị</h1>
       <p id="auth-desc" class="muted" style="font-size:0.92rem"></p>
       <form id="auth-form" class="stack-form">
         <div class="field" id="auth-user-wrap">
@@ -47,7 +58,7 @@
           <label for="auth-pw2">Xác nhận mật khẩu</label>
           <input type="password" id="auth-pw2" autocomplete="new-password" placeholder="Tối thiểu 10 ký tự">
         </div>
-        <button type="submit" class="btn" id="auth-submit">Đăng nhập</button>
+        <button type="submit" class="btn btn-primary" id="auth-submit">Đăng nhập</button>
         <p id="auth-msg" class="form-feedback" role="status" aria-live="polite"></p>
       </form>
     </div>
@@ -55,11 +66,11 @@
     <div id="panel" hidden>
       <div class="admin-head">
         <div>
-          <h1 style="font-size:1.75rem">Hệ thống quản trị</h1>
+          <h1>Hệ thống quản trị</h1>
           <p class="muted" id="auth-mode-note"></p>
         </div>
         <div class="lead-btn-row">
-          <a class="btn btn-outline btn-sm" id="top-csv-btn" href="/api/admin/csv" download="leads-xuanthang.csv" hidden>Xuất CSV</a>
+          <a class="btn btn-soft btn-sm" id="top-csv-btn" href="/api/admin/csv" download="leads-xuanthang.csv" hidden>Xuất CSV</a>
         </div>
       </div>
 
@@ -84,6 +95,6 @@
     </div>
   </main>
 
-  <script type="module" src="/js/admin.js"></script>
+  <script type="module" src="/js/admin/main.js"></script>
 </body>
 </html>

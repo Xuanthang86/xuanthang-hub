@@ -595,6 +595,11 @@ app.use('/admin', (req, res, next) => {
 
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 
+const SPA_ROUTE_RE = /^\/(?:products|services|plans|blog|about|contact|legal|solutions|p)(?:\/[^.]+)?\/?$/;
+app.get(SPA_ROUTE_RE, (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
 app.listen(PORT, HOST, () => {
   console.log(`Server running at http://${HOST}:${PORT}`);
 });

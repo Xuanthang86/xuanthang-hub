@@ -1,0 +1,382 @@
+import { apiFetch, loadSiteData, validateLeadInput } from '../shared.js';
+import { updateSeo } from './seo.js';
+import {
+  aboutView,
+  blogView,
+  contactView,
+  homeView,
+  legalView,
+  plansSection,
+  productsPageView,
+  projectDetailView,
+  renderFooterHtml,
+  servicesPageView,
+  solutionsPageView,
+  sortedProjects,
+  sortedSolutions,
+} from './views.js';
+
+const $ = (s) => document.querySelector(s);
+let D = null;
+let activeGroup = '';
+let searchQuery = '';
+let activeBlogCat = '';
+
+const CLEAN_PREFIXES = ['/products', '/p/', '/solutions', '/services', '/plans', '/blog', '/about', '/contact', '/legal'];
+
+function wireImageFallbacks() {
+  document.querySelectorAll('img[data-fallback-title]').forEach((img) => {
+    img.addEventListener(
+      'error',
+      () => {
+        const div = document.createElement('div');
+        div.className = 'media-fallback';
+        div.textContent = img.getAttribute('data-fallback-title') || 'Hình minh họa';
+        img.replaceWith(div);
+      },
+      { once: true }
+    );
+  });
+}
+
+function applyProjectFilters() {
+  const grid = $('#projects-grid');
+  if (!grid) return;
+  const q = searchQuery.trim().toLowerCase();
+  let shown = 0;
+  grid.querySelectorAll('.project-card').forEach((card) => {
+    const matchGroup = !activeGroup || card.dataset.group === activeGroup;
+    const matchSearch = !q || (card.dataset.search || '').includes(q);
+    const visible = matchGroup && matchSearch;
+    card.hidden = !visible;
+    if (visible) shown += 1;
+  });
+  const empty = $('#projects-empty');
+  if (empty) empty.hidden = shown > 0;
+}
+
+function updateActiveNav(route) {
+  const key =
+    route === 'p' || route === 'products'
+      ? 'products'
+      : ['solutions', 'services', 'plans', 'blog', 'about', 'contact'].includes(route)
+        ? route
+        : route === ''
+          ? 'home'
+          : '';
+  document.querySelectorAll('[data-nav]').forEach((el) => {
+    const isActive = el.getAttribute('data-nav') === key;
+    el.classList.toggle('is-active', isActive);
+    if (isActive) el.setAttribute('aria-current', 'page');
+    else el.removeAttribute('aria-current');
+  });
+}
+
+function closeMobileNav() {
+  const nav = $('#site-nav');
+  const toggle = $('#nav-toggle');
+  if (nav && toggle) {
+    nav.classList.remove('is-open');
+    toggle.setAttribute('aria-expanded', 'false');
+  }
+}
+
+function parseRoute() {
+  // Support legacy hash bookmarks (#/products -> /products)
+  if (window.location.hash.startsWith('#/')) {
+    const clean = window.location.hash.slice(1) || '/';
+    window.history.replaceState(null, '', clean);
+  }
+  const pathname = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+  const parts = pathname.split('/').filter(Boolean);
+  return { pathname, route: parts[0] || '', id: parts[1] || '' };
+}
+
+function navigate(url, replace = false) {
+  const target = url.startsWith('/') ? url : `/${url}`;
+  if (replace) window.history.replaceState(null, '', target);
+  else if (window.location.pathname !== target) window.history.pushState(null, '', target);
+  render();
+}
+
+function render() {
+  if (!D) return;
+  const { pathname, route, id } = parseRoute();
+  const s = D.settings || {};
+  const brandName = s.name || 'Xuân Thắng';
+  const appEl = $('#app');
+  let html = '';
+
+  if (route === 'products') {
+    html = productsPageView(D, activeGroup, searchQuery);
+    updateSeo(s, {
+      title: `Sản phẩm đã triển khai | ${brandName}`,
+      description: 'Khám phá 4 sản phẩm website và công cụ số độc lập: T Flora, DAD Explore, Autopost và Wanderer’s Journeys.',
+      path: '/products',
+      breadcrumbs: [
+        { name: 'Trang chủ', path: '/' },
+        { name: 'Sản phẩm', path: '/products' },
+      ],
+    });
+  } else if (route === 'p') {
+    const p = sortedProjects(D).find((x) => x.id === id);
+    if (p) {
+      html = projectDetailView(D, p);
+      updateSeo(s, {
+        title: `${p.title} | ${brandName}`,
+        description: p.desc,
+        image: p.img,
+        path: `/p/${p.id}`,
+        breadcrumbs: [
+          { name: 'Trang chủ', path: '/' },
+          { name: 'Sản phẩm', path: '/products' },
+          { name: p.title, path: `/p/${p.id}` },
+        ],
+      });
+    } else {
+      html = `<div class="empty-state"><h2>Không tìm thấy sản phẩm</h2><p>Sản phẩm không tồn tại hoặc đang tạm ẩn.</p><a class="btn btn-primary" href="/products">Quay lại danh sách</a></div>`;
+      updateSeo(s, { title: `Không tìm thấy | ${brandName}`, path: pathname });
+    }
+  } else if (route === 'solutions') {
+    html = solutionsPageView(D, id);
+    const sol = id ? sortedSolutions(D).find((x) => x.id === id) : null;
+    updateSeo(s, {
+      title: sol ? `${sol.title} | ${brandName}` : `Giải pháp số | ${brandName}`,
+      description: sol ? sol.summary : 'Các giải pháp website bán hàng, doanh nghiệp, du lịch và công cụ marketing cho hộ kinh doanh.',
+      image: sol?.img,
+      path: sol ? `/solutions/${sol.id}` : '/solutions',
+      breadcrumbs: [
+        { name: 'Trang chủ', path: '/' },
+        { name: 'Giải pháp', path: '/solutions' },
+        ...(sol ? [{ name: sol.title, path: `/solutions/${sol.id}` }] : []),
+      ],
+    });
+  } else if (route === 'services') {
+    html = servicesPageView(D);
+    updateSeo(s, {
+      title: `Dịch vụ thiết kế & triển khai | ${brandName}`,
+      description: 'Thiết kế website, xây dựng CMS, tối ưu SEO kỹ thuật, tích hợp AI và triển khai Cloudflare gọn nhẹ.',
+      path: '/services',
+      breadcrumbs: [
+        { name: 'Trang chủ', path: '/' },
+        { name: 'Dịch vụ', path: '/services' },
+      ],
+    });
+  } else if (route === 'plans') {
+    html = plansSection(D, true);
+    updateSeo(s, {
+      title: `Bảng giá & gói dịch vụ | ${brandName}`,
+      description: 'Các gói thiết kế website và giải pháp số minh bạch cho cá nhân, hộ kinh doanh và doanh nghiệp nhỏ.',
+      path: '/plans',
+      breadcrumbs: [
+        { name: 'Trang chủ', path: '/' },
+        { name: 'Bảng giá', path: '/plans' },
+      ],
+    });
+  } else if (route === 'blog') {
+    const res = blogView(D, id, activeBlogCat);
+    html = res.html;
+    if (res.post) {
+      updateSeo(s, {
+        title: res.post.seoTitle || `${res.post.title} | ${brandName}`,
+        description: res.post.seoDescription || res.post.excerpt,
+        image: res.post.img,
+        type: 'article',
+        path: `/blog/${res.post.id}`,
+        article: res.post,
+        breadcrumbs: [
+          { name: 'Trang chủ', path: '/' },
+          { name: 'Kiến thức', path: '/blog' },
+          { name: res.post.title, path: `/blog/${res.post.id}` },
+        ],
+      });
+    } else {
+      updateSeo(s, {
+        title: `Kiến thức & hướng dẫn | ${brandName}`,
+        description: 'Chia sẻ thực tế về website, quản trị, chi phí hạ tầng Cloudflare và công cụ số cho hộ kinh doanh.',
+        path: '/blog',
+        breadcrumbs: [
+          { name: 'Trang chủ', path: '/' },
+          { name: 'Kiến thức', path: '/blog' },
+        ],
+      });
+    }
+  } else if (route === 'about') {
+    html = aboutView(D);
+    updateSeo(s, {
+      title: `Giới thiệu | ${brandName}`,
+      description: s.tagline || 'Định hướng phát triển và năng lực triển khai website, công cụ số của Xuân Thắng.',
+      path: '/about',
+      breadcrumbs: [
+        { name: 'Trang chủ', path: '/' },
+        { name: 'Giới thiệu', path: '/about' },
+      ],
+    });
+  } else if (route === 'contact') {
+    html = contactView(D, id);
+    updateSeo(s, {
+      title: `Liên hệ tư vấn | ${brandName}`,
+      description: 'Gửi yêu cầu tư vấn thiết kế website, giải pháp bán hàng, du lịch hoặc công cụ hỗ trợ đăng bài.',
+      path: '/contact',
+      breadcrumbs: [
+        { name: 'Trang chủ', path: '/' },
+        { name: 'Liên hệ', path: '/contact' },
+      ],
+    });
+  } else if (route === 'legal') {
+    html = legalView(D);
+    updateSeo(s, {
+      title: `Điều khoản & chính sách bảo mật | ${brandName}`,
+      description: 'Quy định sử dụng, bảo mật thông tin khách hàng và nguyên tắc bàn giao dịch vụ.',
+      path: '/legal',
+      breadcrumbs: [
+        { name: 'Trang chủ', path: '/' },
+        { name: 'Chính sách', path: '/legal' },
+      ],
+    });
+  } else {
+    html = homeView(D, activeGroup, searchQuery);
+    updateSeo(s, { path: '/' });
+  }
+
+  appEl.innerHTML = html;
+  updateActiveNav(route);
+  closeMobileNav();
+  wireImageFallbacks();
+
+  const qInput = $('#q');
+  if (qInput) {
+    qInput.addEventListener('input', () => {
+      searchQuery = qInput.value;
+      applyProjectFilters();
+    });
+    document.querySelectorAll('[data-filter-group]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeGroup = btn.getAttribute('data-filter-group') || '';
+        document.querySelectorAll('[data-filter-group]').forEach((b) => {
+          b.classList.toggle('is-active', b === btn);
+          b.setAttribute('aria-pressed', String(b === btn));
+        });
+        applyProjectFilters();
+      });
+    });
+    applyProjectFilters();
+  }
+
+  document.querySelectorAll('[data-blog-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeBlogCat = btn.getAttribute('data-blog-cat') || '';
+      render();
+    });
+  });
+
+  const form = $('#lead-form');
+  if (form) {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = $('#lead-msg');
+      const submitBtn = $('#lead-submit');
+      const fd = new FormData(form);
+      const rawPayload = {
+        name: fd.get('name'),
+        phone: fd.get('phone'),
+        contact: fd.get('phone') || fd.get('zalo') || fd.get('email'),
+        zalo: fd.get('zalo'),
+        email: fd.get('email'),
+        customer_type: fd.get('customer_type'),
+        industry: fd.get('industry'),
+        pick: fd.get('pick'),
+        budget: fd.get('budget'),
+        timeline: fd.get('timeline'),
+        note: fd.get('note'),
+        consent: form.querySelector('#lead-consent')?.checked === true,
+      };
+      const checked = validateLeadInput(rawPayload);
+      if (!checked.ok) {
+        msg.className = 'form-feedback is-err';
+        msg.textContent = checked.error;
+        return;
+      }
+      submitBtn.disabled = true;
+      msg.className = 'form-feedback is-info';
+      msg.textContent = 'Đang gửi yêu cầu…';
+      try {
+        const res = await apiFetch('leads', checked.data);
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          msg.className = 'form-feedback is-ok';
+          msg.textContent = 'Đã nhận yêu cầu tư vấn. Cảm ơn bạn đã liên hệ!';
+          form.reset();
+        } else {
+          msg.className = 'form-feedback is-err';
+          msg.textContent = data.error || 'Chưa gửi được yêu cầu. Vui lòng thử lại.';
+        }
+      } catch {
+        msg.className = 'form-feedback is-err';
+        msg.textContent = 'Không thể kết nối máy chủ. Vui lòng thử lại sau.';
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  }
+
+  window.scrollTo({ top: 0, behavior: 'auto' });
+}
+
+function isSpaHref(href) {
+  if (!href) return false;
+  if (href === '/') return true;
+  if (href.startsWith('/admin') || href.startsWith('/api')) return false;
+  return CLEAN_PREFIXES.some((prefix) => href === prefix || href.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`));
+}
+
+function handleGlobalClick(e) {
+  const link = e.target.closest('a[href]');
+  if (!link) return;
+  if (link.target === '_blank' || link.hasAttribute('download')) return;
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+
+  const rawHref = link.getAttribute('href') || '';
+  if (rawHref.startsWith('#/')) {
+    e.preventDefault();
+    navigate(rawHref.slice(1));
+    return;
+  }
+  if (rawHref.startsWith('/') && isSpaHref(rawHref)) {
+    e.preventDefault();
+    navigate(rawHref);
+  }
+}
+
+async function init() {
+  const toggle = $('#nav-toggle');
+  if (toggle) {
+    toggle.addEventListener('click', () => {
+      const nav = $('#site-nav');
+      const open = nav.classList.toggle('is-open');
+      toggle.setAttribute('aria-expanded', String(open));
+    });
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMobileNav();
+  });
+  document.addEventListener('click', handleGlobalClick);
+  window.addEventListener('popstate', render);
+  window.addEventListener('hashchange', () => {
+    if (window.location.hash.startsWith('#/')) {
+      navigate(window.location.hash.slice(1), true);
+    }
+  });
+
+  try {
+    D = await loadSiteData();
+    const brandNameEl = $('#brand-name');
+    if (brandNameEl) brandNameEl.textContent = D.settings.name || 'Xuân Thắng';
+    $('#foot').innerHTML = renderFooterHtml(D);
+    render();
+  } catch {
+    $('#app').innerHTML = '<div class="empty-state"><h2>Chưa tải được dữ liệu</h2><p>Vui lòng tải lại trang sau ít phút.</p></div>';
+  }
+}
+
+init();
