@@ -25,10 +25,10 @@
     "primaryHoverColor": "#0875CE",
     "cyanColor": "#12A6C7",
     "darkColor": "#123F61",
-    "headerStartColor": "#0B6EC2",
-    "headerEndColor": "#0A7C93",
-    "footerStartColor": "#103A59",
-    "footerEndColor": "#0C6275",
+    "headerStartColor": "#17618F",
+    "headerEndColor": "#287889",
+    "footerStartColor": "#183F5B",
+    "footerEndColor": "#285B6D",
     "seoTitle": "Mạch Số | Thiết kế website, phần mềm quản lý và giải pháp số",
     "seoDescription": "Dịch vụ xây dựng website doanh nghiệp, website bán hàng, dịch vụ du lịch, hệ thống CMS/CRM, tích hợp AI và tự động hóa quy trình cho cá nhân, hộ kinh doanh và doanh nghiệp.",
     "ogImage": "/assets/brand/hero-platform.svg",
@@ -46,25 +46,80 @@
     "heroImageSub2": "",
     "maxHomeProjects": 3,
     "sections": [
-      { "id": "services", "label": "Các nhóm dịch vụ chính", "visible": true },
-      { "id": "capabilities", "label": "Năng lực và chức năng nền tảng", "visible": true },
-      { "id": "process", "label": "Quy trình xây dựng website", "visible": true },
-      { "id": "plans", "label": "Giới thiệu gói dịch vụ", "visible": true },
-      { "id": "products", "label": "Dự án tham khảo", "visible": true },
-      { "id": "solutions", "label": "Giải pháp theo nhu cầu (xem ở trang riêng)", "visible": false },
-      { "id": "faq", "label": "Câu hỏi thường gặp", "visible": true }
+      {
+        "id": "services",
+        "label": "Các nhóm dịch vụ chính",
+        "visible": true
+      },
+      {
+        "id": "capabilities",
+        "label": "Năng lực và chức năng nền tảng",
+        "visible": true
+      },
+      {
+        "id": "process",
+        "label": "Quy trình xây dựng website",
+        "visible": true
+      },
+      {
+        "id": "plans",
+        "label": "Giới thiệu gói dịch vụ",
+        "visible": true
+      },
+      {
+        "id": "products",
+        "label": "Dự án tham khảo",
+        "visible": true
+      },
+      {
+        "id": "solutions",
+        "label": "Giải pháp theo nhu cầu (xem ở trang riêng)",
+        "visible": false
+      },
+      {
+        "id": "faq",
+        "label": "Câu hỏi thường gặp",
+        "visible": true
+      }
     ]
   },
   "capabilities": [
-    { "title": "Thiết kế Responsive", "desc": "Hiển thị rõ ràng, thao tác thuận tiện trên điện thoại, tablet và máy tính để bàn." },
-    { "title": "Tối ưu SEO nền tảng", "desc": "Cấu trúc HTML sạch, title/description động, canonical, Open Graph, sitemap và robots.txt." },
-    { "title": "Hệ thống CMS tiếng Việt", "desc": "Chủ động cập nhật nội dung, dịch vụ, bảng giá, bài viết và hình ảnh mà không cần sửa code." },
-    { "title": "Quản lý nội dung linh hoạt", "desc": "Phân nhóm danh mục, bản nháp/xuất bản, ẩn/hiện section và sắp xếp thứ tự trực quan." },
-    { "title": "Biểu mẫu liên hệ & tư vấn", "desc": "Kiểm tra dữ liệu hợp lệ, chống gửi lặp, chống spam cơ bản và yêu cầu xác nhận đồng ý rõ ràng." },
-    { "title": "Quản lý khách hàng (CRM)", "desc": "Lưu trữ yêu cầu tư vấn tập trung, theo dõi trạng thái xử lý, ghi chú nội bộ và xuất CSV." },
-    { "title": "Bảo mật nhiều lớp", "desc": "HTTPS, băm mật khẩu, session có thời hạn, phân quyền RBAC backend, chống CSRF và XSS." },
-    { "title": "Tối ưu hiệu năng", "desc": "Mã nguồn gọn nhẹ, tải ảnh lười (lazy loading), tối ưu font và hạn chế tài nguyên thừa." },
-    { "title": "Tích hợp và mở rộng", "desc": "Kết nối Google Sheets, webhook, email thông báo hoặc API AI hợp lệ khi có nhu cầu." }
+    {
+      "title": "Thiết kế Responsive",
+      "desc": "Hiển thị rõ ràng, thao tác thuận tiện trên điện thoại, tablet và máy tính để bàn."
+    },
+    {
+      "title": "Tối ưu SEO nền tảng",
+      "desc": "Cấu trúc HTML sạch, title/description động, canonical, Open Graph, sitemap và robots.txt."
+    },
+    {
+      "title": "Hệ thống CMS tiếng Việt",
+      "desc": "Chủ động cập nhật nội dung, dịch vụ, bảng giá, bài viết và hình ảnh mà không cần sửa code."
+    },
+    {
+      "title": "Quản lý nội dung linh hoạt",
+      "desc": "Phân nhóm danh mục, bản nháp/xuất bản, ẩn/hiện section và sắp xếp thứ tự trực quan."
+    },
+    {
+      "title": "Biểu mẫu liên hệ & tư vấn",
+      "desc": "Kiểm tra dữ liệu hợp lệ, chống gửi lặp, chống spam cơ bản và yêu cầu xác nhận đồng ý rõ ràng."
+    },
+    {
+      "title": "Quản lý khách hàng (CRM)",
+      "desc": "Lưu trữ yêu cầu tư vấn tập trung, theo dõi trạng thái xử lý, ghi chú nội bộ và xuất CSV."
+    },
+    {
+      "title": "Bảo mật nhiều lớp",
+      "desc": "HTTPS, băm mật khẩu, session có thời hạn, phân quyền RBAC backend, chống CSRF và XSS."
+    },
+    {
+      "title": "Tối ưu hiệu năng",
+      "desc": "Mã nguồn gọn nhẹ, tải ảnh lười (lazy loading), tối ưu font và hạn chế tài nguyên thừa."
+    },
+    {
+      "title": "Tích hợp và mở rộng",
+      "desc": "Kết nối Google Sheets, webhook, email thông báo hoặc API AI hợp lệ khi có nhu cầu."
+    }
   ],
   "projects": [
     {
@@ -328,11 +383,19 @@
       "desc": "Xây dựng website doanh nghiệp hoàn chỉnh, chuẩn SEO, trình bày uy tín năng lực và thu nhận yêu cầu tư vấn.",
       "problem": "Khách hàng tìm kiếm trên Google hoặc nhận link qua Zalo cần thấy ngay thông tin minh bạch, chuyên nghiệp và kênh liên hệ rõ ràng.",
       "benefits": "Tăng độ tin cậy thương hiệu, chuẩn hóa thông tin dịch vụ và dễ dàng tự cập nhật bài viết, dự án qua CMS.",
-      "features": ["Trang chủ, giới thiệu, dịch vụ, dự án tham khảo và liên hệ", "Responsive tối ưu trên điện thoại, tablet và máy tính", "CMS tiếng Việt quản lý nội dung và hình ảnh", "Cấu hình HTTPS, SEO cơ bản, sitemap và robots.txt"],
+      "features": [
+        "Trang chủ, giới thiệu, dịch vụ, dự án tham khảo và liên hệ",
+        "Responsive tối ưu trên điện thoại, tablet và máy tính",
+        "CMS tiếng Việt quản lý nội dung và hình ảnh",
+        "Cấu hình HTTPS, SEO cơ bản, sitemap và robots.txt"
+      ],
       "fit": "Doanh nghiệp nhỏ và vừa, công ty dịch vụ, đơn vị tư vấn.",
       "scope": "Khảo sát nội dung, thiết kế giao diện, phát triển website hoàn chỉnh kèm CMS cơ bản và bàn giao tài liệu sử dụng.",
       "processNote": "Triển khai theo quy trình 7 bước: khảo sát, chốt phạm vi, thiết kế, lập trình & kiểm thử, triển khai tên miền và hướng dẫn quản trị.",
-      "relatedPlans": ["co-ban", "tieu-chuan"],
+      "relatedPlans": [
+        "co-ban",
+        "tieu-chuan"
+      ],
       "img": "/assets/brand/hero-platform.svg",
       "seoTitle": "Thiết kế website giới thiệu doanh nghiệp | Mạch Số",
       "seoDescription": "Dịch vụ xây dựng website doanh nghiệp hoàn chỉnh, responsive, có CMS tiếng Việt và cấu hình SEO chuẩn.",
@@ -346,11 +409,18 @@
       "desc": "Website xây dựng thương hiệu cá nhân, portfolio, tư vấn chuyên môn hoặc nhận đặt lịch làm việc.",
       "problem": "Hồ sơ phân tán trên mạng xã hội khó lưu trữ dài hạn và khó thể hiện đầy đủ năng lực chuyên môn.",
       "benefits": "Sở hữu địa chỉ trực tuyến chuyên nghiệp trên tên miền riêng, dễ chia sẻ khi hợp tác hoặc tìm kiếm khách hàng.",
-      "features": ["Giới thiệu hồ sơ, kỹ năng, dịch vụ và dự án tiêu biểu", "Chuyên mục bài viết chia sẻ kinh nghiệm", "Biểu mẫu liên hệ nhận tư vấn trực tiếp", "Trang quản trị cơ bản để tự cập nhật nội dung"],
+      "features": [
+        "Giới thiệu hồ sơ, kỹ năng, dịch vụ và dự án tiêu biểu",
+        "Chuyên mục bài viết chia sẻ kinh nghiệm",
+        "Biểu mẫu liên hệ nhận tư vấn trực tiếp",
+        "Trang quản trị cơ bản để tự cập nhật nội dung"
+      ],
       "fit": "Chuyên gia tư vấn, freelancer, người làm sáng tạo, cá nhân kinh doanh.",
       "scope": "Website gọn nhẹ, tốc độ tải nhanh, đầy đủ trang nền tảng và dễ mở rộng khi cần.",
       "processNote": "Thống nhất cấu trúc nội dung ngắn gọn trước khi thiết kế và hoàn thiện giao diện.",
-      "relatedPlans": ["co-ban"],
+      "relatedPlans": [
+        "co-ban"
+      ],
       "img": "/assets/brand/hero-platform.svg",
       "seoTitle": "Thiết kế website giới thiệu cá nhân | Mạch Số",
       "seoDescription": "Xây dựng website thương hiệu cá nhân, portfolio và tư vấn chuyên môn dễ quản trị trên tên miền riêng.",
@@ -364,11 +434,19 @@
       "desc": "Website trưng bày sản phẩm theo danh mục, hỗ trợ tìm kiếm nhanh, đặt hàng và quản lý dữ liệu khách hàng.",
       "problem": "Bán hàng hoàn toàn qua tin nhắn dễ sót thông tin, khó tra cứu giá và mất thời gian gửi lại hình ảnh từng sản phẩm.",
       "benefits": "Khách tự xem mẫu, lọc đúng nhu cầu và gửi yêu cầu đặt mua nhanh; chủ shop quản lý danh mục tập trung.",
-      "features": ["Danh mục sản phẩm, tìm kiếm và lọc cơ bản", "Trang chi tiết sản phẩm, hình ảnh và giá", "Biểu mẫu đặt hàng / hỏi mua lưu về quản trị", "Giao diện ưu tiên thao tác trên điện thoại"],
+      "features": [
+        "Danh mục sản phẩm, tìm kiếm và lọc cơ bản",
+        "Trang chi tiết sản phẩm, hình ảnh và giá",
+        "Biểu mẫu đặt hàng / hỏi mua lưu về quản trị",
+        "Giao diện ưu tiên thao tác trên điện thoại"
+      ],
       "fit": "Shop hoa tươi, quà tặng, thời trang, mỹ phẩm, thực phẩm và hộ kinh doanh bán lẻ.",
       "scope": "Tùy theo số lượng sản phẩm và quy trình xử lý đơn để tư vấn gói Tiêu chuẩn hoặc Nâng cao.",
       "processNote": "Rà soát danh mục sản phẩm thực tế, cấu trúc lọc và luồng đặt hàng trước khi triển khai.",
-      "relatedPlans": ["tieu-chuan", "nang-cao"],
+      "relatedPlans": [
+        "tieu-chuan",
+        "nang-cao"
+      ],
       "img": "/assets/brand/hero-platform.svg",
       "seoTitle": "Thiết kế website bán hàng chuyên nghiệp | Mạch Số",
       "seoDescription": "Xây dựng website bán hàng mobile-first, quản lý danh mục sản phẩm rõ ràng và dễ vận hành.",
@@ -382,11 +460,19 @@
       "desc": "Hệ thống bán hàng đầy đủ hơn với giỏ hàng, quản lý đơn hàng, biến thể sản phẩm và phân quyền nhân viên.",
       "problem": "Khi số lượng đơn và nhân viên tăng lên, quản lý thủ công dễ sai sót tồn kho, trạng thái đơn và lịch sử khách hàng.",
       "benefits": "Chuẩn hóa quy trình từ xem sản phẩm đến xử lý đơn hàng và báo cáo dữ liệu kinh doanh thực tế.",
-      "features": ["Danh mục, biến thể/thuộc tính và khuyến mãi khi cần", "Giỏ hàng, đặt hàng và quản lý trạng thái đơn", "Quản lý khách hàng (CRM) và phân quyền nhân viên", "Tư vấn phương án thanh toán & vận chuyển phù hợp"],
+      "features": [
+        "Danh mục, biến thể/thuộc tính và khuyến mãi khi cần",
+        "Giỏ hàng, đặt hàng và quản lý trạng thái đơn",
+        "Quản lý khách hàng (CRM) và phân quyền nhân viên",
+        "Tư vấn phương án thanh toán & vận chuyển phù hợp"
+      ],
       "fit": "Cửa hàng bán lẻ quy mô mở rộng, doanh nghiệp thương mại cần hệ thống đơn hàng tập trung.",
       "scope": "Khảo sát nghiệp vụ và lưu ý chủ sở hữu về nghĩa vụ thông báo/đăng ký TMĐT khi phát sinh giao dịch trực tuyến.",
       "processNote": "Chia giai đoạn triển khai rõ ràng để kiểm soát chất lượng và chi phí.",
-      "relatedPlans": ["nang-cao", "theo-yeu-cau"],
+      "relatedPlans": [
+        "nang-cao",
+        "theo-yeu-cau"
+      ],
       "img": "/assets/brand/hero-platform.svg",
       "seoTitle": "Xây dựng website thương mại điện tử | Mạch Số",
       "seoDescription": "Phát triển website TMĐT có giỏ hàng, quản lý đơn hàng, phân quyền RBAC và báo cáo cơ bản.",
@@ -400,11 +486,20 @@
       "desc": "Website giới thiệu dịch vụ chuyên môn, tour du lịch, vận chuyển hoặc cơ sở lưu trú kèm biểu mẫu đặt lịch.",
       "problem": "Khách hàng cần so sánh rõ lịch trình, phạm vi dịch vụ, mức giá và đánh giá trước khi liên hệ.",
       "benefits": "Tăng tỷ lệ khách gửi yêu cầu nhờ thông tin minh bạch, hỗ trợ song ngữ Việt – Anh khi đón khách quốc tế.",
-      "features": ["Trang dịch vụ / tour / hạng phòng chi tiết", "Hỗ trợ đa ngôn ngữ và tiền tệ khi cần", "FAQ dạng thu gọn và form đặt tư vấn/đặt lịch", "CMS quản lý nội dung, hình ảnh và bảng giá"],
+      "features": [
+        "Trang dịch vụ / tour / hạng phòng chi tiết",
+        "Hỗ trợ đa ngôn ngữ và tiền tệ khi cần",
+        "FAQ dạng thu gọn và form đặt tư vấn/đặt lịch",
+        "CMS quản lý nội dung, hình ảnh và bảng giá"
+      ],
       "fit": "Đơn vị tour địa phương, dịch vụ vận chuyển, lưu trú, spa, đào tạo và tư vấn.",
       "scope": "Cấu trúc trang linh hoạt theo hành trình khách hàng của từng ngành dịch vụ.",
       "processNote": "Thống nhất các thông tin cần hiển thị và biểu mẫu tiếp nhận trước khi thiết kế.",
-      "relatedPlans": ["co-ban", "tieu-chuan", "nang-cao"],
+      "relatedPlans": [
+        "co-ban",
+        "tieu-chuan",
+        "nang-cao"
+      ],
       "img": "/assets/brand/hero-platform.svg",
       "seoTitle": "Thiết kế website dịch vụ, du lịch và lưu trú | Mạch Số",
       "seoDescription": "Xây dựng website dịch vụ, tour du lịch và lưu trú rõ ràng, hỗ trợ song ngữ và đặt tư vấn trực tuyến.",
@@ -418,11 +513,18 @@
       "desc": "Khảo sát quy trình nghiệp vụ riêng để thiết kế, lập trình chức năng và kiến trúc phù hợp ngân sách.",
       "problem": "Các mẫu website có sẵn hoặc phần mềm đóng gói không đáp ứng đúng quy trình đặc thù hoặc dư thừa nhiều tính năng.",
       "benefits": "Xây dựng đúng thứ doanh nghiệp cần, dễ mở rộng từng giai đoạn và chủ động mã nguồn.",
-      "features": ["Khảo sát và tài liệu hóa phạm vi chức năng", "Thiết kế cơ sở dữ liệu và API an toàn", "Phát triển giao diện quản trị và người dùng đồng bộ", "Kiểm thử, triển khai và bàn giao tài liệu kỹ thuật"],
+      "features": [
+        "Khảo sát và tài liệu hóa phạm vi chức năng",
+        "Thiết kế cơ sở dữ liệu và API an toàn",
+        "Phát triển giao diện quản trị và người dùng đồng bộ",
+        "Kiểm thử, triển khai và bàn giao tài liệu kỹ thuật"
+      ],
       "fit": "Hộ kinh doanh và doanh nghiệp có quy trình riêng biệt.",
       "scope": "Báo giá riêng sau buổi trao đổi khảo sát chi tiết.",
       "processNote": "Xác nhận rõ phạm vi từng giai đoạn (MVP trước, mở rộng sau).",
-      "relatedPlans": ["theo-yeu-cau"],
+      "relatedPlans": [
+        "theo-yeu-cau"
+      ],
       "img": "/assets/brand/hero-platform.svg",
       "seoTitle": "Thiết kế website và phần mềm web theo yêu cầu | Mạch Số",
       "seoDescription": "Tư vấn kiến trúc và phát triển website, phần mềm web theo quy trình riêng của doanh nghiệp.",
@@ -436,11 +538,20 @@
       "desc": "Trang quản trị tiếng Việt để tự thêm/sửa trang, dịch vụ, sản phẩm, bảng giá, bài viết và hình ảnh.",
       "problem": "Phải nhờ kỹ thuật viên sửa từng dòng chữ hoặc đổi ảnh khiến việc cập nhật thông tin bị chậm trễ.",
       "benefits": "Chủ động vận hành website hàng ngày, không cần kiến thức lập trình.",
-      "features": ["Quản lý trang chủ, Hero và thứ tự các section", "Quản lý dịch vụ, giải pháp, bảng giá, dự án tham khảo", "Trình quản lý bài viết (nháp / xuất bản) và SEO từng trang", "Quản lý thư viện hình ảnh và kiểm tra nơi đang sử dụng"],
+      "features": [
+        "Quản lý trang chủ, Hero và thứ tự các section",
+        "Quản lý dịch vụ, giải pháp, bảng giá, dự án tham khảo",
+        "Trình quản lý bài viết (nháp / xuất bản) và SEO từng trang",
+        "Quản lý thư viện hình ảnh và kiểm tra nơi đang sử dụng"
+      ],
       "fit": "Mọi website cần cập nhật nội dung định kỳ.",
       "scope": "Tích hợp sẵn mức cơ bản từ gói Cơ bản và mở rộng đầy đủ ở gói Tiêu chuẩn trở lên.",
       "processNote": "Bàn giao kèm hướng dẫn thao tác thực tế từng mục trong trang quản trị.",
-      "relatedPlans": ["co-ban", "tieu-chuan", "nang-cao"],
+      "relatedPlans": [
+        "co-ban",
+        "tieu-chuan",
+        "nang-cao"
+      ],
       "img": "/assets/brand/hero-platform.svg",
       "seoTitle": "Xây dựng hệ thống quản trị nội dung CMS | Mạch Số",
       "seoDescription": "Trang quản trị CMS tiếng Việt giúp tự cập nhật nội dung, bảng giá, bài viết và hình ảnh an toàn.",
@@ -454,11 +565,19 @@
       "desc": "Lưu trữ tập trung yêu cầu tư vấn từ biểu mẫu, theo dõi trạng thái xử lý, ghi chú và lịch sử trao đổi.",
       "problem": "Tin nhắn và yêu cầu khách hàng nằm rải rác dễ bỏ sót hoặc không rõ ai đang phụ trách.",
       "benefits": "Không bỏ lỡ khách hàng tiềm năng, dễ theo dõi tiến độ tư vấn và xuất danh sách CSV an toàn.",
-      "features": ["Lưu leads tự động từ form liên hệ", "Tìm kiếm, lọc theo trạng thái và phân trang", "Ghi chú nội bộ, phân công người phụ trách và lịch sử trạng thái", "Xuất CSV chống công thức độc hại"],
+      "features": [
+        "Lưu leads tự động từ form liên hệ",
+        "Tìm kiếm, lọc theo trạng thái và phân trang",
+        "Ghi chú nội bộ, phân công người phụ trách và lịch sử trạng thái",
+        "Xuất CSV chống công thức độc hại"
+      ],
       "fit": "Hộ kinh doanh, đội ngũ bán hàng nhỏ và doanh nghiệp dịch vụ.",
       "scope": "Tùy chỉnh các trạng thái xử lý và quyền xem/xóa theo nhu cầu thực tế.",
       "processNote": "Thống nhất quy trình chăm sóc khách hàng trước khi cấu hình trạng thái.",
-      "relatedPlans": ["tieu-chuan", "nang-cao"],
+      "relatedPlans": [
+        "tieu-chuan",
+        "nang-cao"
+      ],
       "img": "/assets/brand/hero-platform.svg",
       "seoTitle": "Xây dựng hệ thống CRM quản lý khách hàng | Mạch Số",
       "seoDescription": "Quản lý yêu cầu tư vấn, trạng thái chăm sóc khách hàng, ghi chú và lịch sử ngay trong Admin website.",
@@ -472,11 +591,19 @@
       "desc": "Công cụ quản lý danh mục sản phẩm, giá, khuyến mãi và theo dõi trạng thái đơn hàng rõ ràng.",
       "problem": "Cập nhật giá và xử lý đơn bằng sổ tay hoặc file rời dễ nhầm lẫn khi có nhiều mẫu sản phẩm.",
       "benefits": "Dữ liệu sản phẩm đồng bộ giữa trang khách xem và trang quản trị, thuận tiện kiểm tra đơn hàng.",
-      "features": ["Thêm/sửa/ẩn sản phẩm và phân nhóm danh mục", "Cập nhật giá và trạng thái hiển thị", "Quản lý đơn hàng và thông tin người đặt", "Đồng bộ dữ liệu phục vụ báo cáo cơ bản"],
+      "features": [
+        "Thêm/sửa/ẩn sản phẩm và phân nhóm danh mục",
+        "Cập nhật giá và trạng thái hiển thị",
+        "Quản lý đơn hàng và thông tin người đặt",
+        "Đồng bộ dữ liệu phục vụ báo cáo cơ bản"
+      ],
       "fit": "Cửa hàng bán lẻ, shop quà tặng, đơn vị thương mại điện tử.",
       "scope": "Xác định rõ quy mô thuộc tính sản phẩm và trạng thái đơn trước khi lập trình.",
       "processNote": "Thử nghiệm luồng nhập sản phẩm và xử lý đơn thực tế trước khi bàn giao.",
-      "relatedPlans": ["nang-cao", "theo-yeu-cau"],
+      "relatedPlans": [
+        "nang-cao",
+        "theo-yeu-cau"
+      ],
       "img": "/assets/brand/hero-platform.svg",
       "seoTitle": "Chức năng quản lý sản phẩm và đơn hàng | Mạch Số",
       "seoDescription": "Xây dựng module quản lý sản phẩm, danh mục và đơn hàng gọn nhẹ, dễ dùng trên nền web.",
@@ -490,11 +617,19 @@
       "desc": "Tạo nhiều tài khoản với quyền hạn tách biệt (Super Admin, Admin, Quản lý nội dung, Sales) và nhật ký kiểm tra.",
       "problem": "Dùng chung một tài khoản quản trị gây rủi ro lộ mật khẩu, xóa nhầm dữ liệu và không biết ai đã thao tác.",
       "benefits": "Kiểm soát quyền truy cập ở tầng backend, khóa tài khoản hoặc thu hồi phiên tức thì khi nhân sự thay đổi.",
-      "features": ["Tạo/khóa/mở khóa tài khoản nhân viên", "Phân quyền theo module tại backend API", "Thu hồi phiên đăng nhập (session hash)", "Nhật ký thao tác quản trị (Audit Logs)"],
+      "features": [
+        "Tạo/khóa/mở khóa tài khoản nhân viên",
+        "Phân quyền theo module tại backend API",
+        "Thu hồi phiên đăng nhập (session hash)",
+        "Nhật ký thao tác quản trị (Audit Logs)"
+      ],
       "fit": "Cửa hàng và doanh nghiệp có từ 2 người trở lên cùng vận hành website.",
       "scope": "Tích hợp chuẩn xác vào API và cơ sở dữ liệu hiện có.",
       "processNote": "Thiết lập ma trận vai trò và kiểm thử chặn truy cập trái phép trước khi vận hành.",
-      "relatedPlans": ["nang-cao", "theo-yeu-cau"],
+      "relatedPlans": [
+        "nang-cao",
+        "theo-yeu-cau"
+      ],
       "img": "/assets/brand/hero-platform.svg",
       "seoTitle": "Quản lý nhân viên và phân quyền RBAC | Mạch Số",
       "seoDescription": "Hệ thống phân quyền đa vai trò bảo mật ở backend kèm nhật ký thao tác Audit Logs.",
@@ -508,11 +643,19 @@
       "desc": "Cải thiện bố cục, tốc độ tải, bổ sung trang quản trị, biểu mẫu tư vấn hoặc các tính năng còn thiếu.",
       "problem": "Website cũ tải chậm, hiển thị vỡ trên điện thoại, khó sửa nội dung hoặc không còn phù hợp định vị hiện tại.",
       "benefits": "Tận dụng lại dữ liệu và tên miền sẵn có, tránh phải đập bỏ toàn bộ khi không cần thiết.",
-      "features": ["Đánh giá hiện trạng mã nguồn, giao diện và bảo mật", "Tái cấu trúc layout và làm sạch CSS/JS thừa", "Bổ sung module CMS, CRM, trang dịch vụ hoặc pháp lý", "Kiểm thử hồi quy bảo vệ các chức năng đang chạy"],
+      "features": [
+        "Đánh giá hiện trạng mã nguồn, giao diện và bảo mật",
+        "Tái cấu trúc layout và làm sạch CSS/JS thừa",
+        "Bổ sung module CMS, CRM, trang dịch vụ hoặc pháp lý",
+        "Kiểm thử hồi quy bảo vệ các chức năng đang chạy"
+      ],
       "fit": "Website đang hoạt động nhưng lỗi thời giao diện hoặc thiếu chức năng quản trị.",
       "scope": "Đọc mã nguồn thực tế trước khi đề xuất phương án nâng cấp phù hợp.",
       "processNote": "Sao lưu dữ liệu và giữ nguyên tính năng ổn định trong suốt quá trình nâng cấp.",
-      "relatedPlans": ["tieu-chuan", "theo-yeu-cau"],
+      "relatedPlans": [
+        "tieu-chuan",
+        "theo-yeu-cau"
+      ],
       "img": "/assets/brand/hero-platform.svg",
       "seoTitle": "Nâng cấp và tối ưu website hiện có | Mạch Số",
       "seoDescription": "Cải thiện giao diện, tốc độ, bảo mật và bổ sung tính năng quản trị cho website đang hoạt động.",
@@ -526,11 +669,19 @@
       "desc": "Chuẩn hóa trải nghiệm đọc, điều hướng, độ tương phản và khả năng sử dụng mượt mà trên mọi kích thước màn hình.",
       "problem": "Giao diện quá rối, tràn ngang trên điện thoại hoặc khó tìm nút liên hệ làm khách thoát trang sớm.",
       "benefits": "Trải nghiệm mạch lạc, nâng cao độ chuyên nghiệp và hỗ trợ khách gửi yêu cầu thuận tiện hơn.",
-      "features": ["Chuẩn hóa hệ thống màu sắc, chữ tiếng Việt và khoảng cách", "Tối ưu Responsive từ 320px đến 1920px", "Thu gọn danh sách dài bằng Accordion / collapsible", "Đảm bảo tương phản và điều hướng bằng bàn phím"],
+      "features": [
+        "Chuẩn hóa hệ thống màu sắc, chữ tiếng Việt và khoảng cách",
+        "Tối ưu Responsive từ 320px đến 1920px",
+        "Thu gọn danh sách dài bằng Accordion / collapsible",
+        "Đảm bảo tương phản và điều hướng bằng bàn phím"
+      ],
       "fit": "Website cần cải thiện khả năng đọc, trình bày dịch vụ và trải nghiệm di động.",
       "scope": "Rà soát luồng thao tác chính và tinh chỉnh giao diện Public/Admin.",
       "processNote": "Kiểm tra trực quan trên nhiều khung hình sau mỗi lần điều chỉnh.",
-      "relatedPlans": ["co-ban", "tieu-chuan"],
+      "relatedPlans": [
+        "co-ban",
+        "tieu-chuan"
+      ],
       "img": "/assets/brand/hero-platform.svg",
       "seoTitle": "Tối ưu UI/UX và thiết kế Responsive | Mạch Số",
       "seoDescription": "Chuẩn hóa giao diện thân thiện, dễ đọc và tương thích đa thiết bị cho website kinh doanh.",
@@ -544,11 +695,19 @@
       "desc": "Cấu hình title, description riêng từng trang, canonical, Open Graph, Twitter Card, sitemap, robots và Schema.org.",
       "problem": "Website nội dung tốt nhưng dùng chung một tiêu đề hoặc thiếu cấu trúc chuẩn khiến công cụ tìm kiếm khó lập chỉ mục.",
       "benefits": "Nền tảng SEO sạch, giúp từng trang dịch vụ, giải pháp và bài viết hiển thị rõ ràng khi chia sẻ hoặc tìm kiếm.",
-      "features": ["Title & Meta Description riêng cho từng route", "Thẻ Canonical, Open Graph và Twitter Card", "Structured Data (WebSite, Organization, BreadcrumbList, Article)", "Sitemap XML sạch và cấu hình robots.txt chuẩn"],
+      "features": [
+        "Title & Meta Description riêng cho từng route",
+        "Thẻ Canonical, Open Graph và Twitter Card",
+        "Structured Data (WebSite, Organization, BreadcrumbList, Article)",
+        "Sitemap XML sạch và cấu hình robots.txt chuẩn"
+      ],
       "fit": "Website dịch vụ, bán hàng và blog kiến thức muốn phát triển tìm kiếm tự nhiên.",
       "scope": "Tối ưu kỹ thuật trên mã nguồn; không cam kết thứ hạng ảo.",
       "processNote": "Kiểm tra cấu trúc heading, alt text và liên kết nội bộ sau khi cấu hình.",
-      "relatedPlans": ["co-ban", "tieu-chuan"],
+      "relatedPlans": [
+        "co-ban",
+        "tieu-chuan"
+      ],
       "img": "/assets/brand/hero-platform.svg",
       "seoTitle": "Tối ưu SEO kỹ thuật cho website | Mạch Số",
       "seoDescription": "Triển khai nền tảng SEO kỹ thuật sạch: metadata động, canonical, Open Graph, Schema.org và sitemap.",
@@ -562,11 +721,20 @@
       "desc": "Cải thiện Core Web Vitals, siết bảo mật biểu mẫu/API, sao lưu định kỳ và hỗ trợ kỹ thuật theo thỏa thuận.",
       "problem": "Website thiếu kiểm tra bảo mật hoặc không có bản sao lưu dễ gặp rủi ro khi bị spam hoặc lỗi vận hành.",
       "benefits": "Vận hành ổn định hơn, tải trang nhanh trên mạng di động và chủ động khôi phục dữ liệu khi cần.",
-      "features": ["Lazy loading ảnh, preload tài nguyên chính và tối ưu cache", "Security headers, CSRF, rate-limit và kiểm tra dữ liệu đầu vào", "Hướng dẫn sao lưu/khôi phục JSON & CSV an toàn", "Hỗ trợ kỹ thuật và rà soát lỗi theo thỏa thuận"],
+      "features": [
+        "Lazy loading ảnh, preload tài nguyên chính và tối ưu cache",
+        "Security headers, CSRF, rate-limit và kiểm tra dữ liệu đầu vào",
+        "Hướng dẫn sao lưu/khôi phục JSON & CSV an toàn",
+        "Hỗ trợ kỹ thuật và rà soát lỗi theo thỏa thuận"
+      ],
       "fit": "Doanh nghiệp và hộ kinh doanh cần vận hành website ổn định lâu dài.",
       "scope": "Thống nhất phạm vi bảo trì theo lần hoặc định kỳ.",
       "processNote": "Bàn giao báo cáo rà soát và khuyến nghị chi phí minh bạch.",
-      "relatedPlans": ["tieu-chuan", "nang-cao", "theo-yeu-cau"],
+      "relatedPlans": [
+        "tieu-chuan",
+        "nang-cao",
+        "theo-yeu-cau"
+      ],
       "img": "/assets/brand/hero-platform.svg",
       "seoTitle": "Tối ưu tốc độ, bảo mật và bảo trì website | Mạch Số",
       "seoDescription": "Cải thiện hiệu năng tải trang, tăng cường bảo mật API/Admin và hỗ trợ bảo trì website định kỳ.",
@@ -580,11 +748,19 @@
       "desc": "Kết nối API chính thức của các nhà cung cấp AI (Gemini, OpenAI, Claude) hỗ trợ biên tập hoặc xử lý nội dung.",
       "problem": "Các tác vụ soạn thảo mô tả, tóm tắt hoặc biên tập nội dung lặp lại tiêu tốn nhiều thời gian.",
       "benefits": "Tăng tốc độ chuẩn bị nội dung trong khi vẫn giữ bước con người kiểm duyệt trước khi xuất bản.",
-      "features": ["Kết nối API AI qua backend bảo mật (không lộ key ở trình duyệt)", "Cấu hình giới hạn sử dụng và kiểm soát chi phí", "Lưu bản nháp để người dùng duyệt trước khi đăng", "Tích hợp linh hoạt theo nhu cầu nghiệp vụ thực tế"],
+      "features": [
+        "Kết nối API AI qua backend bảo mật (không lộ key ở trình duyệt)",
+        "Cấu hình giới hạn sử dụng và kiểm soát chi phí",
+        "Lưu bản nháp để người dùng duyệt trước khi đăng",
+        "Tích hợp linh hoạt theo nhu cầu nghiệp vụ thực tế"
+      ],
       "fit": "Website có nhu cầu biên tập bài viết, mô tả sản phẩm hoặc hỗ trợ nội bộ.",
       "scope": "Chi phí API AI do khách hàng chủ động đứng tên và thanh toán theo mức sử dụng.",
       "processNote": "Không cam kết miễn phí vĩnh viễn đối với API trả phí của bên thứ ba.",
-      "relatedPlans": ["nang-cao", "theo-yeu-cau"],
+      "relatedPlans": [
+        "nang-cao",
+        "theo-yeu-cau"
+      ],
       "img": "/assets/brand/hero-platform.svg",
       "seoTitle": "Tích hợp AI cho website và công cụ nội bộ | Mạch Số",
       "seoDescription": "Tích hợp API Gemini, OpenAI, Claude bảo mật phía máy chủ hỗ trợ biên tập nội dung và vận hành.",
@@ -598,11 +774,19 @@
       "desc": "Đồng bộ yêu cầu tư vấn sang Google Sheets, email thông báo, webhook hoặc kết nối mạng xã hội qua API chính thức.",
       "problem": "Sao chép thủ công thông tin khách hàng từ website sang bảng tính hay nhóm làm việc dễ chậm trễ và sai sót.",
       "benefits": "Tự động chuyển tiếp thông tin ngay khi có yêu cầu mới, giảm thao tác lặp lại mỗi ngày.",
-      "features": ["Gửi thông báo webhook HTTPS (có kiểm tra chống SSRF)", "Đồng bộ dữ liệu sang Google Sheets hoặc email khi cấu hình", "Kết nối nền tảng mạng xã hội theo API chính thức được cấp quyền", "Ghi log lỗi để dễ theo dõi khi tích hợp gián đoạn"],
+      "features": [
+        "Gửi thông báo webhook HTTPS (có kiểm tra chống SSRF)",
+        "Đồng bộ dữ liệu sang Google Sheets hoặc email khi cấu hình",
+        "Kết nối nền tảng mạng xã hội theo API chính thức được cấp quyền",
+        "Ghi log lỗi để dễ theo dõi khi tích hợp gián đoạn"
+      ],
       "fit": "Hộ kinh doanh và doanh nghiệp nhỏ muốn kết nối website với công cụ đang dùng hàng ngày.",
       "scope": "Chỉ triển khai các tích hợp có đủ quyền xác thực và tuân thủ điều khoản nền tảng.",
       "processNote": "Kiểm tra giới hạn free tier của dịch vụ tích hợp trước khi vận hành chính thức.",
-      "relatedPlans": ["nang-cao", "theo-yeu-cau"],
+      "relatedPlans": [
+        "nang-cao",
+        "theo-yeu-cau"
+      ],
       "img": "/assets/brand/hero-platform.svg",
       "seoTitle": "Tích hợp Email, Google Sheets, Webhook & Tự động hóa | Mạch Số",
       "seoDescription": "Tự động hóa luồng dữ liệu từ website sang email, Google Sheets, webhook và API chính thức.",
@@ -741,13 +925,41 @@
     }
   ],
   "process": [
-    { "step": "01", "title": "Tiếp nhận nhu cầu", "desc": "Lắng nghe mục tiêu kinh doanh, loại website hoặc vấn đề vận hành bạn cần giải quyết." },
-    { "step": "02", "title": "Khảo sát và tư vấn", "desc": "Đề xuất cấu trúc trang, tính năng gọn nhẹ và phương án công nghệ phù hợp quy mô thực tế." },
-    { "step": "03", "title": "Thống nhất chức năng, phạm vi và báo giá", "desc": "Chốt rõ các hạng mục nằm trong phạm vi, tiến độ và khoản chi phí bên thứ ba nếu có." },
-    { "step": "04", "title": "Thiết kế giao diện", "desc": "Xây dựng bố cục sáng rõ, dễ đọc, đồng bộ thương hiệu và ưu tiên hiển thị di động." },
-    { "step": "05", "title": "Phát triển và kiểm thử", "desc": "Lập trình frontend, backend, cơ sở dữ liệu, phân quyền và kiểm tra kỹ trên nhiều thiết bị." },
-    { "step": "06", "title": "Triển khai và bàn giao", "desc": "Cấu hình tên miền, HTTPS, SEO nền tảng, bàn giao tài khoản quản trị và hướng dẫn sử dụng." },
-    { "step": "07", "title": "Hỗ trợ sau triển khai", "desc": "Hỗ trợ kỹ thuật, sao lưu định kỳ và nâng cấp tính năng mới theo thỏa thuận." }
+    {
+      "step": "01",
+      "title": "Tiếp nhận nhu cầu",
+      "desc": "Lắng nghe mục tiêu kinh doanh, loại website hoặc vấn đề vận hành bạn cần giải quyết."
+    },
+    {
+      "step": "02",
+      "title": "Khảo sát và tư vấn",
+      "desc": "Đề xuất cấu trúc trang, tính năng gọn nhẹ và phương án công nghệ phù hợp quy mô thực tế."
+    },
+    {
+      "step": "03",
+      "title": "Thống nhất chức năng, phạm vi và báo giá",
+      "desc": "Chốt rõ các hạng mục nằm trong phạm vi, tiến độ và khoản chi phí bên thứ ba nếu có."
+    },
+    {
+      "step": "04",
+      "title": "Thiết kế giao diện",
+      "desc": "Xây dựng bố cục sáng rõ, dễ đọc, đồng bộ thương hiệu và ưu tiên hiển thị di động."
+    },
+    {
+      "step": "05",
+      "title": "Phát triển và kiểm thử",
+      "desc": "Lập trình frontend, backend, cơ sở dữ liệu, phân quyền và kiểm tra kỹ trên nhiều thiết bị."
+    },
+    {
+      "step": "06",
+      "title": "Triển khai và bàn giao",
+      "desc": "Cấu hình tên miền, HTTPS, SEO nền tảng, bàn giao tài khoản quản trị và hướng dẫn sử dụng."
+    },
+    {
+      "step": "07",
+      "title": "Hỗ trợ sau triển khai",
+      "desc": "Hỗ trợ kỹ thuật, sao lưu định kỳ và nâng cấp tính năng mới theo thỏa thuận."
+    }
   ],
   "posts": [
     {
