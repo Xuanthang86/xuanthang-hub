@@ -1,6 +1,6 @@
-import { DEFAULT_BRAND, ROLE_LABELS, apiFetch, applyBrandTheme, hasPermission, loadSiteData, safeHref, setAssetAttr } from '../shared.js?v=20261225k';
+import { DEFAULT_BRAND, ROLE_LABELS, apiFetch, applyBrandTheme, hasPermission, loadCachedSiteData, loadSiteData, safeHref, setAssetAttr } from '../shared.js?v=20261225k';
 import { $, ADMIN_ICONS, clearToast, el, field, makePasswordField, openAdminModal, svgIcon, toast } from './dom.js?v=20261225k';
-import { renderHomeEditor, renderPlans, renderPosts, renderProjects, renderServices, renderSolutions } from './views-cms.js?v=20261225m';
+import { renderHomeEditor, renderPlans, renderPosts, renderProjects, renderServices, renderSolutions } from './views-cms.js?v=20261225o';
 import { renderLeads, renderOverview, renderAnalytics } from './views-crm.js?v=20261225n';
 import { renderMedia, renderSettings, renderSystem, renderUsers } from './views-system.js?v=20261225k';
 
@@ -442,16 +442,30 @@ async function readJsonSafe(res) {
   }
 }
 
+function describeRequestError(err) {
+  if (err?.name === 'AbortError') {
+    return 'Máy chủ phản hồi quá lâu. Vui lòng thử lại sau ít giây.';
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return 'Thiết bị đang ngoại tuyến. Vui lòng kiểm tra kết nối mạng và thử lại.';
+  }
+  return 'Không thể kết nối máy chủ. Vui lòng kiểm tra kết nối mạng hoặc thử lại.';
+}
+
 async function enterPanel(status, preloadedData = null) {
   hideBootLoader();
   state.currentUser = status.user || { id: 0, username: 'admin', display_name: 'Quản trị viên', role: 'super_admin' };
   state.currentMode = status.mode;
-  state.D = preloadedData || (await loadSiteData());
+  let siteData = preloadedData;
+  if (!siteData) {
+    siteData = await loadSiteData().catch(() => loadCachedSiteData());
+  }
+  state.D = siteData || { settings: {}, home: {}, services: [], solutions: [], plans: [], projects: [], posts: [], pages: [] };
   syncAdminBrand(state.D.settings);
 
   const [hRes, lRes] = await Promise.all([
-    apiFetch('admin/health', undefined, 8000).catch(() => null),
-    can('leads') ? apiFetch('admin/leads', undefined, 8000).catch(() => null) : Promise.resolve(null),
+    apiFetch('admin/health', undefined, 10000).catch(() => null),
+    can('leads') ? apiFetch('admin/leads', undefined, 10000).catch(() => null) : Promise.resolve(null),
   ]);
   if (hRes && hRes.ok) state.healthInfo = await hRes.json().catch(() => null);
   if (lRes && lRes.ok) state.leads = (await lRes.json().catch(() => [])) || [];
@@ -688,41 +702,58 @@ async function boot() {
         return;
       }
       resetPasswordVisibility();
-      await enterPanel(status);
-    } catch {
-      setAuthMessage('Không thể kết nối máy chủ. Vui lòng kiểm tra kết nối mạng hoặc thử lại.', true);
+      try {
+        await enterPanel(status);
+      } catch (panelErr) {
+        console.error('Admin enterPanel error:', panelErr);
+        toast('Đã đăng nhập nhưng một số dữ liệu giao diện gặp lỗi tải. Vui lòng tải lại trang.', true);
+      }
+    } catch (err) {
+      console.error('Admin auth error:', err);
+      setAuthMessage(describeRequestError(err), true);
     } finally {
       submitBtn.disabled = false;
       submitBtn.textContent = prevLabel;
     }
   });
 
+  let res;
+  let publicData = null;
   try {
-    const [publicData, res] = await Promise.all([
-      loadSiteData().catch(() => null),
+    [publicData, res] = await Promise.all([
+      loadSiteData().catch(() => loadCachedSiteData()),
       apiFetch('auth-status'),
     ]);
+  } catch (err) {
+    console.error('Admin boot auth-status error:', err);
     if (publicData?.settings) syncAdminBrand(publicData.settings);
-    const status = await readJsonSafe(res);
-    if (!res.ok || !status || typeof status !== 'object') {
-      showAuthScreen('login');
-      await applyRememberedToForm();
-      setAuthMessage(
-        status?.error || 'Máy chủ API chưa phản hồi đúng định dạng. Vui lòng kiểm tra cấu hình backend.',
-        true
-      );
-      return;
-    }
-    if (status.authenticated) {
-      await enterPanel(status, publicData);
-    } else {
-      showAuthScreen(status.mode === 'setup' ? 'setup' : status.mode || 'login');
-      await applyRememberedToForm();
-    }
-  } catch {
     showAuthScreen('login');
     await applyRememberedToForm();
-    setAuthMessage('Không thể kết nối máy chủ. Vui lòng kiểm tra kết nối mạng hoặc thử lại.', true);
+    setAuthMessage(describeRequestError(err), true);
+    return;
+  }
+
+  if (publicData?.settings) syncAdminBrand(publicData.settings);
+  const status = await readJsonSafe(res).catch(() => null);
+  if (!res.ok || !status || typeof status !== 'object') {
+    showAuthScreen('login');
+    await applyRememberedToForm();
+    setAuthMessage(
+      status?.error || 'Máy chủ API chưa phản hồi đúng định dạng. Vui lòng kiểm tra cấu hình backend.',
+      true
+    );
+    return;
+  }
+  if (status.authenticated) {
+    try {
+      await enterPanel(status, publicData);
+    } catch (panelErr) {
+      console.error('Admin boot enterPanel error:', panelErr);
+      toast('Không thể khởi tạo đầy đủ bảng điều khiển. Vui lòng tải lại trang.', true);
+    }
+  } else {
+    showAuthScreen(status.mode === 'setup' ? 'setup' : status.mode || 'login');
+    await applyRememberedToForm();
   }
 }
 

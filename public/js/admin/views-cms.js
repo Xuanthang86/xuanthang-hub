@@ -612,13 +612,16 @@ function buildQuoteDocumentHtml({ settings = {}, mode = 'single', activePlan = n
           ? `<ul class="feat-list">${featList.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>`
           : '';
         return `<tr>
-          <td class="col-num">${idx + 1}</td>
+          <td class="col-num" data-label="STT">${idx + 1}</td>
           <td class="col-item">
-            <div class="plan-row-name">${esc(plan.name || 'Gói dịch vụ')}${plan.hot ? ' <span class="tag">Phổ biến</span>' : ''}</div>
+            <div class="plan-row-head">
+              <span class="mobile-idx">#${idx + 1}</span>
+              <div class="plan-row-name">${esc(plan.name || 'Gói dịch vụ')}${plan.hot ? ' <span class="tag">Phổ biến</span>' : ''}</div>
+            </div>
             ${plan.desc ? `<div class="plan-row-desc">${esc(plan.desc)}</div>` : ''}
             ${featHtml}
           </td>
-          <td class="col-price">
+          <td class="col-price" data-label="Chi phí">
             <div class="price-strong">${esc(priceDisplay)}</div>
             ${vatSub}
           </td>
@@ -628,36 +631,46 @@ function buildQuoteDocumentHtml({ settings = {}, mode = 'single', activePlan = n
 
     bodySectionHtml = `
       <div class="section-label">Tổng hợp các gói dịch vụ &amp; chi phí tham khảo</div>
-      <table class="quote-table">
-        <thead>
-          <tr>
-            <th class="col-num">STT</th>
-            <th class="col-item">Gói dịch vụ &amp; hạng mục chính</th>
-            <th class="col-price">Chi phí</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${rowsHtml || '<tr><td colspan="3" class="empty-row">Chưa có gói dịch vụ nào để xuất báo giá.</td></tr>'}
-        </tbody>
-      </table>
+      <div class="table-wrap">
+        <table class="quote-table">
+          <thead>
+            <tr>
+              <th class="col-num">STT</th>
+              <th class="col-item">Gói dịch vụ &amp; hạng mục chính</th>
+              <th class="col-price">Chi phí</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml || '<tr><td colspan="3" class="empty-row">Chưa có gói dịch vụ nào để xuất báo giá.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
     `;
   } else {
     const t = calcPricingTotals(draft || buildDefaultPricingDraft(activePlan));
     const itemRows = [];
     itemRows.push(`<tr>
-      <td class="col-num">1</td>
+      <td class="col-num" data-label="STT">1</td>
       <td class="col-item">
-        <div class="plan-row-name">Chi phí nền gói ${esc(activePlan?.name || 'Gói dịch vụ')}</div>
+        <div class="plan-row-head">
+          <span class="mobile-idx">#1</span>
+          <div class="plan-row-name">Chi phí nền gói ${esc(activePlan?.name || 'Gói dịch vụ')}</div>
+        </div>
         ${activePlan?.desc ? `<div class="plan-row-desc">${esc(activePlan.desc)}</div>` : ''}
       </td>
-      <td class="col-price">${esc(formatVnd(t.basePrice))}</td>
+      <td class="col-price" data-label="Đơn giá"><div class="price-strong">${esc(formatVnd(t.basePrice))}</div></td>
     </tr>`);
 
     t.includedItems.forEach((it, idx) => {
       itemRows.push(`<tr>
-        <td class="col-num">${idx + 2}</td>
-        <td class="col-item">${esc(it.name.trim())}</td>
-        <td class="col-price">${it.price > 0 ? esc(formatVnd(it.price)) : '<span class="muted-cell">Đã gồm trong gói</span>'}</td>
+        <td class="col-num" data-label="STT">${idx + 2}</td>
+        <td class="col-item">
+          <div class="plan-row-head">
+            <span class="mobile-idx">#${idx + 2}</span>
+            <div class="plan-row-name">${esc(it.name.trim())}</div>
+          </div>
+        </td>
+        <td class="col-price" data-label="Đơn giá">${it.price > 0 ? `<div class="price-strong">${esc(formatVnd(it.price))}</div>` : '<span class="muted-cell">Đã gồm trong gói</span>'}</td>
       </tr>`);
     });
 
@@ -682,18 +695,20 @@ function buildQuoteDocumentHtml({ settings = {}, mode = 'single', activePlan = n
 
     bodySectionHtml = `
       <div class="section-label">Chi tiết báo giá — Gói ${esc(activePlan?.name || 'Dịch vụ')}</div>
-      <table class="quote-table">
-        <thead>
-          <tr>
-            <th class="col-num">STT</th>
-            <th class="col-item">Hạng mục / Chức năng triển khai</th>
-            <th class="col-price">Đơn giá (VNĐ)</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${itemRows.join('')}
-        </tbody>
-      </table>
+      <div class="table-wrap">
+        <table class="quote-table">
+          <thead>
+            <tr>
+              <th class="col-num">STT</th>
+              <th class="col-item">Hạng mục / Chức năng triển khai</th>
+              <th class="col-price">Đơn giá (VNĐ)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${itemRows.join('')}
+          </tbody>
+        </table>
+      </div>
       ${extraNote}
       <div class="summary-wrap">
         <div class="summary-card">
@@ -707,6 +722,7 @@ function buildQuoteDocumentHtml({ settings = {}, mode = 'single', activePlan = n
 <html lang="vi">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Báo giá ${esc(brandName)} - ${esc(quoteCode)}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -811,12 +827,17 @@ function buildQuoteDocumentHtml({ settings = {}, mode = 'single', activePlan = n
       color: ${dark};
       margin: 8px 0 10px;
     }
-    .quote-table {
+    .table-wrap {
       width: 100%;
-      border-collapse: collapse;
       border: 1px solid #d9e6f2;
       border-radius: 8px;
       overflow: hidden;
+      background: #ffffff;
+    }
+    .quote-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 0;
     }
     .quote-table thead th {
       background: ${dark};
@@ -831,14 +852,30 @@ function buildQuoteDocumentHtml({ settings = {}, mode = 'single', activePlan = n
       border-top: 1px solid #e5eef7;
       vertical-align: top;
       font-size: 12.5px;
+      overflow-wrap: break-word;
+    }
+    .quote-table tbody tr:first-child td {
+      border-top: 0;
     }
     .quote-table tbody tr:nth-child(even) td {
       background: #fafdff;
     }
     .col-num { width: 46px; text-align: center !important; color: #526a80; font-weight: 600; }
-    .col-price { width: 170px; text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .col-price { width: 165px; text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .plan-row-head { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+    .mobile-idx {
+      display: none;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: ${primary};
+      background: #e6f2fe;
+      padding: 1px 6px;
+      border-radius: 999px;
+      line-height: 1.4;
+      flex-shrink: 0;
+    }
     .plan-row-name { font-weight: 700; color: ${dark}; margin-bottom: 2px; }
-    .plan-row-desc { font-size: 11.5px; color: #4f687e; margin-top: 2px; }
+    .plan-row-desc { font-size: 11.5px; color: #4f687e; margin-top: 3px; line-height: 1.5; }
     .tag {
       display: inline-block;
       margin-left: 6px;
@@ -849,6 +886,7 @@ function buildQuoteDocumentHtml({ settings = {}, mode = 'single', activePlan = n
       font-size: 10px;
       font-weight: 700;
       vertical-align: middle;
+      white-space: nowrap;
     }
     .feat-list {
       margin: 6px 0 0;
@@ -857,7 +895,7 @@ function buildQuoteDocumentHtml({ settings = {}, mode = 'single', activePlan = n
       color: #2f4960;
       line-height: 1.5;
     }
-    .feat-list li { margin-bottom: 2px; }
+    .feat-list li { margin-bottom: 3px; }
     .price-strong { font-weight: 700; color: ${dark}; font-size: 13px; }
     .sub-note { font-size: 10.5px; color: #546e85; margin-top: 2px; }
     .muted-cell { font-size: 11.5px; color: #5a7288; font-style: italic; }
@@ -869,6 +907,7 @@ function buildQuoteDocumentHtml({ settings = {}, mode = 'single', activePlan = n
       background: #f8fbff;
       border: 1px solid #dfeaf4;
     }
+    .extra-box .section-label { margin-top: 0; }
     .summary-wrap {
       display: flex;
       justify-content: flex-end;
@@ -876,6 +915,7 @@ function buildQuoteDocumentHtml({ settings = {}, mode = 'single', activePlan = n
     }
     .summary-card {
       width: 340px;
+      max-width: 100%;
       border: 1px solid #d5e5f5;
       border-radius: 8px;
       overflow: hidden;
@@ -891,6 +931,7 @@ function buildQuoteDocumentHtml({ settings = {}, mode = 'single', activePlan = n
       font-size: 12.5px;
       font-variant-numeric: tabular-nums;
     }
+    .sum-row strong { white-space: nowrap; flex-shrink: 0; }
     .sum-row:last-child { border-bottom: 0; }
     .sum-row.is-discount strong { color: #168653; }
     .sum-row.is-total {
@@ -910,6 +951,7 @@ function buildQuoteDocumentHtml({ settings = {}, mode = 'single', activePlan = n
       color: #365067;
       white-space: pre-line;
       line-height: 1.6;
+      overflow-wrap: break-word;
     }
     .sign-grid {
       display: grid;
@@ -937,9 +979,173 @@ function buildQuoteDocumentHtml({ settings = {}, mode = 'single', activePlan = n
       text-align: center;
       font-size: 10.5px;
       color: #5b7388;
+      overflow-wrap: break-word;
+    }
+    @media screen and (max-width: 600px) {
+      .sheet {
+        padding: 14px 12px 22px;
+      }
+      .top-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding-bottom: 12px;
+      }
+      .brand-col {
+        max-width: 100%;
+      }
+      .brand-logo {
+        height: 38px;
+        max-width: 190px;
+      }
+      .doc-col {
+        text-align: left;
+        padding-top: 10px;
+        border-top: 1px dashed #d5e5f5;
+      }
+      .doc-title {
+        font-size: 18px;
+        margin-bottom: 6px;
+      }
+      .doc-meta strong {
+        white-space: nowrap;
+      }
+      .meta-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+        margin: 14px 0 16px;
+      }
+      .info-box {
+        padding: 10px 12px;
+      }
+      .info-val {
+        overflow-wrap: break-word;
+      }
+      .table-wrap {
+        border: 0;
+        border-radius: 0;
+        overflow: visible;
+        background: transparent;
+      }
+      .quote-table,
+      .quote-table tbody {
+        display: block;
+        width: 100%;
+      }
+      .quote-table thead {
+        display: none;
+      }
+      .quote-table tbody tr {
+        display: block;
+        border: 1px solid #d5e5f5;
+        border-radius: 8px;
+        background: #ffffff;
+        margin-bottom: 10px;
+        overflow: hidden;
+      }
+      .quote-table tbody tr:last-child {
+        margin-bottom: 0;
+      }
+      .quote-table tbody tr:nth-child(even) td {
+        background: transparent;
+      }
+      .quote-table tbody td {
+        display: block;
+        width: 100% !important;
+        text-align: left !important;
+        padding: 10px 12px;
+        border-top: 0;
+        white-space: normal;
+      }
+      .quote-table tbody td.col-num {
+        display: none;
+      }
+      .mobile-idx {
+        display: inline-block;
+      }
+      .quote-table tbody td.col-item {
+        padding-bottom: 8px;
+      }
+      .quote-table tbody td.col-price {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        background: #f4f9fe !important;
+        border-top: 1px dashed #d5e5f5;
+        padding: 8px 12px;
+      }
+      .quote-table tbody td.col-price::before {
+        content: attr(data-label);
+        font-size: 11px;
+        font-weight: 600;
+        color: #526a80;
+        margin-right: auto;
+      }
+      .quote-table tbody td.col-price .sub-note {
+        width: 100%;
+        text-align: right;
+        margin-top: 0;
+      }
+      .tag {
+        margin-left: 0;
+      }
+      .extra-box {
+        padding: 10px 12px;
+      }
+      .summary-wrap {
+        display: block;
+        margin-top: 14px;
+      }
+      .summary-card {
+        width: 100%;
+      }
+      .sum-row {
+        padding: 8px 12px;
+        font-size: 12px;
+      }
+      .sum-row.is-total {
+        padding: 10px 12px;
+        font-size: 12.5px;
+      }
+      .sum-row.is-total strong {
+        font-size: 14px;
+      }
+      .note-box {
+        margin-top: 14px;
+        padding: 10px 12px;
+      }
+      .sign-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+        margin-top: 20px;
+      }
+      .sign-col {
+        padding: 12px;
+        border: 1px solid #e5eef7;
+        border-radius: 8px;
+        background: #fbfdff;
+      }
+      .sign-space {
+        height: 40px;
+      }
+      .doc-footer {
+        margin-top: 16px;
+        font-size: 10.5px;
+        line-height: 1.5;
+      }
     }
     @media print {
       .sheet { max-width: none; padding: 0; }
+      .top-bar { flex-direction: row; align-items: flex-start; }
+      .brand-col { max-width: 58%; }
+      .doc-col { text-align: right; border-top: 0; padding-top: 0; }
+      .meta-grid { grid-template-columns: 1fr 1fr; }
+      .summary-wrap { display: flex; justify-content: flex-end; }
+      .summary-card { width: 340px; }
+      .sign-grid { grid-template-columns: 1fr 1fr; }
+      .mobile-idx { display: none; }
       tr { page-break-inside: avoid; }
     }
   </style>
@@ -1179,11 +1385,12 @@ function openQuotePdfModal(state, { defaultMode = 'single', activePlan = null, d
   ];
 
   refreshPreview();
-  closeModal = openAdminModal({
+  const modal = openAdminModal({
     title: 'Xuất báo giá PDF gửi khách hàng',
     bodyNodes,
     maxWidth: '900px',
   });
+  closeModal = modal.close;
 }
 
 function buildPricingCalculator(state, items, saveContent) {
@@ -1220,7 +1427,6 @@ function buildPricingCalculator(state, items, saveContent) {
   const vatLabelEl = el('span', { text: 'Thuế VAT' });
   const vatValEl = el('span', { class: 'pricing-summary-val' });
   const totalValEl = el('strong', { class: 'pricing-total-value' });
-  const previewPriceEl = el('span', { class: 'field-hint' });
 
   const updateSummary = () => {
     const t = calcPricingTotals(draft);
@@ -1234,8 +1440,6 @@ function buildPricingCalculator(state, items, saveContent) {
     vatLabelEl.textContent = `Thuế VAT (${t.vatPercent}%)`;
     vatValEl.textContent = formatVnd(t.vatAmount);
     totalValEl.textContent = formatVnd(t.total);
-    const nextPriceText = activePlan.priceType === 'from' ? `Từ ${formatVnd(t.total)}` : formatVnd(t.total);
-    previewPriceEl.textContent = `Giá hiển thị nếu áp dụng (gồm VAT ${t.vatPercent}%): ${nextPriceText}`;
   };
 
   const baseIn = el('input', {
@@ -1517,7 +1721,6 @@ function buildPricingCalculator(state, items, saveContent) {
           el('span', { text: 'Tổng (gồm VAT)' }),
           totalValEl
         ),
-        previewPriceEl,
         el(
           'div',
           { class: 'pricing-summary-actions' },

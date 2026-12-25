@@ -851,29 +851,44 @@ export function renderSafeMarkdown(raw) {
   return out.join('\n');
 }
 
-export async function apiFetch(endpoint, body = undefined, timeoutMs = 10000) {
+export async function apiFetch(endpoint, body = undefined, timeoutMs = 15000) {
+  const isGet = body === undefined;
   const opts = {
     credentials: 'same-origin',
     headers: { 'X-Requested-With': 'xuanthang-hub' },
   };
-  if (body !== undefined) {
+  if (!isGet) {
     opts.method = 'POST';
     opts.headers['Content-Type'] = 'application/json';
     opts.body = JSON.stringify(body);
   }
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(`/api/${endpoint}`, { ...opts, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
+  const attempts = isGet ? 2 : 1;
+  let lastErr = null;
+  for (let i = 0; i < attempts; i += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(`/api/${endpoint}`, { ...opts, signal: controller.signal });
+      if (isGet && i < attempts - 1 && (res.status === 502 || res.status === 503 || res.status === 504)) {
+        await new Promise((r) => setTimeout(r, 400));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      lastErr = err;
+      if (!isGet || i >= attempts - 1) throw err;
+      await new Promise((r) => setTimeout(r, 400));
+    } finally {
+      clearTimeout(timer);
+    }
   }
+  throw lastErr || new Error('network_error');
 }
 
 const SITE_CACHE_KEY = 'ms_site_data_v1';
 const SITE_CACHE_TTL_MS = 5 * 60 * 1000;
 
-async function fetchWithTimeout(url, opts = {}, timeoutMs = 8000) {
+async function fetchWithTimeout(url, opts = {}, timeoutMs = 12000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -905,8 +920,17 @@ function saveCachedSiteData(data) {
 }
 
 export async function loadSiteData() {
+  const fetchSeed = async () => {
+    try {
+      const res = await fetchWithTimeout('/data/projects.config.json', { cache: 'default' });
+      if (res.ok) return res;
+    } catch {
+      // retry once below
+    }
+    return fetchWithTimeout('/data/projects.config.json', { cache: 'no-store' });
+  };
   const [seedRes, savedRes] = await Promise.all([
-    fetchWithTimeout('/data/projects.config.json', { cache: 'default' }),
+    fetchSeed(),
     fetchWithTimeout('/api/content', { cache: 'no-store' }).catch(() => null),
   ]);
   if (!seedRes.ok) throw new Error('seed_load_failed');
