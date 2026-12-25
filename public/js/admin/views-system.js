@@ -1,5 +1,5 @@
 import { DEFAULT_BRAND, ROLE_LABELS, USER_ROLES, apiFetch, getContrastRatio, isValidHexColor, loadSiteData, safeHref } from '../shared.js?v=20261225e';
-import { $, confirmActionButton, el, field, statusBadge, toast } from './dom.js?v=20261225e';
+import { $, confirmActionButton, el, field, makePasswordField, statusBadge, toast } from './dom.js?v=20261225h';
 
 export function renderMedia(state, refreshMedia) {
   const box = $('#tab-media');
@@ -27,7 +27,7 @@ export function renderMedia(state, refreshMedia) {
     el('p', { class: 'field-hint', style: 'margin:-6px 0 2px' }, 'Các trường có dấu ', el('span', { class: 'req-mark', 'aria-hidden': 'true', text: '*' }), ' là bắt buộc.'),
     el('div', { class: 'form-row-2' }, field('URL hình ảnh', urlIn, '', true), field('Tên ảnh', nameIn)),
     el('div', { class: 'form-row-2' }, field('Danh mục', catIn), field('Alt text (SEO)', altIn)),
-    el('button', { type: 'submit', class: 'btn btn-primary btn-sm', style: 'justify-self:start' }, 'Lưu vào thư viện')
+    el('div', { class: 'admin-form-actions' }, el('button', { type: 'submit', class: 'btn btn-primary btn-sm' }, 'Lưu vào thư viện'))
   );
 
   const qIn = el('input', { type: 'search', value: state.mediaSearch, placeholder: 'Tìm ảnh theo tên hoặc URL…' });
@@ -52,7 +52,7 @@ export function renderMedia(state, refreshMedia) {
                 await refreshMedia();
                 renderMedia(state, refreshMedia);
               } else toast(data.error || 'Không thể xóa ảnh đang sử dụng.', true);
-            })
+            }, `Bạn có chắc chắn muốn xóa ảnh "${m.name || m.url}" khỏi thư viện?`)
           )
         )
       );
@@ -64,12 +64,12 @@ export function renderMedia(state, refreshMedia) {
 
 export function renderUsers(state, refreshUsersAndAudit) {
   const box = $('#tab-users');
-  const uIn = el('input', { placeholder: 'ten-dang-nhap (ít nhất 3 ký tự)', required: true });
-  const dIn = el('input', { placeholder: 'Tên hiển thị' });
-  const eIn = el('input', { type: 'email', placeholder: 'Email (tùy chọn)' });
+  const uIn = el('input', { placeholder: 'Nhập tên đăng nhập (tối thiểu 3 ký tự)', autocomplete: 'off', required: true });
+  const dIn = el('input', { placeholder: 'Nhập tên hiển thị' });
+  const eIn = el('input', { type: 'email', placeholder: 'email@domain.com (tùy chọn)' });
   const rSel = el('select', {});
   USER_ROLES.forEach((r) => rSel.append(new Option(ROLE_LABELS[r], r)));
-  const pIn = el('input', { type: 'password', placeholder: 'Mật khẩu tối thiểu 10 ký tự', required: true });
+  const pIn = el('input', { type: 'password', placeholder: 'Tối thiểu 10 ký tự', autocomplete: 'new-password', required: true });
 
   const createForm = el('form', {
     class: 'editor-card stack-form',
@@ -90,30 +90,40 @@ export function renderUsers(state, refreshUsersAndAudit) {
     el('p', { class: 'field-hint', style: 'margin:-6px 0 2px' }, 'Các trường có dấu ', el('span', { class: 'req-mark', 'aria-hidden': 'true', text: '*' }), ' là bắt buộc.'),
     el('div', { class: 'form-row-2' }, field('Tên đăng nhập', uIn, '', true), field('Tên hiển thị', dIn)),
     el('div', { class: 'form-row-2' }, field('Vai trò', rSel, '', true), field('Email', eIn)),
-    field('Mật khẩu ban đầu', pIn, '', true),
-    el('button', { type: 'submit', class: 'btn btn-primary btn-sm', style: 'justify-self:start' }, 'Tạo tài khoản')
+    field('Mật khẩu ban đầu', makePasswordField(pIn, 'Hiện mật khẩu ban đầu'), '', true),
+    el('div', { class: 'admin-form-actions' }, el('button', { type: 'submit', class: 'btn btn-primary btn-sm' }, 'Tạo tài khoản'))
   );
 
   const userTable = el('div', { class: 'table-wrap', style: 'margin-bottom:20px' },
     el('table', { class: 'data-table' },
       el('thead', {}, el('tr', {}, el('th', { text: 'Tài khoản' }), el('th', { text: 'Vai trò' }), el('th', { text: 'Trạng thái' }), el('th', { text: 'Thao tác' }))),
-      el('tbody', {}, ...state.usersList.map((u) =>
-        el('tr', {},
-          el('td', {}, el('strong', { text: u.username }), el('div', { class: 'field-hint', text: u.display_name })),
+      el('tbody', {}, ...state.usersList.map((u) => {
+        const isProtected = Boolean(u.isPrimarySuperAdmin);
+        const isSelf = u.id === state.currentUser?.id;
+        return el('tr', {},
+          el('td', {},
+            el('div', { class: 'lead-btn-row' }, el('strong', { text: u.username }), isProtected ? statusBadge('Được bảo vệ') : null),
+            el('div', { class: 'field-hint', text: u.display_name })
+          ),
           el('td', { text: ROLE_LABELS[u.role] || u.role }),
           el('td', {}, statusBadge(u.active ? 'Đang hoạt động' : 'Đã khóa')),
           el('td', {}, el('div', { class: 'lead-btn-row' },
-            el('button', { type: 'button', class: 'btn btn-outline btn-sm', onClick: async () => {
-              const res = await apiFetch('admin/users/revoke', { id: u.id });
-              toast(res.ok ? 'Đã thu hồi toàn bộ phiên đăng nhập.' : 'Thao tác thất bại.', !res.ok);
-            } }, 'Thu hồi phiên'),
-            u.id !== state.currentUser?.id ? el('button', { type: 'button', class: 'btn btn-outline btn-sm', onClick: async () => {
+            isProtected && !isSelf
+              ? el('span', { class: 'field-hint', text: 'Tài khoản gốc được bảo vệ' })
+              : el('button', { type: 'button', class: 'btn btn-outline btn-sm', onClick: async () => {
+                  const res = await apiFetch('admin/users/revoke', { id: u.id });
+                  const data = await res.json().catch(() => ({}));
+                  toast(res.ok ? 'Đã thu hồi toàn bộ phiên đăng nhập.' : (data.error || 'Thao tác thất bại.'), !res.ok);
+                } }, 'Thu hồi phiên'),
+            !isSelf && !isProtected ? el('button', { type: 'button', class: 'btn btn-outline btn-sm', onClick: async () => {
               const res = await apiFetch('admin/users', { id: u.id, display_name: u.display_name, email: u.email, role: u.role, active: u.active ? 0 : 1 });
+              const data = await res.json().catch(() => ({}));
               if (res.ok) { toast('Đã cập nhật trạng thái tài khoản.'); await refreshUsersAndAudit(); renderUsers(state, refreshUsersAndAudit); }
+              else toast(data.error || 'Không thể cập nhật trạng thái.', true);
             } }, u.active ? 'Khóa' : 'Mở khóa') : null
           ))
-        )
-      ))
+        );
+      }))
     )
   );
 
@@ -359,22 +369,22 @@ export function renderSettings(state, saveContent) {
     field('SEO Title mặc định', fields.seoTitle),
     field('SEO Description mặc định', fields.seoDescription),
     el('div', { class: 'form-row-2' }, field('Ảnh Open Graph', fields.ogImage), field('Ghi chú chân trang', fields.footerNote)),
-    el('button', { type: 'submit', class: 'btn btn-primary btn-sm', style: 'justify-self:start' }, 'Lưu cài đặt')
+    el('div', { class: 'admin-form-actions' }, el('button', { type: 'submit', class: 'btn btn-primary btn-sm' }, 'Lưu cài đặt'))
   );
 
   const pageInputs = Object.entries(state.D.pages || {}).map(([title, content]) => {
-    const area = el('textarea', { rows: '4' });
+    const area = el('textarea', { class: 'legal-editor-area', rows: '7' });
     area.value = content || '';
     return { title, area };
   });
   const legalCard = el('div', { class: 'editor-card stack-form' },
     el('h2', { text: 'Trang pháp lý & chính sách' }),
     ...pageInputs.map((x) => field(x.title, x.area)),
-    el('button', { type: 'button', class: 'btn btn-primary btn-sm', style: 'justify-self:start', onClick: async () => {
+    el('div', { class: 'admin-form-actions' }, el('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: async () => {
       const next = {};
       for (const x of pageInputs) next[x.title] = x.area.value.trim();
       await saveContent('pages', next);
-    } }, 'Lưu trang pháp lý')
+    } }, 'Lưu trang pháp lý'))
   );
 
   box.replaceChildren(el('div', { class: 'editor-list' }, form, legalCard));

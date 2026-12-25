@@ -93,7 +93,7 @@
       "desc": "Cấu trúc HTML sạch, title/description động, canonical, Open Graph, sitemap và robots.txt."
     },
     {
-      "title": "Hệ thống CMS tiếng Việt",
+      "title": "Hệ thống CMS đa ngôn ngữ",
       "desc": "Chủ động cập nhật nội dung, dịch vụ, bảng giá, bài viết và hình ảnh mà không cần sửa code."
     },
     {
@@ -313,7 +313,7 @@
       "scope": "Khảo sát quy trình bán hàng, tư vấn tuân thủ pháp lý TMĐT khi có giao dịch trực tuyến và hướng dẫn vận hành.",
       "img": "/assets/tflora.jpg",
       "seoTitle": "Giải pháp website bán hàng và thương mại điện tử | Mạch Số",
-      "seoDescription": "Thiết kế website bán hàng và TMĐT có danh mục, giỏ hàng, quản lý đơn hàng và trang quản trị thân thiện tiếng Việt.",
+      "seoDescription": "Thiết kế website bán hàng và TMĐT có danh mục, giỏ hàng, quản lý đơn hàng và trang quản trị thân thiện, hỗ trợ đa ngôn ngữ.",
       "order": 5,
       "published": true
     },
@@ -386,7 +386,7 @@
       "features": [
         "Trang chủ, giới thiệu, dịch vụ, dự án tham khảo và liên hệ",
         "Responsive tối ưu trên điện thoại, tablet và máy tính",
-        "CMS tiếng Việt quản lý nội dung và hình ảnh",
+        "CMS quản lý nội dung và hình ảnh đa ngôn ngữ",
         "Cấu hình HTTPS, SEO cơ bản, sitemap và robots.txt"
       ],
       "fit": "Doanh nghiệp nhỏ và vừa, công ty dịch vụ, đơn vị tư vấn.",
@@ -398,7 +398,7 @@
       ],
       "img": "/assets/brand/hero-platform.svg",
       "seoTitle": "Thiết kế website giới thiệu doanh nghiệp | Mạch Số",
-      "seoDescription": "Dịch vụ xây dựng website doanh nghiệp hoàn chỉnh, responsive, có CMS tiếng Việt và cấu hình SEO chuẩn.",
+      "seoDescription": "Dịch vụ xây dựng website doanh nghiệp hoàn chỉnh, responsive, có CMS hỗ trợ đa ngôn ngữ và cấu hình SEO chuẩn.",
       "published": true,
       "order": 1
     },
@@ -535,7 +535,7 @@
       "id": "he-thong-cms",
       "group": "Quản trị và chức năng",
       "title": "Hệ thống quản trị CMS",
-      "desc": "Trang quản trị tiếng Việt để tự thêm/sửa trang, dịch vụ, sản phẩm, bảng giá, bài viết và hình ảnh.",
+      "desc": "Trang quản trị hỗ trợ đa ngôn ngữ để tự thêm/sửa trang, dịch vụ, sản phẩm, bảng giá, bài viết và hình ảnh.",
       "problem": "Phải nhờ kỹ thuật viên sửa từng dòng chữ hoặc đổi ảnh khiến việc cập nhật thông tin bị chậm trễ.",
       "benefits": "Chủ động vận hành website hàng ngày, không cần kiến thức lập trình.",
       "features": [
@@ -554,7 +554,7 @@
       ],
       "img": "/assets/brand/hero-platform.svg",
       "seoTitle": "Xây dựng hệ thống quản trị nội dung CMS | Mạch Số",
-      "seoDescription": "Trang quản trị CMS tiếng Việt giúp tự cập nhật nội dung, bảng giá, bài viết và hình ảnh an toàn.",
+      "seoDescription": "Trang quản trị CMS đa ngôn ngữ giúp tự cập nhật nội dung, bảng giá, bài viết và hình ảnh an toàn.",
       "published": true,
       "order": 7
     },
@@ -825,7 +825,21 @@
       "ctaLabel": "Nhận báo giá gói Cơ bản",
       "hot": false,
       "published": true,
-      "order": 1
+      "order": 1,
+      "pricing": {
+        "basePrice": 2500000,
+        "discountPercent": 0,
+        "items": [
+          { "name": "Website Public hoàn chỉnh (Trang chủ, Giới thiệu, Dịch vụ, Liên hệ, Chính sách)", "price": 1200000, "included": true },
+          { "name": "Giao diện Responsive tối ưu điện thoại, tablet và máy tính", "price": 600000, "included": true },
+          { "name": "Biểu mẫu liên hệ/tư vấn có kiểm tra dữ liệu và chống spam cơ bản", "price": 500000, "included": true },
+          { "name": "Trang quản trị cơ bản (tài khoản Admin, đổi mật khẩu, bảo vệ phiên)", "price": 600000, "included": true },
+          { "name": "Chủ động cập nhật thông tin website, nội dung chính và hình ảnh", "price": 400000, "included": true },
+          { "name": "Tiếp nhận và xem danh sách yêu cầu liên hệ trong quản trị", "price": 400000, "included": true },
+          { "name": "HTTPS, gắn tên miền riêng & SEO cơ bản (title, meta, sitemap, robots)", "price": 500000, "included": true },
+          { "name": "Tối ưu ảnh/tốc độ cơ bản, bảo mật nền tảng & bàn giao hướng dẫn", "price": 300000, "included": true }
+        ]
+      }
     },
     {
       "id": "tieu-chuan",
@@ -857,7 +871,20 @@
       "ctaLabel": "Nhận báo giá gói Tiêu chuẩn",
       "hot": true,
       "published": true,
-      "order": 2
+      "order": 2,
+      "pricing": {
+        "basePrice": 7000000,
+        "discountPercent": 0,
+        "items": [
+          { "name": "Mở rộng trang Dịch vụ chi tiết, Giải pháp, Dự án tham khảo & Bảng giá", "price": 1500000, "included": true },
+          { "name": "CMS quản lý nhiều nhóm nội dung động, ẩn/hiện & sắp xếp section", "price": 1500000, "included": true },
+          { "name": "Quản lý thư viện Media (kiểm tra nơi sử dụng, alt text SEO)", "price": 800000, "included": true },
+          { "name": "Chuyên mục Kiến thức / Blog (lọc danh mục, SEO riêng từng bài)", "price": 1200000, "included": true },
+          { "name": "Quản lý khách hàng tiềm năng (CRM): tìm kiếm, lọc, ghi chú & xuất CSV", "price": 1500000, "included": true },
+          { "name": "SEO kỹ thuật nâng cao (Schema.org, Open Graph, canonical động)", "price": 800000, "included": true },
+          { "name": "Thống kê truy cập nội bộ cơ bản & biểu mẫu tư vấn tùy chỉnh", "price": 700000, "included": true }
+        ]
+      }
     },
     {
       "id": "nang-cao",
@@ -889,7 +916,20 @@
       "ctaLabel": "Nhận báo giá gói Nâng cao",
       "hot": false,
       "published": true,
-      "order": 3
+      "order": 3,
+      "pricing": {
+        "basePrice": 15000000,
+        "discountPercent": 0,
+        "items": [
+          { "name": "Website bán hàng / dịch vụ chuyên sâu theo quy trình thực tế", "price": 3000000, "included": true },
+          { "name": "Quản lý danh mục, sản phẩm/dịch vụ & biến thể thuộc tính", "price": 2500000, "included": true },
+          { "name": "Giỏ hàng, đặt hàng & theo dõi trạng thái đơn hàng", "price": 3000000, "included": true },
+          { "name": "CRM nâng cao kèm lịch sử trạng thái & phân công người phụ trách", "price": 1500000, "included": true },
+          { "name": "Phân quyền nhiều vai trò (RBAC) & nhật ký hoạt động (Audit Logs)", "price": 2000000, "included": true },
+          { "name": "Báo cáo & thống kê dữ liệu vận hành", "price": 1500000, "included": true },
+          { "name": "Tích hợp dịch vụ ngoài (Email, Google Sheets, Webhook, API AI hợp lệ)", "price": 2500000, "included": false }
+        ]
+      }
     },
     {
       "id": "theo-yeu-cau",
@@ -921,7 +961,19 @@
       "ctaLabel": "Đặt lịch trao đổi",
       "hot": false,
       "published": true,
-      "order": 4
+      "order": 4,
+      "pricing": {
+        "basePrice": 20000000,
+        "discountPercent": 0,
+        "items": [
+          { "name": "Khảo sát quy trình vận hành & phân tích yêu cầu chi tiết", "price": 3000000, "included": true },
+          { "name": "Thiết kế kiến trúc dữ liệu, API & phân quyền riêng", "price": 5000000, "included": true },
+          { "name": "Phát triển chức năng nghiệp vụ đặc thù theo từng giai đoạn", "price": 8000000, "included": true },
+          { "name": "Tích hợp hệ thống hiện có hoặc API bên thứ ba hợp lệ", "price": 4000000, "included": false },
+          { "name": "Tối ưu hiệu năng, kiểm thử bảo mật & tài liệu bàn giao", "price": 3000000, "included": true },
+          { "name": "Gói hỗ trợ vận hành & bảo trì sau triển khai (tùy chọn)", "price": 2000000, "included": false }
+        ]
+      }
     }
   ],
   "process": [
@@ -1012,7 +1064,7 @@
     }
   ],
   "pages": {
-    "Chính sách bảo mật": "Website chỉ thu thập thông tin liên hệ mà người dùng chủ động gửi qua biểu mẫu tư vấn (họ tên, số điện thoại/Zalo/email, loại hình, nhu cầu, ngân sách dự kiến và mô tả ngắn). Thông tin không được bán hoặc chia sẻ cho bên thứ ba phục vụ quảng cáo.\n\nNếu người dùng đồng ý ở thanh tùy chọn thống kê, website ghi nhận sự kiện nội bộ ẩn danh (loại trang đã xem, tên miền nguồn truy cập, nhóm thiết bị desktop/tablet/mobile, thao tác nhấn nút tư vấn). Hệ thống KHÔNG lưu địa chỉ IP gốc, KHÔNG lưu tham số URL nhạy cảm, KHÔNG lưu nội dung form vào thống kê và tự động loại bỏ bản ghi cũ hơn 180 ngày.\n\nHạ tầng kỹ thuật áp dụng mã hóa HTTPS, kiểm soát truy cập theo vai trò (RBAC), lưu trữ có giới hạn quyền và ghi nhận nhật ký thao tác đối với tài khoản quản trị.",
+    "Chính sách bảo mật": "Website chỉ thu thập thông tin liên hệ mà người dùng chủ động gửi qua biểu mẫu tư vấn (họ tên, số điện thoại/Zalo/email, loại hình, nhu cầu, ngân sách dự kiến và mô tả ngắn). Thông tin không được bán hoặc chia sẻ cho bên thứ ba phục vụ quảng cáo.\n\nĐối với thống kê vận hành nội bộ, website chỉ ghi nhận các sự kiện ẩn danh (loại trang đã xem, tên miền nguồn truy cập, nhóm thiết bị desktop/tablet/mobile, thao tác nhấn nút tư vấn). Hệ thống KHÔNG lưu địa chỉ IP gốc, KHÔNG lưu tham số URL nhạy cảm, KHÔNG lưu nội dung form vào thống kê và tự động loại bỏ bản ghi cũ hơn 180 ngày.\n\nHạ tầng kỹ thuật áp dụng mã hóa HTTPS, kiểm soát truy cập theo vai trò (RBAC), lưu trữ có giới hạn quyền và ghi nhận nhật ký thao tác đối với tài khoản quản trị.",
     "Chính sách bảo vệ dữ liệu cá nhân": "Chính sách này được xây dựng theo tinh thần Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP:\n\n1. Mục đích xử lý: Phản hồi yêu cầu tư vấn, báo giá và trao đổi phạm vi kỹ thuật theo yêu cầu chủ động của người gửi.\n2. Căn cứ xử lý: Sự đồng ý rõ ràng (không tự động tích chọn) của chủ thể dữ liệu trước khi gửi biểu mẫu. Việc đồng ý nhận tin tức/ưu đãi được tách riêng và hoàn toàn không bắt buộc.\n3. Thời hạn lưu trữ: Lưu trữ trong thời gian cần thiết để phục vụ tư vấn/chăm sóc khách hàng hoặc đến khi chủ thể dữ liệu yêu cầu xóa.\n4. Quyền của chủ thể dữ liệu: Bạn có quyền yêu cầu được biết, truy cập, chỉnh sửa, rút lại sự đồng ý hoặc yêu cầu xóa dữ liệu cá nhân của mình thông qua kênh liên hệ chính thức của website.",
     "Điều khoản sử dụng": "Website này giới thiệu dịch vụ xây dựng website, phần mềm, giải pháp số, các dự án tham khảo và tiếp nhận yêu cầu tư vấn. Website hiện không vận hành như sàn giao dịch thương mại điện tử trung gian và không thực hiện thanh toán trực tuyến tự động.\n\nMọi phạm vi công việc, tiến độ, chi phí triển khai và các khoản phát sinh bên thứ ba (tên miền, API AI, lưu trữ khi vượt hạn mức) đều được xác nhận bằng văn bản trước khi thực hiện.",
     "Chính sách cookie": "Khu vực Public của website không sử dụng cookie quảng cáo hoặc trình theo dõi bên thứ ba (như Google Analytics hay Facebook Pixel).\n\nWebsite tôn trọng tín hiệu Do-Not-Track của trình duyệt và chỉ tạo mã phiên ngẫu nhiên tạm thời trong sessionStorage (tự xóa khi đóng tab) cho thống kê truy cập nội bộ ẩn danh.\n\nKhu vực quản trị (/admin) sử dụng cookie phiên thiết yếu (HttpOnly, SameSite) chỉ nhằm duy trì trạng thái đăng nhập bảo mật cho quản trị viên. Phiên đăng nhập tự hết hạn sau khoảng thời gian quy định hoặc khi người dùng đăng xuất.",

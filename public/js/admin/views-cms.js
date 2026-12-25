@@ -1,5 +1,5 @@
 import { PLAN_COMPARE_ROWS, PLAN_COMPARE_VALUES, PROJECT_STATUSES } from '../shared.js?v=20261225e';
-import { $, confirmActionButton, el, field, statusBadge, toast } from './dom.js?v=20261225e';
+import { $, confirmActionButton, el, field, statusBadge, toast } from './dom.js?v=20261225h';
 
 function collapsibleCard({ open = false, title, meta = '', badges = [], actions = [], body = [] }) {
   return el(
@@ -114,7 +114,7 @@ export function renderHomeEditor(state, saveContent) {
       el('div', { class: 'form-row-2' }, field('Ảnh phụ 1 (tùy chọn)', i2), field('Ảnh phụ 2 (tùy chọn)', i3)),
       el('h3', { text: 'Ẩn / hiện và sắp xếp các khu vực trang chủ' }),
       secList,
-      el('button', { type: 'submit', class: 'btn btn-primary btn-sm', style: 'justify-self:start' }, 'Lưu trang chủ')
+      el('div', { class: 'admin-form-actions' }, el('button', { type: 'submit', class: 'btn btn-primary btn-sm' }, 'Lưu trang chủ'))
     )
   );
 }
@@ -188,7 +188,7 @@ export function renderProjects(state, saveContent) {
         }, 'Lưu dự án'),
         confirmActionButton('Xóa', 'Xác nhận xóa', 'btn btn-danger btn-sm', async () => {
           if (await saveContent('projects', state.D.projects.filter((_, i) => i !== idx))) renderProjects(state, saveContent);
-        }),
+        }, `Bạn có chắc chắn muốn xóa dự án "${p.title || 'này'}"?`),
       ],
       body: [
         el('div', { class: 'form-row-2' }, field('Mã (slug)', idIn), field('Danh mục', grpIn)),
@@ -206,7 +206,12 @@ export function renderProjects(state, saveContent) {
   });
 
   box.replaceChildren(
-    el('div', { class: 'admin-toolbar' }, el('span', { class: 'muted', text: `${items.length} dự án tham khảo (trang chủ giới hạn tối đa theo cấu hình Hero)` }), addBtn),
+    el(
+      'div',
+      { class: 'admin-section-bar' },
+      el('div', { class: 'admin-section-heading' }, el('h2', { text: 'Quản lý Dự án tham khảo' }), el('span', { class: 'admin-count-badge', text: `${items.length} dự án` })),
+      addBtn
+    ),
     el('div', { class: 'editor-list' }, ...cards)
   );
 }
@@ -227,7 +232,12 @@ export function renderSolutions(state, saveContent) {
   }, '+ Thêm giải pháp');
 
   box.replaceChildren(
-    el('div', { class: 'admin-toolbar' }, el('span', { class: 'muted', text: `${items.length} nhóm giải pháp theo nhu cầu kinh doanh` }), addBtn),
+    el(
+      'div',
+      { class: 'admin-section-bar' },
+      el('div', { class: 'admin-section-heading' }, el('h2', { text: 'Quản lý Giải pháp' }), el('span', { class: 'admin-count-badge', text: `${items.length} nhóm giải pháp` })),
+      addBtn
+    ),
     el(
       'div',
       { class: 'editor-list' },
@@ -276,7 +286,7 @@ export function renderSolutions(state, saveContent) {
             }, 'Lưu giải pháp'),
             confirmActionButton('Xóa', 'Xác nhận xóa', 'btn btn-danger btn-sm', async () => {
               if (await saveContent('solutions', state.D.solutions.filter((_, i) => i !== idx))) renderSolutions(state, saveContent);
-            }),
+            }, `Bạn có chắc chắn muốn xóa giải pháp "${s.title || 'này'}"?`),
           ],
           body: [
             el('div', { class: 'form-row-2' }, field('Mã (slug)', idIn), field('Thứ tự', ordIn)),
@@ -371,7 +381,7 @@ export function renderServices(state, saveContent) {
           }, 'Lưu dịch vụ'),
           confirmActionButton('Xóa', 'Xác nhận xóa', 'btn btn-danger btn-sm', async () => {
             if (await saveContent('services', state.D.services.filter((_, i) => i !== idx))) renderServices(state, saveContent);
-          }),
+          }, `Bạn có chắc chắn muốn xóa dịch vụ "${s.title || 'này'}"?`),
         ],
         body: [
           el('div', { class: 'form-row-2' }, field('Mã slug (URL /services/...)', idIn), field('Thứ tự', ordIn)),
@@ -432,7 +442,13 @@ export function renderServices(state, saveContent) {
 
   drawList();
   box.replaceChildren(
-    el('div', { class: 'admin-toolbar' }, el('div', { class: 'admin-toolbar-group' }, qIn, gSel, countEl), addBtn),
+    el(
+      'div',
+      { class: 'admin-section-bar' },
+      el('div', { class: 'admin-section-heading' }, el('h2', { text: 'Quản lý Dịch vụ' }), el('span', { class: 'admin-count-badge', text: `${items.length} dịch vụ` })),
+      addBtn
+    ),
+    el('div', { class: 'admin-toolbar' }, el('div', { class: 'admin-toolbar-group' }, qIn, gSel, countEl)),
     listWrap
   );
 }
@@ -828,7 +844,12 @@ export function renderPlans(state, saveContent) {
   const calcCard = buildPricingCalculator(state, items, saveContent);
 
   box.replaceChildren(
-    el('div', { class: 'admin-toolbar' }, el('span', { class: 'muted', text: `${items.length} gói dịch vụ & ma trận so sánh 16 hạng mục` }), addBtn),
+    el(
+      'div',
+      { class: 'admin-section-bar' },
+      el('div', { class: 'admin-section-heading' }, el('h2', { text: 'Quản lý Bảng giá & Gói dịch vụ' }), el('span', { class: 'admin-count-badge', text: `${items.length} gói dịch vụ` })),
+      addBtn
+    ),
     calcCard,
     el(
       'div',
@@ -873,7 +894,7 @@ export function renderPlans(state, saveContent) {
         );
 
         return collapsibleCard({
-          open: idx === 0,
+          open: false,
           title: x.name || 'Gói dịch vụ',
           meta: `${x.price || 'Liên hệ báo giá'} · /plans`,
           badges: [x.hot ? statusBadge('Phổ biến') : null, statusBadge(x.published !== false ? 'Công khai' : 'Ẩn')],
@@ -908,7 +929,7 @@ export function renderPlans(state, saveContent) {
             }, 'Lưu gói'),
             confirmActionButton('Xóa', 'Xác nhận xóa', 'btn btn-danger btn-sm', async () => {
               if (await saveContent('plans', state.D.plans.filter((_, i) => i !== idx))) renderPlans(state, saveContent);
-            }),
+            }, `Bạn có chắc chắn muốn xóa gói "${x.name || 'này'}"?`),
           ],
           body: [
             el('div', { class: 'form-row-2' }, field('Mã (slug)', idIn), field('Thứ tự', ordIn)),
@@ -990,7 +1011,7 @@ export function renderPosts(state, saveContent) {
           }, 'Lưu bài viết'),
           confirmActionButton('Xóa', 'Xác nhận xóa', 'btn btn-danger btn-sm', async () => {
             if (await saveContent('posts', state.D.posts.filter((_, i) => i !== idx))) renderPosts(state, saveContent);
-          }),
+          }, `Bạn có chắc chắn muốn xóa bài viết "${x.title || 'này'}"?`),
         ],
         body: [
           el('div', { class: 'form-row-2' }, field('Slug', idIn), field('Danh mục', catIn)),
@@ -1036,7 +1057,13 @@ export function renderPosts(state, saveContent) {
 
   drawList();
   box.replaceChildren(
-    el('div', { class: 'admin-toolbar' }, el('div', { class: 'admin-toolbar-group' }, qIn, cSel, countEl), addBtn),
+    el(
+      'div',
+      { class: 'admin-section-bar' },
+      el('div', { class: 'admin-section-heading' }, el('h2', { text: 'Quản lý Kiến thức (Blog)' }), el('span', { class: 'admin-count-badge', text: `${items.length} bài viết` })),
+      addBtn
+    ),
+    el('div', { class: 'admin-toolbar' }, el('div', { class: 'admin-toolbar-group' }, qIn, cSel, countEl)),
     listWrap
   );
 }

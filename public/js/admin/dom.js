@@ -52,6 +52,8 @@ export const ADMIN_ICONS = {
   users: [['path', { d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' }]],
   settings: [['circle', { cx: 12, cy: 12, r: 3 }], ['path', { d: 'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z' }]],
   system: [['ellipse', { cx: 12, cy: 5, rx: 9, ry: 3 }], ['path', { d: 'M21 12c0 1.66-4 3-9 3s-9-1.34-9-3' }], ['path', { d: 'M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5' }]],
+  user: [['path', { d: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2' }], ['circle', { cx: 12, cy: 7, r: 4 }]],
+  shield: [['path', { d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' }]],
 };
 
 export function toast(msg, isError = false) {
@@ -75,31 +77,143 @@ export function field(label, input, hint = '', required = false) {
 export function statusBadge(status) {
   const s = String(status || '');
   let cls = 'badge badge-neutral';
-  if (['Đã triển khai', 'Đang vận hành', 'Chốt', 'Đang hoạt động', 'Công khai'].includes(s)) cls = 'badge badge-success';
+  if (['Đã triển khai', 'Đang vận hành', 'Chốt', 'Đang hoạt động', 'Công khai', 'Được bảo vệ'].includes(s)) cls = 'badge badge-success';
   else if (['Mới', 'Đã báo giá', 'Nổi bật', 'Phổ biến'].includes(s)) cls = 'badge badge-blue';
   else if (['Đang phát triển', 'Đã tiếp nhận', 'Đang tư vấn', 'Đang khảo sát', 'Đang thương lượng', 'Nháp'].includes(s)) cls = 'badge badge-warning';
   else if (['Không tiếp tục', 'Đã khóa', 'Tạm ẩn', 'Ẩn'].includes(s)) cls = 'badge badge-danger';
   return el('span', { class: cls, text: s });
 }
 
-export function confirmActionButton(label, confirmLabel, cls, onConfirm) {
-  let armed = false;
+export function openAdminModal({ title, bodyNodes = [], maxWidth = '480px', onClose = null }) {
+  const prevFocus = document.activeElement;
+  const close = () => {
+    document.removeEventListener('keydown', onKey);
+    backdrop.remove();
+    if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus({ preventScroll: true });
+    if (onClose) onClose();
+  };
+  const onKey = (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+    }
+  };
+  const closeBtn = el(
+    'button',
+    {
+      type: 'button',
+      class: 'admin-modal-close',
+      'aria-label': 'Đóng hộp thoại',
+      onClick: close,
+    },
+    '×'
+  );
+  const dialog = el(
+    'div',
+    {
+      class: 'admin-modal',
+      role: 'dialog',
+      'aria-modal': 'true',
+      'aria-label': title,
+      style: `max-width:${maxWidth}`,
+      onClick: (e) => e.stopPropagation(),
+    },
+    el('div', { class: 'admin-modal-head' }, el('h2', { class: 'admin-modal-title', text: title }), closeBtn),
+    el('div', { class: 'admin-modal-body' }, ...bodyNodes.filter(Boolean))
+  );
+  const backdrop = el(
+    'div',
+    {
+      class: 'admin-modal-backdrop',
+      onClick: close,
+    },
+    dialog
+  );
+  document.body.append(backdrop);
+  document.addEventListener('keydown', onKey);
+  return { close, dialog, backdrop };
+}
+
+export function confirmModal({
+  title = 'Xác nhận thao tác',
+  message = 'Bạn có chắc chắn muốn thực hiện thao tác này? Hành động này không thể hoàn tác.',
+  confirmLabel = 'Xác nhận xóa',
+  cancelLabel = 'Hủy',
+  danger = true,
+} = {}) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      modal.close();
+      resolve(val);
+    };
+    const cancelBtn = el('button', { type: 'button', class: 'btn btn-outline btn-sm', onClick: () => finish(false) }, cancelLabel);
+    const okBtn = el('button', { type: 'button', class: `btn ${danger ? 'btn-danger' : 'btn-primary'} btn-sm`, onClick: () => finish(true) }, confirmLabel);
+    const modal = openAdminModal({
+      title,
+      maxWidth: '430px',
+      onClose: () => {
+        if (!settled) {
+          settled = true;
+          resolve(false);
+        }
+      },
+      bodyNodes: [
+        el('p', { class: 'admin-modal-message', text: message }),
+        el('div', { class: 'admin-modal-actions' }, cancelBtn, okBtn),
+      ],
+    });
+    setTimeout(() => cancelBtn.focus({ preventScroll: true }), 10);
+  });
+}
+
+export function confirmActionButton(label, confirmLabel, cls, onConfirm, message = '') {
   const btn = el('button', { type: 'button', class: cls }, label);
   btn.addEventListener('click', async () => {
-    if (!armed) {
-      armed = true;
-      btn.textContent = confirmLabel;
-      setTimeout(() => {
-        if (armed) {
-          armed = false;
-          btn.textContent = label;
-        }
-      }, 4000);
-      return;
-    }
-    armed = false;
-    btn.textContent = label;
-    await onConfirm();
+    const ok = await confirmModal({
+      title: 'Xác nhận xóa',
+      message: message || 'Bạn có chắc chắn muốn xóa mục này? Thao tác này không thể hoàn tác.',
+      confirmLabel: confirmLabel || 'Xác nhận xóa',
+      cancelLabel: 'Hủy',
+      danger: true,
+    });
+    if (ok) await onConfirm();
   });
   return btn;
+}
+
+export function makePasswordField(inputEl, labelText = 'Hiện mật khẩu') {
+  const toggleBtn = el(
+    'button',
+    {
+      type: 'button',
+      class: 'pw-toggle-btn',
+      'aria-label': labelText,
+      'aria-pressed': 'false',
+      title: labelText,
+      onClick: () => {
+        const show = inputEl.type === 'password';
+        inputEl.type = show ? 'text' : 'password';
+        toggleBtn.classList.toggle('is-visible', show);
+        toggleBtn.setAttribute('aria-pressed', show ? 'true' : 'false');
+        const nextLbl = show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu';
+        toggleBtn.setAttribute('aria-label', nextLbl);
+        toggleBtn.setAttribute('title', nextLbl);
+        inputEl.focus({ preventScroll: true });
+      },
+    },
+    (() => {
+      const eye = svgIcon([['path', { d: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z' }], ['circle', { cx: 12, cy: 12, r: 3 }]], 18);
+      eye.setAttribute('class', 'icon-eye');
+      return eye;
+    })(),
+    (() => {
+      const eyeOff = svgIcon([['path', { d: 'M10.7 5.1A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.1 4.2' }], ['path', { d: 'M6.6 6.6A17.7 17.7 0 0 0 2 12s3.5 7 10 7a10.6 10.6 0 0 0 5.4-1.5' }], ['path', { d: 'M9.9 9.9a3 3 0 0 0 4.2 4.2' }], ['line', { x1: 3, y1: 3, x2: 21, y2: 21 }]], 18);
+      eyeOff.setAttribute('class', 'icon-eye-off');
+      return eyeOff;
+    })()
+  );
+  return el('div', { class: 'pw-input-wrap' }, inputEl, toggleBtn);
 }

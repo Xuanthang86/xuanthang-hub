@@ -1,8 +1,8 @@
 import { DEFAULT_BRAND, ROLE_LABELS, apiFetch, applyBrandTheme, hasPermission, loadSiteData, safeHref, setAssetAttr } from '../shared.js?v=20261225e';
-import { $, ADMIN_ICONS, clearToast, el, svgIcon, toast } from './dom.js?v=20261225e';
-import { renderHomeEditor, renderPlans, renderPosts, renderProjects, renderServices, renderSolutions } from './views-cms.js?v=20261225e';
-import { renderLeads, renderOverview, renderAnalytics } from './views-crm.js?v=20261225e';
-import { renderMedia, renderSettings, renderSystem, renderUsers } from './views-system.js?v=20261225e';
+import { $, ADMIN_ICONS, clearToast, el, field, makePasswordField, openAdminModal, statusBadge, svgIcon, toast } from './dom.js?v=20261225h';
+import { renderHomeEditor, renderPlans, renderPosts, renderProjects, renderServices, renderSolutions } from './views-cms.js?v=20261225h';
+import { renderLeads, renderOverview, renderAnalytics } from './views-crm.js?v=20261225h';
+import { renderMedia, renderSettings, renderSystem, renderUsers } from './views-system.js?v=20261225h';
 
 const state = {
   D: null,
@@ -140,6 +140,8 @@ function switchTab(id) {
   document.querySelectorAll('.tab-panel').forEach((p) => {
     p.hidden = p.id !== `tab-${id}`;
   });
+  const contentPane = $('.admin-content');
+  if (contentPane) contentPane.scrollTop = 0;
   renderCurrentTab();
 }
 
@@ -378,7 +380,8 @@ function showAuthScreen(mode) {
   $('#auth-view').hidden = false;
   $('#panel').hidden = true;
   $('#logout-btn').hidden = true;
-  $('#current-user-label').hidden = true;
+  const acctBtn = $('#account-btn');
+  if (acctBtn) acctBtn.hidden = true;
   $('#admin-header-actions')?.classList.add('is-empty');
   const descEl = $('#auth-desc');
   const userWrap = $('#auth-user-wrap');
@@ -446,14 +449,13 @@ async function enterPanel(status, preloadedData = null) {
   $('#panel').hidden = false;
   $('#logout-btn').hidden = false;
   $('#admin-header-actions')?.classList.remove('is-empty');
-  $('#top-csv-btn').hidden = !can('leads');
-  const uLabel = $('#current-user-label');
-  uLabel.hidden = false;
-  uLabel.textContent = `${state.currentUser.display_name} (${ROLE_LABELS[state.currentUser.role] || state.currentUser.role})`;
-  $('#auth-mode-note').textContent =
-    state.healthInfo?.storageMode === 'persistent_d1'
-      ? 'Kết nối dữ liệu bền vững: Cloudflare D1.'
-      : 'Chế độ Preview cục bộ (in-memory RAM). Khi deploy lên Cloudflare Pages, dữ liệu sẽ lưu bền vững trên D1.';
+  const acctBtn = $('#account-btn');
+  if (acctBtn) {
+    acctBtn.hidden = false;
+    const uTitle = `${state.currentUser.display_name || state.currentUser.username} (${ROLE_LABELS[state.currentUser.role] || state.currentUser.role})`;
+    acctBtn.setAttribute('title', `${uTitle} — Tài khoản & đổi mật khẩu`);
+    acctBtn.setAttribute('aria-label', `${uTitle} — Tài khoản & đổi mật khẩu`);
+  }
 
   renderSidebar();
   const firstAllowed = FLAT_NAV.find((i) => can(i.perm))?.id || 'overview';
@@ -462,8 +464,116 @@ async function enterPanel(status, preloadedData = null) {
   Promise.all([refreshMedia(), refreshUsersAndAudit(), refreshAnalytics(false)]).catch(() => {});
 }
 
+function openProfileModal() {
+  const u = state.currentUser;
+  if (!u) return;
+  const isEnv = u.source === 'env';
+  const nameIn = el('input', { type: 'text', value: u.display_name || '', placeholder: 'Tên hiển thị', maxlength: '80', disabled: isEnv });
+  const emailIn = el('input', { type: 'email', value: u.email || '', placeholder: 'email@domain.com', maxlength: '160', disabled: isEnv });
+  const curPwIn = el('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Nhập mật khẩu hiện tại', disabled: isEnv });
+  const newPwIn = el('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Tối thiểu 10 ký tự (bỏ trống nếu không đổi)', disabled: isEnv });
+  const confirmPwIn = el('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Nhập lại mật khẩu mới', disabled: isEnv });
+  const feedbackEl = el('p', { class: 'form-feedback', role: 'status', 'aria-live': 'polite', hidden: true });
+  const saveBtn = el('button', { type: 'submit', class: 'btn btn-primary btn-sm', disabled: isEnv }, 'Lưu thay đổi');
+
+  const setMsg = (msg, isErr = false) => {
+    feedbackEl.hidden = !msg;
+    feedbackEl.textContent = msg;
+    feedbackEl.className = `form-feedback${msg ? (isErr ? ' is-err' : ' is-ok') : ''}`;
+  };
+
+  let modalRef = null;
+  const form = el(
+    'form',
+    {
+      class: 'stack-form',
+      onSubmit: async (e) => {
+        e.preventDefault();
+        setMsg('');
+        const newPw = newPwIn.value;
+        const confirmPw = confirmPwIn.value;
+        if (newPw) {
+          if (!curPwIn.value) { setMsg('Vui lòng nhập mật khẩu hiện tại.', true); return; }
+          if (newPw.length < 10) { setMsg('Mật khẩu mới cần ít nhất 10 ký tự.', true); return; }
+          if (newPw !== confirmPw) { setMsg('Mật khẩu xác nhận không khớp.', true); return; }
+        }
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Đang lưu...';
+        try {
+          const res = await apiFetch('admin/profile', {
+            display_name: nameIn.value.trim(),
+            email: emailIn.value.trim(),
+            current_password: curPwIn.value,
+            new_password: newPw,
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            setMsg(data.error || 'Không thể cập nhật thông tin.', true);
+            return;
+          }
+          if (data.user) {
+            state.currentUser = data.user;
+            const acctBtn = $('#account-btn');
+            if (acctBtn) {
+              const uTitle = `${data.user.display_name || data.user.username} (${ROLE_LABELS[data.user.role] || data.user.role})`;
+              acctBtn.setAttribute('title', `${uTitle} — Tài khoản & đổi mật khẩu`);
+              acctBtn.setAttribute('aria-label', `${uTitle} — Tài khoản & đổi mật khẩu`);
+            }
+          }
+          if (can('users')) refreshUsersAndAudit().then(() => { if (state.activeTab === 'users') renderUsers(state, refreshUsersAndAudit); }).catch(() => {});
+          toast(newPw ? 'Đã cập nhật thông tin và đổi mật khẩu thành công.' : 'Đã cập nhật thông tin tài khoản.');
+          if (modalRef) modalRef.close();
+        } catch {
+          setMsg('Không thể kết nối máy chủ.', true);
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Lưu thay đổi';
+        }
+      },
+    },
+    el(
+      'div',
+      { class: 'profile-summary-head' },
+      el('div', { class: 'profile-avatar' }, svgIcon(ADMIN_ICONS.user, 22)),
+      el(
+        'div',
+        { class: 'profile-summary-info' },
+        el('strong', { text: u.display_name || u.username }),
+        el(
+          'div',
+          { class: 'lead-btn-row' },
+          el('span', { class: 'field-hint', text: `@${u.username} · ${ROLE_LABELS[u.role] || u.role}` }),
+          u.isPrimarySuperAdmin ? statusBadge('Được bảo vệ') : null
+        )
+      )
+    ),
+    isEnv
+      ? el('p', { class: 'form-feedback is-err', text: 'Tài khoản này cấu hình qua biến môi trường (Env). Vui lòng đổi mật khẩu trong Environment Variables.' })
+      : null,
+    el('div', { class: 'form-row-2' }, field('Tên hiển thị', nameIn), field('Email', emailIn)),
+    el('div', { class: 'profile-divider', text: 'Đổi mật khẩu (tùy chọn)' }),
+    field('Mật khẩu hiện tại', makePasswordField(curPwIn, 'Hiện mật khẩu hiện tại')),
+    el('div', { class: 'form-row-2' }, field('Mật khẩu mới', makePasswordField(newPwIn, 'Hiện mật khẩu mới')), field('Xác nhận mật khẩu mới', makePasswordField(confirmPwIn, 'Hiện mật khẩu xác nhận'))),
+    feedbackEl,
+    el(
+      'div',
+      { class: 'admin-modal-actions' },
+      el('button', { type: 'button', class: 'btn btn-outline btn-sm', onClick: () => modalRef?.close() }, 'Đóng'),
+      saveBtn
+    )
+  );
+
+  modalRef = openAdminModal({
+    title: 'Thông tin tài khoản & đổi mật khẩu',
+    maxWidth: '520px',
+    bodyNodes: [form],
+  });
+}
+
 async function boot() {
   bindPasswordToggles();
+
+  $('#account-btn')?.addEventListener('click', () => openProfileModal());
 
   $('#auth-remember')?.addEventListener('change', (e) => {
     if (!e.target.checked) void clearRememberedCred();
@@ -517,7 +627,14 @@ async function boot() {
         const fallback = res.status >= 500
           ? 'Máy chủ API đang gặp sự cố. Vui lòng kiểm tra cấu hình D1 hoặc thử lại.'
           : 'Không thể xác thực. Vui lòng kiểm tra lại thông tin.';
-        setAuthMessage(data?.error || fallback, true);
+        const baseErr = data?.error || fallback;
+        if (res.status === 401) {
+          setAuthMessage(`${baseErr} Hãy kiểm tra lại tên đăng nhập, mật khẩu (tắt Caps Lock) hoặc bỏ chọn Ghi nhớ nếu mật khẩu cũ đã đổi.`, true);
+          $('#auth-pw')?.focus({ preventScroll: true });
+          $('#auth-pw')?.select?.();
+        } else {
+          setAuthMessage(baseErr, true);
+        }
         return;
       }
 

@@ -1,6 +1,6 @@
 import { ANALYTICS_DEVICE_LABELS, ANALYTICS_SOURCE_LABELS, LEAD_STATUSES, apiFetch } from '../shared.js?v=20261225e';
-import { renderBreakdownBars, renderFunnelChart, renderTimeSeriesChart } from './charts.js?v=20261225e';
-import { $, ADMIN_ICONS, confirmActionButton, el, field, statusBadge, svgIcon, toast } from './dom.js?v=20261225e';
+import { renderBreakdownBars, renderFunnelChart, renderTimeSeriesChart } from './charts.js?v=20261225h';
+import { $, ADMIN_ICONS, confirmActionButton, el, field, statusBadge, svgIcon, toast } from './dom.js?v=20261225h';
 
 const PAGE_SIZE = 15;
 
@@ -254,26 +254,27 @@ export function renderAnalytics(state, can, refreshAnalytics) {
   const fromIn = el('input', { type: 'date', value: state.analyticsFrom || ana?.range?.from || '' });
   const toIn = el('input', { type: 'date', value: state.analyticsTo || ana?.range?.to || '' });
 
+  const rangeSel = el('select', { class: 'admin-range-select', 'aria-label': 'Chọn khoảng thời gian' });
+  RANGE_PRESETS.forEach((p) => {
+    rangeSel.append(new Option(p.label, p.id, false, state.analyticsRange === p.id));
+  });
+  if (state.analyticsRange === 'custom') {
+    rangeSel.append(new Option('Tùy chỉnh', 'custom', false, true));
+  }
+  rangeSel.addEventListener('change', () => {
+    if (rangeSel.value === 'custom') return;
+    state.analyticsRange = rangeSel.value;
+    refreshAnalytics(true);
+  });
+
   const rangeBar = el(
     'div',
     { class: 'analytics-range-bar' },
     el(
       'div',
-      { class: 'range-pills', role: 'group', 'aria-label': 'Chọn khoảng thời gian' },
-      ...RANGE_PRESETS.map((p) =>
-        el(
-          'button',
-          {
-            type: 'button',
-            class: `range-pill${state.analyticsRange === p.id ? ' is-active' : ''}`,
-            onClick: () => {
-              state.analyticsRange = p.id;
-              refreshAnalytics(true);
-            },
-          },
-          p.label
-        )
-      )
+      { class: 'analytics-range-left' },
+      el('label', { class: 'analytics-range-label', text: 'Khoảng thời gian:' }),
+      rangeSel
     ),
     el(
       'div',
@@ -310,15 +311,8 @@ export function renderAnalytics(state, can, refreshAnalytics) {
     )
   );
 
-  const privacyNote = el(
-    'div',
-    { class: 'preview-banner', style: 'background:var(--light-blue);border-color:rgba(22,139,235,0.28);color:var(--primary-dark)' },
-    el('strong', { text: 'Thống kê nội bộ tôn trọng quyền riêng tư: ' }),
-    'Tách biệt hoàn toàn khỏi bảng rate-limit. Không lưu IP gốc, không lưu tham số URL/nội dung form, lọc bot cơ bản, chỉ ghi nhận khi khách đồng ý và tự động dọn dữ liệu cũ hơn 180 ngày.'
-  );
-
   if (state.analyticsLoading && !ana) {
-    box.replaceChildren(rangeBar, privacyNote, el('div', { class: 'empty-state', text: 'Đang tải dữ liệu thống kê…' }));
+    box.replaceChildren(rangeBar, el('div', { class: 'empty-state', text: 'Đang tải dữ liệu thống kê…' }));
     return;
   }
 
@@ -415,7 +409,6 @@ export function renderAnalytics(state, can, refreshAnalytics) {
 
   box.replaceChildren(
     rangeBar,
-    privacyNote,
     kpis,
     trendCard,
     funnelCard,
@@ -510,7 +503,7 @@ export function renderLeads(state, can) {
                           toast(`Đã xóa yêu cầu #${l.id}.`);
                           drawLeadsList();
                         }
-                      })
+                      }, `Bạn có chắc chắn muốn xóa yêu cầu của "${l.name}" (#${l.id})?`)
                     : null
                 )
               )
@@ -583,9 +576,20 @@ export function renderLeads(state, can) {
   box.replaceChildren(
     el(
       'div',
-      { class: 'admin-toolbar' },
-      el('div', { class: 'admin-toolbar-group' }, qIn, stSel, uniqueSources.length ? srcSel : null, pickSel, assignSel, dateIn, resetBtn),
+      { class: 'admin-section-bar' },
+      el('div', { class: 'admin-section-heading' }, el('h2', { text: 'Quản lý khách hàng (CRM)' }), el('span', { class: 'admin-count-badge', text: `${state.leads.length} yêu cầu` })),
       el('a', { class: 'btn btn-soft btn-sm', href: '/api/admin/csv', download: 'leads-xuanthang.csv' }, 'Xuất CSV')
+    ),
+    el(
+      'div',
+      { class: 'admin-toolbar-leads' },
+      el('div', { class: 'leads-search-wrap' }, qIn),
+      stSel,
+      uniqueSources.length ? srcSel : null,
+      pickSel,
+      assignSel,
+      dateIn,
+      resetBtn
     ),
     tableWrap,
     pagerWrap,

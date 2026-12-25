@@ -141,6 +141,17 @@ async function getAuthMode(env: Env): Promise<'env' | 'db' | 'setup'> {
   return 'setup';
 }
 
+async function getPrimarySuperAdminId(env: Env): Promise<number> {
+  try {
+    const row = await env.DB.prepare(
+      "SELECT id FROM users WHERE role = 'super_admin' ORDER BY id ASC LIMIT 1"
+    ).first<{ id: number }>();
+    return row ? Number(row.id) : 0;
+  } catch {
+    return 0;
+  }
+}
+
 async function verifySession(req: Request, env: Env): Promise<SessionUser | null> {
   // Check env-based fallback signed cookie (`s=<exp>.<sig>`)
   const rawCookie = req.headers.get('Cookie') || '';
@@ -664,7 +675,15 @@ export async function handleApi(
   // Auth status
   const mode = await getAuthMode(env);
   if (path === 'auth-status' && !isPost) {
-    const user = mode === 'setup' ? null : await verifySession(req, env);
+    const rawUser = mode === 'setup' ? null : await verifySession(req, env);
+    const primaryId = rawUser && rawUser.source === 'db' ? await getPrimarySuperAdminId(env) : 0;
+    const user = rawUser
+      ? {
+          ...rawUser,
+          isPrimarySuperAdmin:
+            rawUser.source === 'env' || (rawUser.role === 'super_admin' && rawUser.id === primaryId),
+        }
+      : null;
     return json({
       configured: mode !== 'setup',
       authenticated: Boolean(user),
@@ -695,14 +714,13 @@ export async function handleApi(
     if (await isRateLimited(env, `setup:${ip}`, 5)) {
       return json({ error: 'Thử lại sau 15 phút.' }, 429);
     }
-    const username = String(body.username || 'admin')
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9._-]/g, '')
-      .slice(0, 60);
+    const rawUsername = String(body.username || 'admin').trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,60}$/.test(rawUsername)) {
+      return json({ error: 'Tên đăng nhập gồm 3–60 ký tự chữ thường không dấu, số hoặc dấu . _ -' }, 400);
+    }
+    const username = rawUsername;
     const displayName = String(body.display_name || 'Quản trị viên').trim().slice(0, 80);
     const password = String(body.password || '');
-    if (username.length < 3) return json({ error: 'Tên đăng nhập tối thiểu 3 ký tự.' }, 400);
     if (password.length < 10) return json({ error: 'Mật khẩu quản trị cần ít nhất 10 ký tự.' }, 400);
 
     const salt = randomHex(16);
@@ -752,7 +770,7 @@ export async function handleApi(
     if (mode === 'db') {
       const user = username
         ? await env.DB.prepare(
-            'SELECT id, username, display_name, email, role, password_salt, password_hash, active FROM users WHERE username = ?'
+            'SELECT id, username, display_name, email, role, password_salt, password_hash, active FROM users WHERE LOWER(TRIM(username)) = ?'
           )
             .bind(username)
             .first<{
@@ -1086,19 +1104,107 @@ export async function handleApi(
     return json({ ok: true });
   }
 
+  // Admin: Self profile update & password change
+  if (path === 'admin/profile' && isPost) {
+    if (user.source === 'env') {
+      return json(
+        {
+          error:
+            'Tài khoản cấu hình qua biến môi trường (Env) chỉ có thể đổi mật khẩu trực tiếp trong phần Environment Variables.',
+        },
+        400
+      );
+    }
+    const row = await env.DB.prepare(
+      'SELECT id, username, display_name, email, role, password_salt, password_hash, active FROM users WHERE id = ?'
+    )
+      .bind(user.id)
+      .first<{
+        id: number;
+        username: string;
+        display_name: string;
+        email: string;
+        role: UserRole;
+        password_salt: string;
+        password_hash: string;
+        active: number;
+      }>();
+    if (!row || !row.active) return json({ error: 'Không tìm thấy tài khoản.' }, 404);
+    const displayName = String(body.display_name || '').trim().slice(0, 80);
+    const email = String(body.email || '').trim().slice(0, 160);
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return json({ error: 'Địa chỉ email không hợp lệ.' }, 400);
+    }
+    const currentPassword = String(body.current_password || '');
+    const newPassword = String(body.new_password || '');
+    if (newPassword) {
+      if (!currentPassword) {
+        return json({ error: 'Vui lòng nhập mật khẩu hiện tại để đổi mật khẩu mới.' }, 400);
+      }
+      const candidate = await hashPassword(currentPassword, row.password_salt);
+      if (!timingSafeEqualHex(candidate, row.password_hash)) {
+        return json({ error: 'Mật khẩu hiện tại không đúng.' }, 403);
+      }
+      if (newPassword.length < 10) {
+        return json({ error: 'Mật khẩu mới cần ít nhất 10 ký tự.' }, 400);
+      }
+      const salt = randomHex(16);
+      const hash = await hashPassword(newPassword, salt);
+      await env.DB.prepare(
+        'UPDATE users SET display_name = ?, email = ?, password_salt = ?, password_hash = ?, updated = CURRENT_TIMESTAMP WHERE id = ?'
+      )
+        .bind(displayName || row.username, email, salt, hash, row.id)
+        .run();
+    } else {
+      await env.DB.prepare(
+        'UPDATE users SET display_name = ?, email = ?, updated = CURRENT_TIMESTAMP WHERE id = ?'
+      )
+        .bind(displayName || row.username, email, row.id)
+        .run();
+    }
+    const primaryId = await getPrimarySuperAdminId(env);
+    await logAudit(
+      env,
+      user,
+      'user.profile_update',
+      `user:${row.id}`,
+      newPassword ? 'Cập nhật hồ sơ và đổi mật khẩu' : 'Cập nhật hồ sơ cá nhân',
+      ip
+    );
+    return json({
+      ok: true,
+      user: {
+        id: row.id,
+        username: row.username,
+        display_name: displayName || row.username,
+        email,
+        role: row.role,
+        source: 'db',
+        isPrimarySuperAdmin: row.role === 'super_admin' && row.id === primaryId,
+      },
+    });
+  }
+
   // Admin: Users & RBAC (super_admin only)
   if (path === 'admin/users' && !isPost) {
     const denied = requirePerm('users');
     if (denied) return denied;
+    const primaryId = await getPrimarySuperAdminId(env);
     const { results } = await env.DB.prepare(
       'SELECT id, username, display_name, email, role, active, last_login, created FROM users ORDER BY id ASC'
-    ).all();
-    return json(results);
+    ).all<{ id: number; role: string }>();
+    return json(
+      results.map((u) => ({
+        ...u,
+        isPrimarySuperAdmin: u.role === 'super_admin' && Number(u.id) === primaryId,
+      }))
+    );
   }
 
   if (path === 'admin/users' && isPost) {
     const denied = requirePerm('users');
     if (denied) return denied;
+    const primaryId = await getPrimarySuperAdminId(env);
     const id = Number(body.id || 0);
     const username = String(body.username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 60);
     const displayName = String(body.display_name || '').trim().slice(0, 80);
@@ -1111,6 +1217,25 @@ export async function handleApi(
     const password = String(body.password || '');
 
     if (id > 0) {
+      const target = await env.DB.prepare('SELECT id, role FROM users WHERE id = ?')
+        .bind(id)
+        .first<{ id: number; role: string }>();
+      if (!target) return json({ error: 'Không tìm thấy tài khoản.' }, 404);
+      const isPrimaryTarget = target.role === 'super_admin' && Number(target.id) === primaryId;
+      if (isPrimaryTarget) {
+        if (user.id !== Number(target.id)) {
+          return json(
+            { error: 'Tài khoản quản trị cao nhất được bảo vệ, tài khoản khác không thể chỉnh sửa hoặc khóa.' },
+            403
+          );
+        }
+        if (!active || role !== 'super_admin') {
+          return json(
+            { error: 'Tài khoản quản trị cao nhất được bảo vệ, không thể khóa hoặc hạ quyền.' },
+            403
+          );
+        }
+      }
       if (id === user.id && (!active || role !== 'super_admin')) {
         return json({ error: 'Không thể tự khóa hoặc hạ quyền tài khoản đang đăng nhập.' }, 400);
       }
@@ -1158,6 +1283,13 @@ export async function handleApi(
     if (denied) return denied;
     const id = Number(body.id);
     if (!Number.isInteger(id) || id <= 0) return json({ error: 'Mã tài khoản không hợp lệ.' }, 400);
+    const primaryId = await getPrimarySuperAdminId(env);
+    if (id === primaryId && user.id !== primaryId) {
+      return json(
+        { error: 'Tài khoản quản trị cao nhất được bảo vệ, không thể thu hồi phiên từ tài khoản khác.' },
+        403
+      );
+    }
     await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id).run();
     await logAudit(env, user, 'user.revoke_sessions', `user:${id}`, 'Thu hồi toàn bộ phiên đăng nhập', ip);
     return json({ ok: true });

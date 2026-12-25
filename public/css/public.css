@@ -322,7 +322,8 @@
 }
 
 .cap-card p {
-  font-size: 0.89rem;
+  font-size: 0.94rem;
+  line-height: 1.62;
   color: var(--ink-muted);
   margin: 0;
 }
@@ -946,7 +947,8 @@
 }
 
 .plan-desc {
-  font-size: 0.9rem;
+  font-size: 0.94rem;
+  line-height: 1.62;
   color: var(--ink-muted);
   margin: 0 0 12px;
 }
@@ -1089,7 +1091,8 @@
 }
 
 .process-step p {
-  font-size: 0.89rem;
+  font-size: 0.94rem;
+  line-height: 1.62;
   color: var(--ink-muted);
   margin: 0;
 }
@@ -1134,7 +1137,8 @@
 
 .post-card p {
   color: var(--ink-muted);
-  font-size: 0.91rem;
+  font-size: 0.94rem;
+  line-height: 1.62;
   margin: 0;
   flex: 1;
 }

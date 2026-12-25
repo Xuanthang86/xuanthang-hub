@@ -155,7 +155,7 @@ export function homeServicesBlock(D) {
     {
       group: 'Hệ thống',
       title: 'Website quản lý & CMS',
-      desc: 'Trang quản trị tiếng Việt giúp tự cập nhật nội dung, bảng giá, bài viết, hình ảnh và theo dõi CRM.',
+      desc: 'Trang quản trị hỗ trợ đa ngôn ngữ giúp tự cập nhật nội dung, bảng giá, bài viết, hình ảnh và theo dõi CRM.',
       benefit: 'Lợi ích: Chủ động thay đổi thông tin hàng ngày không cần sửa code.',
       href: '/services/he-thong-cms',
     },
@@ -565,7 +565,7 @@ export function homeView(D) {
         <div class="hero-stat">
           <div class="hero-stat-head">
             <span class="icon-box icon-box-sm">${icons.shield(16)}</span>
-            <strong>CMS &amp; CRM tiếng Việt</strong>
+            <strong>CMS &amp; CRM đa ngôn ngữ</strong>
           </div>
           <span>Tự cập nhật nội dung &amp; khách hàng</span>
         </div>

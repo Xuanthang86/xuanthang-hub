@@ -20,7 +20,7 @@ import {
   sortedProjects,
   sortedServices,
   sortedSolutions,
-} from './views.js?v=20261225e';
+} from './views.js?v=20261225i';
 
 const $ = (s) => document.querySelector(s);
 let D = null;

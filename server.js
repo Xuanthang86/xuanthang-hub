@@ -116,6 +116,11 @@ function getAuthMode() {
   return 'setup';
 }
 
+function getPrimarySuperAdminId() {
+  const supers = usersStore.filter((u) => u.role === 'super_admin').sort((a, b) => a.id - b.id);
+  return supers.length ? supers[0].id : 0;
+}
+
 function setCookie(req, res, name, value, maxAgeSec) {
   const isHttps = req.headers['x-forwarded-proto'] === 'https' || req.secure;
   const attrs = isHttps
@@ -523,7 +528,11 @@ app.use('/api', (req, res) => {
 
   const mode = getAuthMode();
   if (apiPath === 'auth-status' && !isPost) {
-    const user = mode === 'setup' ? null : verifySession(req);
+    const rawUser = mode === 'setup' ? null : verifySession(req);
+    const primaryId = getPrimarySuperAdminId();
+    const user = rawUser
+      ? { ...rawUser, isPrimarySuperAdmin: rawUser.source === 'env' || (rawUser.role === 'super_admin' && rawUser.id === primaryId) }
+      : null;
     return res.json({ configured: mode !== 'setup', authenticated: Boolean(user), mode, user });
   }
 
@@ -537,10 +546,13 @@ app.use('/api', (req, res) => {
   if (apiPath === 'setup' && isPost) {
     if (mode !== 'setup') return res.status(403).json({ error: 'Tài khoản quản trị đã được thiết lập.' });
     if (isRateLimited(`setup:${ip}`, 5)) return res.status(429).json({ error: 'Thử lại sau 15 phút.' });
-    const username = String(body.username || 'admin').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 60);
+    const rawUsername = String(body.username || 'admin').trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,60}$/.test(rawUsername)) {
+      return res.status(400).json({ error: 'Tên đăng nhập gồm 3–60 ký tự chữ thường không dấu, số hoặc dấu . _ -' });
+    }
+    const username = rawUsername;
     const displayName = String(body.display_name || 'Quản trị viên').trim().slice(0, 80);
     const password = String(body.password || '');
-    if (username.length < 3) return res.status(400).json({ error: 'Tên đăng nhập tối thiểu 3 ký tự.' });
     if (password.length < 10) return res.status(400).json({ error: 'Mật khẩu quản trị cần ít nhất 10 ký tự.' });
     const salt = randomBytes(16).toString('hex');
     const hash = hashPassword(password, salt);
@@ -570,7 +582,9 @@ app.use('/api', (req, res) => {
     const password = String(body.password || '');
 
     if (mode === 'db') {
-      const user = username ? usersStore.find((u) => u.username === username) : usersStore[0];
+      const user = username
+        ? usersStore.find((u) => String(u.username || '').trim().toLowerCase() === username)
+        : usersStore[0];
       if (!user || !user.active || !safeEqualHex(hashPassword(password, user.password_salt), user.password_hash)) {
         return res.status(401).json({ error: 'Tài khoản hoặc mật khẩu không đúng.' });
       }
@@ -772,13 +786,66 @@ app.use('/api', (req, res) => {
     return res.json({ ok: true });
   }
 
+  if (apiPath === 'admin/profile' && isPost) {
+    if (user.source === 'env') {
+      return res.status(400).json({
+        error: 'Tài khoản cấu hình qua biến môi trường (Env) chỉ có thể đổi mật khẩu trực tiếp trong phần Environment Variables.',
+      });
+    }
+    const target = usersStore.find((u) => u.id === user.id);
+    if (!target || !target.active) return res.status(404).json({ error: 'Không tìm thấy tài khoản.' });
+    const displayName = String(body.display_name || '').trim().slice(0, 80);
+    const email = String(body.email || '').trim().slice(0, 160);
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: 'Địa chỉ email không hợp lệ.' });
+    }
+    const currentPassword = String(body.current_password || '');
+    const newPassword = String(body.new_password || '');
+    if (newPassword) {
+      if (!currentPassword) {
+        return res.status(400).json({ error: 'Vui lòng nhập mật khẩu hiện tại để đổi mật khẩu mới.' });
+      }
+      if (!safeEqualHex(hashPassword(currentPassword, target.password_salt), target.password_hash)) {
+        return res.status(403).json({ error: 'Mật khẩu hiện tại không đúng.' });
+      }
+      if (newPassword.length < 10) {
+        return res.status(400).json({ error: 'Mật khẩu mới cần ít nhất 10 ký tự.' });
+      }
+      target.password_salt = randomBytes(16).toString('hex');
+      target.password_hash = hashPassword(newPassword, target.password_salt);
+    }
+    target.display_name = displayName || target.username;
+    target.email = email;
+    const primaryId = getPrimarySuperAdminId();
+    logAudit(user, 'user.profile_update', `user:${target.id}`, newPassword ? 'Cập nhật hồ sơ và đổi mật khẩu' : 'Cập nhật hồ sơ cá nhân', ip);
+    return res.json({
+      ok: true,
+      user: {
+        id: target.id,
+        username: target.username,
+        display_name: target.display_name,
+        email: target.email,
+        role: target.role,
+        source: 'db',
+        isPrimarySuperAdmin: target.role === 'super_admin' && target.id === primaryId,
+      },
+    });
+  }
+
   if (apiPath === 'admin/users' && !isPost) {
     if (deny('users')) return;
-    return res.json(usersStore.map(({ password_salt, password_hash, ...safe }) => safe));
+    const primaryId = getPrimarySuperAdminId();
+    return res.json(
+      usersStore.map(({ password_salt, password_hash, ...safe }) => ({
+        ...safe,
+        isPrimarySuperAdmin: safe.role === 'super_admin' && safe.id === primaryId,
+      }))
+    );
   }
 
   if (apiPath === 'admin/users' && isPost) {
     if (deny('users')) return;
+    const primaryId = getPrimarySuperAdminId();
     const id = Number(body.id || 0);
     const username = String(body.username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 60);
     const displayName = String(body.display_name || '').trim().slice(0, 80);
@@ -789,11 +856,20 @@ app.use('/api', (req, res) => {
     const password = String(body.password || '');
 
     if (id > 0) {
+      const target = usersStore.find((u) => u.id === id);
+      if (!target) return res.status(404).json({ error: 'Không tìm thấy tài khoản.' });
+      const isPrimaryTarget = target.role === 'super_admin' && target.id === primaryId;
+      if (isPrimaryTarget) {
+        if (user.id !== target.id) {
+          return res.status(403).json({ error: 'Tài khoản quản trị cao nhất được bảo vệ, tài khoản khác không thể chỉnh sửa hoặc khóa.' });
+        }
+        if (!active || role !== 'super_admin') {
+          return res.status(403).json({ error: 'Tài khoản quản trị cao nhất được bảo vệ, không thể khóa hoặc hạ quyền.' });
+        }
+      }
       if (id === user.id && (!active || role !== 'super_admin')) {
         return res.status(400).json({ error: 'Không thể tự khóa hoặc hạ quyền tài khoản đang đăng nhập.' });
       }
-      const target = usersStore.find((u) => u.id === id);
-      if (!target) return res.status(404).json({ error: 'Không tìm thấy tài khoản.' });
       if (password && password.length < 10) return res.status(400).json({ error: 'Mật khẩu mới cần ít nhất 10 ký tự.' });
       target.display_name = displayName || target.username;
       target.email = email;
@@ -835,6 +911,10 @@ app.use('/api', (req, res) => {
   if (apiPath === 'admin/users/revoke' && isPost) {
     if (deny('users')) return;
     const id = Number(body.id);
+    const primaryId = getPrimarySuperAdminId();
+    if (id === primaryId && user.id !== primaryId) {
+      return res.status(403).json({ error: 'Tài khoản quản trị cao nhất được bảo vệ, không thể thu hồi phiên từ tài khoản khác.' });
+    }
     for (const [k, s] of sessionsStore.entries()) if (s.userId === id) sessionsStore.delete(k);
     logAudit(user, 'user.revoke_sessions', `user:${id}`, 'Thu hồi toàn bộ phiên đăng nhập', ip);
     return res.json({ ok: true });

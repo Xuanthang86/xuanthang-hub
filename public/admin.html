@@ -11,22 +11,21 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="modulepreload" href="/js/admin/main.js?v=20261225e">
+  <link rel="modulepreload" href="/js/admin/main.js?v=20261225i">
   <link rel="modulepreload" href="/js/shared.js?v=20261225e">
-  <link rel="modulepreload" href="/js/admin/dom.js?v=20261225e">
-  <link rel="stylesheet" href="/css/tokens.css?v=20261225e">
+  <link rel="modulepreload" href="/js/admin/dom.js?v=20261225h">
+  <link rel="stylesheet" href="/css/tokens.css?v=20261225f">
   <link rel="stylesheet" href="/css/base.css?v=20261225e">
   <link rel="stylesheet" href="/css/layout.css?v=20261225e">
   <link rel="stylesheet" href="/css/components.css?v=20261225e">
-  <link rel="stylesheet" href="/css/admin.css?v=20261225e">
+  <link rel="stylesheet" href="/css/admin.css?v=20261225i">
 </head>
 <body class="admin-body">
   <header class="site-header admin-site-header">
     <div class="container admin-header-inner">
       <a class="brand admin-brand" href="/" id="admin-brand-link" aria-label="MẠCH SỐ — Trang chủ">
         <img class="brand-logo-img admin-brand-logo" id="admin-brand-logo" src="/assets/brand/logo-mach-so-dark.png?v=20261225a" alt="MẠCH SỐ - Kiến tạo giá trị số - Kết nối tương lai" width="225" height="52">
-        <span class="admin-brand-divider" aria-hidden="true"></span>
-        <span class="admin-brand-title">Trang Quản trị</span>
+        <span class="admin-brand-title">Hệ thống quản trị</span>
       </a>
       <nav class="site-nav admin-header-nav" aria-label="Liên kết nhanh">
         <a href="/">Trang chủ</a>
@@ -35,7 +34,9 @@
         <a href="/contact">Liên hệ</a>
       </nav>
       <div class="admin-header-actions is-empty" id="admin-header-actions">
-        <span id="current-user-label" class="admin-header-meta" hidden></span>
+        <button type="button" id="account-btn" class="admin-account-btn" aria-label="Tài khoản và đổi mật khẩu" title="Tài khoản & đổi mật khẩu" hidden>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </button>
         <button type="button" class="btn btn-sm admin-header-logout" id="logout-btn" hidden>Đăng xuất</button>
       </div>
     </div>
@@ -92,16 +93,6 @@
     </div>
 
     <div id="panel" hidden>
-      <div class="admin-head">
-        <div>
-          <h1>Hệ thống quản trị</h1>
-          <p class="muted" id="auth-mode-note"></p>
-        </div>
-        <div class="lead-btn-row">
-          <a class="btn btn-soft btn-sm" id="top-csv-btn" href="/api/admin/csv" download="leads-xuanthang.csv" hidden>Xuất CSV</a>
-        </div>
-      </div>
-
       <div class="admin-shell">
         <aside class="admin-sidebar" id="admin-sidebar" aria-label="Menu quản trị"></aside>
         <div class="admin-content">
@@ -124,6 +115,6 @@
     </div>
   </main>
 
-  <script type="module" src="/js/admin/main.js?v=20261225e"></script>
+  <script type="module" src="/js/admin/main.js?v=20261225i"></script>
 </body>
 </html>
