@@ -43,9 +43,18 @@
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
+  gap: 16px 28px;
   flex-wrap: wrap;
   margin-bottom: 30px;
+}
+
+.section-head > div {
+  flex: 1 1 560px;
+  min-width: 0;
+}
+
+.section-head h2 {
+  text-wrap: balance;
 }
 
 .section-kicker {
@@ -59,8 +68,11 @@
 }
 
 .section-head p {
-  margin: 0;
-  max-width: 64ch;
+  margin: 6px 0 0;
+  max-width: none;
+  text-align: left;
+  text-wrap: pretty;
+  line-height: 1.65;
 }
 
 .page-intro {
@@ -135,8 +147,11 @@
 .hero-lead {
   font-size: 1.05rem;
   color: var(--ink-muted);
-  max-width: 54ch;
-  margin: 12px 0 24px;
+  max-width: 66ch;
+  margin: 14px 0 24px;
+  line-height: 1.68;
+  text-align: left;
+  text-wrap: pretty;
 }
 
 .hero-actions {
@@ -416,8 +431,26 @@
 }
 
 .card-title {
-  font-size: 1.18rem;
-  margin-bottom: 8px;
+  font-size: 1.12rem;
+  font-weight: 700;
+  line-height: 1.32;
+  margin-bottom: 10px;
+  text-wrap: balance;
+}
+
+.card-title-main {
+  display: block;
+}
+
+.card-title-sub {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink-secondary);
+  text-wrap: pretty;
 }
 
 .card-title a {
@@ -1512,7 +1545,9 @@
 .hero h1 {
   color: #0c3d66;
   font-size: clamp(1.68rem, 2.5vw, 2.28rem);
+  line-height: 1.22;
   letter-spacing: -.028em;
+  text-wrap: balance;
 }
 .hero-kicker {
   background: #dff3ff;

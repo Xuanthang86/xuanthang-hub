@@ -75,6 +75,17 @@ const splitLines = (raw) =>
     .map((f) => f.trim())
     .filter(Boolean);
 
+function renderProjectCardTitle(title) {
+  const raw = String(title || '').trim();
+  const sepIndex = raw.search(/\s+[–—-]\s+/);
+  if (sepIndex <= 0) return esc(raw);
+  const sepMatch = raw.slice(sepIndex).match(/^\s+[–—-]\s+/);
+  const main = raw.slice(0, sepIndex).trim();
+  const sub = raw.slice(sepIndex + (sepMatch ? sepMatch[0].length : 0)).trim();
+  if (!sub) return esc(raw);
+  return `<span class="card-title-main">${esc(main)}</span><span class="card-title-sub">${esc(sub)}</span>`;
+}
+
 export function projectCard(p, compact = false) {
   const demo = safeHref(p.demo);
   const badgeOverlay = `<div class="card-media-badges">
@@ -91,7 +102,7 @@ export function projectCard(p, compact = false) {
       <div class="card-meta-row">
         <span class="card-group-label">${esc(p.group)}</span>
       </div>
-      <h3 class="card-title">${esc(p.title)}</h3>
+      <h3 class="card-title">${renderProjectCardTitle(p.title)}</h3>
       <p class="card-desc content-copy">${esc(p.desc)}</p>
       ${modPreview.length ? `<ul class="card-fit-list">${modPreview.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
       <div class="card-actions">

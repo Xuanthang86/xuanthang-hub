@@ -98,7 +98,6 @@ p {
 }
 
 .footer-desc,
-.hero-lead,
 .card-desc,
 .plan-desc,
 .plan-feature-list li,
@@ -230,7 +229,6 @@ p {
 @media (max-width: 600px) {
   .content-copy,
   .footer-desc,
-  .hero-lead,
   .card-desc,
   .plan-desc,
   .plan-feature-list li,
