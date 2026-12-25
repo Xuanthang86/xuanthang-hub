@@ -195,7 +195,9 @@ function showAuthScreen(mode) {
   $('#panel').hidden = true;
   $('#logout-btn').hidden = true;
   $('#current-user-label').hidden = true;
+  $('#admin-header-actions')?.classList.add('is-empty');
   const userWrap = $('#auth-user-wrap');
+  const userInput = $('#auth-user');
   const nameWrap = $('#auth-name-wrap');
   const pw2Wrap = $('#auth-pw2-wrap');
   const pw2 = $('#auth-pw2');
@@ -206,6 +208,7 @@ function showAuthScreen(mode) {
     $('#auth-desc').textContent = 'Hệ thống chưa có tài khoản nào. Tạo tài khoản quản trị đầu tiên (mật khẩu ≥ 10 ký tự). Form này tự khóa vĩnh viễn sau khi thiết lập.';
     $('#auth-submit').textContent = 'Tạo tài khoản Super Admin';
     userWrap.hidden = false;
+    userInput.required = true;
     nameWrap.hidden = false;
     pw2Wrap.hidden = false;
     pw2.required = true;
@@ -215,6 +218,7 @@ function showAuthScreen(mode) {
     $('#auth-desc').textContent = mode === 'env' ? 'Đăng nhập bằng mật khẩu quản trị cấu hình trong biến môi trường.' : 'Đăng nhập bằng tài khoản quản trị của bạn.';
     $('#auth-submit').textContent = 'Đăng nhập';
     userWrap.hidden = mode === 'env';
+    userInput.required = mode !== 'env';
     nameWrap.hidden = true;
     pw2Wrap.hidden = true;
     pw2.required = false;
@@ -238,6 +242,7 @@ async function enterPanel(status) {
   $('#auth-view').hidden = true;
   $('#panel').hidden = false;
   $('#logout-btn').hidden = false;
+  $('#admin-header-actions')?.classList.remove('is-empty');
   $('#top-csv-btn').hidden = !can('leads');
   const uLabel = $('#current-user-label');
   uLabel.hidden = false;

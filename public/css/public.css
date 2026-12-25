@@ -245,9 +245,11 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 18px 0 6px;
-  background: transparent;
-  border-top: 1px solid rgba(18, 63, 97, 0.12);
+  padding: 22px 22px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  border-top: 3px solid rgba(8, 127, 229, 0.24);
+  transition: box-shadow 0.16s ease, transform 0.16s ease;
 }
 
 .cap-card-head {
@@ -633,9 +635,11 @@
 .service-group-card {
   display: flex;
   flex-direction: column;
-  padding: 20px 0 6px;
-  background: transparent;
-  border-top: 1px solid rgba(18, 63, 97, 0.12);
+  padding: 24px 22px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  border-top: 3px solid rgba(8, 127, 229, 0.24);
+  transition: box-shadow 0.16s ease, transform 0.16s ease;
 }
 
 .service-group-head {
@@ -748,13 +752,13 @@
 }
 
 .plan-card.is-popular {
-  background: linear-gradient(180deg, #f3f9ff 0%, #ffffff 42%);
-  box-shadow: 0 0 0 2px rgba(23, 97, 143, 0.42), 0 12px 28px rgba(18, 63, 97, 0.09);
+  background: var(--surface);
+  box-shadow: 0 2px 14px rgba(18, 63, 97, 0.05);
 }
 
 .plan-kicker {
-  min-height: 26px;
-  margin-bottom: 8px;
+  min-height: 24px;
+  margin-bottom: 6px;
 }
 
 .plan-desc {
@@ -764,11 +768,11 @@
 }
 
 .plan-price {
-  font-size: 1.32rem;
+  font-size: 1.24rem;
   font-weight: 700;
   color: var(--primary-dark);
-  padding: 10px 0 14px;
-  margin-bottom: 14px;
+  padding: 8px 0 12px;
+  margin-bottom: 12px;
   border-bottom: 1px solid var(--surface-muted);
 }
 
@@ -778,15 +782,15 @@
   list-style: none;
   flex: 1;
   display: grid;
-  gap: 9px;
+  gap: 8px;
   align-content: start;
-  font-size: 0.9rem;
+  font-size: 0.89rem;
   color: var(--ink);
 }
 
 .plan-feature-list li {
   position: relative;
-  padding-left: 22px;
+  padding-left: 20px;
 }
 
 .plan-feature-list li::before {
@@ -798,23 +802,72 @@
   font-weight: 700;
 }
 
-.cost-note {
+.plan-card-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.plan-card-actions .btn {
+  width: 100%;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.35;
+  padding: 10px 12px;
+}
+
+.plan-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.plan-detail-panel {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: 32px;
+  box-shadow: 0 8px 24px rgba(14, 65, 103, 0.075);
+}
+
+.plan-detail-section {
   margin-top: 24px;
-  padding: 18px 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--surface-muted);
+}
+
+.plan-detail-section h2 {
+  font-size: 1.12rem;
+  margin-bottom: 12px;
+}
+
+.plan-price-lg {
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: #075f9f;
+  margin: 12px 0 18px;
+}
+
+.cost-note {
+  width: 100%;
+  max-width: none;
+  margin-top: 24px;
+  padding: 20px 24px;
   background: #edf6fc;
   border-radius: var(--radius);
-  font-size: 0.9rem;
+  font-size: 0.92rem;
+  line-height: 1.78;
   color: var(--primary-dark);
 }
 
-/* Process Timeline - open editorial numbered steps */
+/* Process Timeline - clean padded cards */
 .process-grid {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 28px 24px;
+  gap: 20px;
 }
 
 .process-grid-summary {
@@ -825,9 +878,11 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 18px 0 6px;
-  background: transparent;
-  border-top: 1px solid rgba(18, 63, 97, 0.14);
+  padding: 22px 20px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  border-top: 3px solid rgba(8, 127, 229, 0.22);
+  box-shadow: 0 6px 20px rgba(14, 65, 103, 0.06);
   position: relative;
 }
 
@@ -1004,25 +1059,27 @@
 
 .legal-grid {
   display: grid;
-  gap: 0;
-  max-width: 80ch;
+  gap: 18px;
+  max-width: none;
 }
 
 .legal-item {
-  background: transparent;
-  padding: 26px 0;
-  border-top: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 26px 28px;
+  border-top: 0;
 }
 
 .legal-grid .legal-item:first-child {
   border-top: 0;
-  padding-top: 4px;
+  padding-top: 26px;
 }
 
 /* CTA Band - harmonized with calm Navy → Teal header & footer */
 .cta-band {
-  margin-top: 56px;
-  padding: 38px 40px;
+  margin-top: 44px;
+  margin-bottom: 0;
+  padding: 36px 40px;
   border-radius: var(--radius-lg);
   background: linear-gradient(120deg, var(--header-start) 0%, var(--header-end) 100%);
   color: #fff;
@@ -1079,6 +1136,7 @@
 
 @media (max-width: 900px) {
   .detail-grid,
+  .plan-detail-grid,
   .contact-layout,
   .service-cards-2,
   .solutions-grid-wide,
@@ -1220,7 +1278,9 @@
 .post-card:hover {
   box-shadow: 0 16px 34px rgba(8, 87, 145, .14);
 }
-.plan-card.is-popular,
+.plan-card.is-popular {
+  background: var(--surface);
+}
 .project-card.is-featured {
   background: linear-gradient(160deg, #fff 0%, #f0f8ff 100%);
 }

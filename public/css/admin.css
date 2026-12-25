@@ -3,6 +3,50 @@
   background: var(--bg);
 }
 
+.admin-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 70px;
+}
+
+.admin-header-inner .brand {
+  gap: 10px;
+}
+
+.admin-header-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.admin-header-nav a {
+  padding: 8px 12px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.94);
+  border-radius: var(--radius-xs);
+  white-space: nowrap;
+}
+
+.admin-header-nav a:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.admin-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.admin-header-actions.is-empty {
+  display: none;
+}
+
 .admin-header-meta {
   display: inline-flex;
   align-items: center;
@@ -14,6 +58,7 @@
   border: 1px solid rgba(255, 255, 255, 0.36);
   padding: 6px 12px;
   border-radius: var(--radius-full);
+  white-space: nowrap;
 }
 
 .admin-header-logout {
@@ -26,6 +71,39 @@
   background: var(--pale-cyan);
   color: var(--primary-dark);
   border-color: var(--sky);
+}
+
+@media (max-width: 900px) {
+  .admin-header-inner {
+    flex-wrap: wrap;
+    padding-block: 10px;
+    gap: 10px;
+  }
+
+  .admin-header-nav {
+    position: static;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: 100%;
+    margin-left: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    gap: 4px;
+  }
+
+  .admin-header-nav a {
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: 0.84rem;
+  }
+
+  .admin-header-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
 }
 
 .auth-card {

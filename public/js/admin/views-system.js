@@ -3,7 +3,7 @@ import { $, confirmActionButton, el, field, statusBadge, toast } from './dom.js'
 
 export function renderMedia(state, refreshMedia) {
   const box = $('#tab-media');
-  const urlIn = el('input', { placeholder: 'https://... hoặc /assets/ten-anh.jpg' });
+  const urlIn = el('input', { placeholder: 'https://... hoặc /assets/ten-anh.jpg', required: true });
   const nameIn = el('input', { placeholder: 'Tên gợi nhớ' });
   const catIn = el('input', { value: 'Dự án', placeholder: 'Danh mục' });
   const altIn = el('input', { placeholder: 'Mô tả alt cho SEO' });
@@ -24,7 +24,8 @@ export function renderMedia(state, refreshMedia) {
     },
   },
     el('h2', { text: 'Thêm hình ảnh (URL HTTPS an toàn hoặc /assets/)' }),
-    el('div', { class: 'form-row-2' }, field('URL hình ảnh', urlIn), field('Tên ảnh', nameIn)),
+    el('p', { class: 'field-hint', style: 'margin:-6px 0 2px' }, 'Các trường có dấu ', el('span', { class: 'req-mark', 'aria-hidden': 'true', text: '*' }), ' là bắt buộc.'),
+    el('div', { class: 'form-row-2' }, field('URL hình ảnh', urlIn, '', true), field('Tên ảnh', nameIn)),
     el('div', { class: 'form-row-2' }, field('Danh mục', catIn), field('Alt text (SEO)', altIn)),
     el('button', { type: 'submit', class: 'btn btn-primary btn-sm', style: 'justify-self:start' }, 'Lưu vào thư viện')
   );
@@ -63,12 +64,12 @@ export function renderMedia(state, refreshMedia) {
 
 export function renderUsers(state, refreshUsersAndAudit) {
   const box = $('#tab-users');
-  const uIn = el('input', { placeholder: 'ten-dang-nhap (ít nhất 3 ký tự)' });
+  const uIn = el('input', { placeholder: 'ten-dang-nhap (ít nhất 3 ký tự)', required: true });
   const dIn = el('input', { placeholder: 'Tên hiển thị' });
   const eIn = el('input', { type: 'email', placeholder: 'Email (tùy chọn)' });
   const rSel = el('select', {});
   USER_ROLES.forEach((r) => rSel.append(new Option(ROLE_LABELS[r], r)));
-  const pIn = el('input', { type: 'password', placeholder: 'Mật khẩu tối thiểu 10 ký tự' });
+  const pIn = el('input', { type: 'password', placeholder: 'Mật khẩu tối thiểu 10 ký tự', required: true });
 
   const createForm = el('form', {
     class: 'editor-card stack-form',
@@ -86,9 +87,10 @@ export function renderUsers(state, refreshUsersAndAudit) {
     },
   },
     el('h2', { text: 'Tạo tài khoản nhân viên / phân quyền RBAC' }),
-    el('div', { class: 'form-row-2' }, field('Tên đăng nhập', uIn), field('Tên hiển thị', dIn)),
-    el('div', { class: 'form-row-2' }, field('Vai trò', rSel), field('Email', eIn)),
-    field('Mật khẩu ban đầu', pIn),
+    el('p', { class: 'field-hint', style: 'margin:-6px 0 2px' }, 'Các trường có dấu ', el('span', { class: 'req-mark', 'aria-hidden': 'true', text: '*' }), ' là bắt buộc.'),
+    el('div', { class: 'form-row-2' }, field('Tên đăng nhập', uIn, '', true), field('Tên hiển thị', dIn)),
+    el('div', { class: 'form-row-2' }, field('Vai trò', rSel, '', true), field('Email', eIn)),
+    field('Mật khẩu ban đầu', pIn, '', true),
     el('button', { type: 'submit', class: 'btn btn-primary btn-sm', style: 'justify-self:start' }, 'Tạo tài khoản')
   );
 

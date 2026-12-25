@@ -278,44 +278,115 @@ export function processBlock(D, summaryOnly = false) {
 }
 
 function renderPlanCard(x, summaryOnly = false) {
-  const highlights = splitLines(x.features).slice(0, summaryOnly ? 4 : 5);
-  const coreList = splitLines(x.coreFeatures);
-  const extList = splitLines(x.extendedFeatures);
-  const hasExpand = !summaryOnly && (coreList.length > 0 || extList.length > 0);
+  const highlights = splitLines(x.features).slice(0, summaryOnly ? 3 : 4);
+  const shortDesc = String(x.desc || '').trim();
+  const planUrl = `/plans/${esc(x.id || '')}`;
 
-  return `<article class="plan-card${x.hot ? ' is-popular' : ''}">
-    <div class="plan-kicker">${x.hot ? '<span class="badge badge-accent badge-no-dot">Được chọn nhiều</span>' : x.id === 'co-ban' ? '<span class="badge badge-blue badge-no-dot">Website hoàn chỉnh</span>' : ''}</div>
-    <h3>${esc(x.name)}</h3>
-    ${x.desc ? `<p class="muted plan-desc content-copy">${esc(x.desc)}</p>` : ''}
+  return `<article class="plan-card">
+    <div class="plan-kicker">${x.id === 'co-ban' ? '<span class="badge badge-blue badge-no-dot">Website hoàn chỉnh</span>' : x.hot ? '<span class="badge badge-blue badge-no-dot">Phổ biến</span>' : ''}</div>
+    <h3><a href="${planUrl}" style="color:inherit;text-decoration:none">${esc(x.name)}</a></h3>
+    ${shortDesc ? `<p class="muted plan-desc content-copy">${esc(shortDesc)}</p>` : ''}
     <div class="plan-price tabular">${esc(x.price)}</div>
     <ul class="plan-feature-list">${highlights.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
-    ${
-      hasExpand
-        ? `<details class="plan-expand">
-            <summary>Xem đầy đủ tính năng</summary>
-            <div class="plan-expand-body">
-              ${
-                coreList.length
-                  ? `<div class="plan-sub-group">
-                      <h4>Chức năng nền tảng</h4>
-                      <ul>${coreList.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
-                    </div>`
-                  : ''
-              }
-              ${
-                extList.length
-                  ? `<div class="plan-sub-group">
-                      <h4>Mở rộng &amp; phạm vi riêng</h4>
-                      <ul>${extList.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
-                    </div>`
-                  : ''
-              }
-            </div>
-          </details>`
-        : ''
-    }
-    <a class="btn${x.hot ? ' btn-primary' : ' btn-outline'}" href="/contact/plan-${esc(x.id || '')}">${esc(x.ctaLabel || `Chọn gói ${x.name}`)}</a>
+    <div class="plan-card-actions">
+      <a class="btn btn-outline btn-sm btn-wrap" href="${planUrl}">Xem chi tiết ${icons.arrowRight(14)}</a>
+      <a class="btn btn-soft btn-sm btn-wrap" href="/contact/plan-${esc(x.id || '')}">Nhận báo giá</a>
+    </div>
   </article>`;
+}
+
+export function planDetailView(D, plan) {
+  const plans = sortedPlans(D);
+  const others = plans.filter((p) => p.id !== plan.id);
+  const coreList = splitLines(plan.coreFeatures);
+  const extList = splitLines(plan.extendedFeatures);
+  const highlights = splitLines(plan.features);
+
+  return `<nav class="breadcrumb" aria-label="Đường dẫn">
+      <a href="/">Trang chủ</a> <span aria-hidden="true">/</span>
+      <a href="/plans">Bảng giá</a> <span aria-hidden="true">/</span>
+      <span>Gói ${esc(plan.name)}</span>
+    </nav>
+    <div class="plan-detail-grid">
+      <div class="plan-detail-panel">
+        <div class="plan-kicker">${plan.id === 'co-ban' ? '<span class="badge badge-blue badge-no-dot">Website hoàn chỉnh</span>' : plan.hot ? '<span class="badge badge-blue badge-no-dot">Phổ biến</span>' : '<span class="badge badge-neutral badge-no-dot">Gói dịch vụ</span>'}</div>
+        <h1>Gói ${esc(plan.name)}</h1>
+        <p class="muted content-copy">${esc(plan.desc || '')}</p>
+        <div class="plan-price-lg tabular">${esc(plan.price)}</div>
+        <div class="detail-actions" style="margin-top:0">
+          <a class="btn btn-primary" href="/contact/plan-${esc(plan.id)}">Nhận báo giá gói ${esc(plan.name)} ${icons.arrowRight(15)}</a>
+          <a class="btn btn-outline" href="/plans">${icons.arrowLeft(14)} Xem bảng so sánh</a>
+        </div>
+        ${
+          highlights.length
+            ? `<div class="plan-detail-section">
+                <h2>Tóm tắt quyền lợi chính</h2>
+                <ul class="module-list">${highlights.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+              </div>`
+            : ''
+        }
+        ${
+          coreList.length
+            ? `<div class="plan-detail-section">
+                <h2>Chức năng nền tảng bao gồm</h2>
+                <ul class="module-list">${coreList.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+              </div>`
+            : ''
+        }
+        ${
+          extList.length
+            ? `<div class="plan-detail-section">
+                <h2>Phạm vi mở rộng &amp; lưu ý</h2>
+                <ul class="module-list">${extList.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+              </div>`
+            : ''
+        }
+      </div>
+      <div class="stack-form">
+        <div class="detail-sidebar-card">
+          <h2>Hạng mục chi tiết của gói</h2>
+          <div class="table-wrap" style="box-shadow:none">
+            <table class="data-table">
+              <tbody>
+                ${PLAN_COMPARE_ROWS.map(
+                  (row) => `<tr>
+                    <th scope="row" style="white-space:normal;font-size:0.84rem">${esc(row.label)}</th>
+                    <td style="text-align:right">${compareBadge(plan.compare?.[row.key] || 'Tùy chọn mở rộng')}</td>
+                  </tr>`
+                ).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        ${
+          others.length
+            ? `<div class="detail-sidebar-card">
+                <h2>Các gói dịch vụ khác</h2>
+                <div class="related-plan-list">
+                  ${others
+                    .map(
+                      (p) => `<a class="related-plan-item" href="/plans/${esc(p.id)}">
+                        <div>
+                          <strong>Gói ${esc(p.name)}</strong>
+                          <span class="field-hint" style="display:block">${esc(p.price)}</span>
+                        </div>
+                        <span class="text-link">Xem ${icons.arrowRight(13)}</span>
+                      </a>`
+                    )
+                    .join('')}
+                </div>
+              </div>`
+            : ''
+        }
+      </div>
+    </div>
+    <div class="cost-note content-copy">
+      <strong>Phân loại chi phí vận hành minh bạch:</strong>
+      (1) <em>Bắt buộc</em>: tên miền riêng hàng năm và chi phí thiết kế/phát triển theo phạm vi thống nhất.
+      (2) <em>Theo mức sử dụng</em>: hạ tầng Cloudflare Pages, Functions, D1 có gói miễn phí phù hợp quy mô nhỏ; hạn mức có thể thay đổi và phát sinh phí khi lưu lượng vượt giới hạn.
+      (3) <em>Tùy chọn</em>: API AI (Gemini/OpenAI/Claude), dịch vụ lưu trữ media lớn (R2/ImageKit), email chuyên nghiệp hoặc gói bảo trì sau bàn giao.
+    </div>
+    ${ctaBand()}`;
 }
 
 export function planCompareTable(plans) {
@@ -689,7 +760,7 @@ export function serviceDetailView(D, sv) {
                 <div class="related-plan-list">
                   ${matchedPlans
                     .map(
-                      (p) => `<a class="related-plan-item" href="/plans">
+                      (p) => `<a class="related-plan-item" href="/plans/${esc(p.id)}">
                         <div>
                           <strong>Gói ${esc(p.name)}</strong>
                           <span class="field-hint" style="display:block">${esc(p.price)}</span>
@@ -916,14 +987,15 @@ export function contactView(D, target) {
         </ul>
       </div>
       <div class="form-card">
+        <p class="field-hint" style="margin:0 0 14px">Các trường có dấu <span class="req-mark" aria-hidden="true">*</span> là bắt buộc.</p>
         <form id="lead-form" class="stack-form" novalidate>
           <div class="form-row-2">
             <div class="field">
-              <label for="lead-name">Họ và tên *</label>
+              <label for="lead-name">Họ và tên <span class="req-mark" aria-hidden="true">*</span></label>
               <input id="lead-name" name="name" type="text" required maxlength="120" placeholder="Ví dụ: Nguyễn Minh Anh" autocomplete="name">
             </div>
             <div class="field">
-              <label for="lead-phone">Số điện thoại / Liên hệ chính *</label>
+              <label for="lead-phone">Số điện thoại / Liên hệ chính <span class="req-mark" aria-hidden="true">*</span></label>
               <input id="lead-phone" name="phone" type="text" required maxlength="40" placeholder="Ví dụ: 0901234567" autocomplete="tel">
             </div>
           </div>
@@ -990,7 +1062,7 @@ export function contactView(D, target) {
           </div>
           <label class="checkbox-row" style="align-items:flex-start">
             <input type="checkbox" name="consent" id="lead-consent" required style="margin-top:3px">
-            <span>Tôi đồng ý cho phép lưu và xử lý thông tin trên để phản hồi yêu cầu tư vấn theo <a href="/legal">chính sách bảo vệ dữ liệu cá nhân</a>. *</span>
+            <span>Tôi đồng ý cho phép lưu và xử lý thông tin trên để phản hồi yêu cầu tư vấn theo <a href="/legal">chính sách bảo vệ dữ liệu cá nhân</a>. <span class="req-mark" aria-hidden="true">*</span></span>
           </label>
           <label class="checkbox-row" style="align-items:flex-start">
             <input type="checkbox" name="marketing_consent" id="lead-marketing" style="margin-top:3px">
@@ -1052,6 +1124,8 @@ export function renderFooterHtml(D) {
           <li><a href="/products">Dự án tham khảo</a></li>
           <li><a href="/blog">Kiến thức</a></li>
           <li><a href="/about">Giới thiệu</a></li>
+          <li><a href="/legal">Chính sách &amp; điều khoản</a></li>
+          <li><a href="/admin">Đăng nhập / Quản trị</a></li>
         </ul>
       </div>
 
@@ -1076,23 +1150,20 @@ export function renderFooterHtml(D) {
                 ${s.phone ? `<li><a href="tel:${esc(String(s.phone).replace(/[^+\d]/g, ''))}">${icons.phone(14)} ${esc(s.phone)}</a></li>` : ''}
                 ${zaloHref ? `<li><a href="${esc(zaloHref)}" target="_blank" rel="noopener noreferrer">Zalo (${esc(s.zalo)}) ${icons.external(13)}</a></li>` : ''}
                 ${fbHref ? `<li><a href="${esc(fbHref)}" target="_blank" rel="noopener noreferrer">Facebook ${icons.external(13)}</a></li>` : ''}
+                <li><button type="button" class="footer-link-btn" id="privacy-prefs-btn" style="background:none;border:0;padding:0;font:inherit;color:var(--footer-link);font-weight:500;cursor:pointer">Tùy chọn thống kê</button></li>
               </ul>`
             : `<p class="footer-contact-note">Gửi yêu cầu trực tiếp qua biểu mẫu để nhận phản hồi tư vấn.</p>
-               <div style="margin-top:12px"><a class="btn btn-primary btn-sm" href="/contact">Nhận tư vấn</a></div>`
+               <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+                 <a class="btn btn-primary btn-sm" href="/contact">Nhận tư vấn</a>
+                 <button type="button" class="footer-link-btn" id="privacy-prefs-btn" style="background:none;border:0;padding:0;font:inherit;color:var(--footer-link);font-size:0.86rem;font-weight:500;cursor:pointer;text-decoration:underline">Tùy chọn thống kê</button>
+               </div>`
         }
       </div>
     </div>
   </div>
   <div class="footer-bottom">
     <div class="container footer-bottom-inner">
-      <span>© ${year} ${esc(brand)}. Bảo lưu mọi quyền.</span>
-      <div class="footer-bottom-links">
-        <button type="button" class="footer-link-btn" id="privacy-prefs-btn">Tùy chọn thống kê</button>
-        <a href="/legal">Bảo mật &amp; dữ liệu cá nhân</a>
-        <a href="/legal">Điều khoản sử dụng</a>
-        <a href="/contact">Liên hệ</a>
-        <a href="/admin">Quản trị</a>
-      </div>
+      <span>Copyright © ${year} by ${esc(brand)}. Bảo lưu mọi quyền.</span>
     </div>
   </div>`;
 }

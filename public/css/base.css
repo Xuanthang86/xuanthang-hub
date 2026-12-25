@@ -84,18 +84,118 @@ p {
 }
 
 .content-copy {
-  max-width: 76ch;
+  max-width: none;
   text-align: justify;
   text-align-last: start;
   text-justify: inter-word;
   hyphens: manual;
   word-break: normal;
   overflow-wrap: break-word;
-  line-height: 1.78;
+  line-height: 1.75;
+}
+
+.footer-desc,
+.hero-lead,
+.card-desc,
+.plan-desc,
+.plan-feature-list li,
+.module-list li,
+.cap-card p,
+.solution-card p,
+.service-group-card p,
+.service-row-card p,
+.service-acc-sub,
+.service-acc-body p,
+.process-step p,
+.post-card p,
+.prose p,
+.prose li,
+.legal-item p,
+.detail-callout,
+.detail-callout p,
+.faq-answer,
+.cost-note,
+.cta-band p,
+.contact-info-card p,
+.privacy-bar p {
+  text-align: justify;
+  text-align-last: start;
+  text-justify: inter-word;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.req-mark {
+  color: var(--danger);
+  font-weight: 700;
+  margin-left: 2px;
+}
+
+.nav-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 0;
+  background: linear-gradient(90deg, #ffad55, #80dcf2, #087fe5);
+  z-index: 250;
+  pointer-events: none;
+  opacity: 0;
+  transition: width 0.28s ease, opacity 0.2s ease;
+}
+
+.nav-progress.is-running {
+  opacity: 1;
+  width: 78%;
+}
+
+.nav-progress.is-done {
+  opacity: 0;
+  width: 100%;
+  transition: width 0.14s ease, opacity 0.24s ease 0.08s;
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.site-main.is-entering {
+  animation: pageEnter 0.28s ease both;
 }
 
 @media (max-width: 600px) {
-  .content-copy {
+  .content-copy,
+  .footer-desc,
+  .hero-lead,
+  .card-desc,
+  .plan-desc,
+  .plan-feature-list li,
+  .module-list li,
+  .cap-card p,
+  .solution-card p,
+  .service-group-card p,
+  .service-row-card p,
+  .service-acc-sub,
+  .service-acc-body p,
+  .process-step p,
+  .post-card p,
+  .prose p,
+  .prose li,
+  .legal-item p,
+  .detail-callout,
+  .detail-callout p,
+  .faq-answer,
+  .cost-note,
+  .cta-band p,
+  .contact-info-card p,
+  .privacy-bar p {
     text-align: left;
     text-align-last: auto;
     hyphens: none;

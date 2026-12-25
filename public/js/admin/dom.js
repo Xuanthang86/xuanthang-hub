@@ -67,8 +67,9 @@ export function clearToast() {
   node.textContent = '';
 }
 
-export function field(label, input, hint = '') {
-  return el('div', { class: 'field' }, el('label', { text: label }), input, hint ? el('span', { class: 'field-hint', text: hint }) : null);
+export function field(label, input, hint = '', required = false) {
+  const lbl = el('label', { text: label }, required ? el('span', { class: 'req-mark', 'aria-hidden': 'true', text: '*' }) : null);
+  return el('div', { class: 'field' }, lbl, input, hint ? el('span', { class: 'field-hint', text: hint }) : null);
 }
 
 export function statusBadge(status) {

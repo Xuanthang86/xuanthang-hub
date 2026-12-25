@@ -8,6 +8,7 @@ import {
   homeView,
   legalView,
   notFoundView,
+  planDetailView,
   plansSection,
   productsPageView,
   projectDetailView,
@@ -15,6 +16,7 @@ import {
   serviceDetailView,
   servicesPageView,
   solutionsPageView,
+  sortedPlans,
   sortedProjects,
   sortedServices,
   sortedSolutions,
@@ -96,14 +98,35 @@ function parseRoute() {
   return { pathname, route: parts[0] || '', id: parts[1] || '' };
 }
 
+let navTimer = null;
+function triggerPageTransition() {
+  const bar = $('#nav-progress');
+  const appEl = $('#app');
+  if (bar) {
+    if (navTimer) clearTimeout(navTimer);
+    bar.classList.remove('is-done');
+    bar.classList.add('is-running');
+    navTimer = setTimeout(() => {
+      bar.classList.remove('is-running');
+      bar.classList.add('is-done');
+      setTimeout(() => bar.classList.remove('is-done'), 320);
+    }, 180);
+  }
+  if (appEl) {
+    appEl.classList.remove('is-entering');
+    void appEl.offsetWidth;
+    appEl.classList.add('is-entering');
+  }
+}
+
 function navigate(url, replace = false) {
   const target = url.startsWith('/') ? url : `/${url}`;
   if (replace) window.history.replaceState(null, '', target);
   else if (window.location.pathname !== target) window.history.pushState(null, '', target);
-  render();
+  render(true);
 }
 
-function render() {
+function render(animate = false) {
   if (!D) return;
   const { pathname, route, id } = parseRoute();
   const s = D.settings || {};
@@ -190,16 +213,35 @@ function render() {
       });
     }
   } else if (route === 'plans') {
-    html = plansSection(D, true);
-    updateSeo(s, {
-      title: `Bảng giá & gói dịch vụ | ${brandName}`,
-      description: 'Các gói thiết kế website và giải pháp số minh bạch cho cá nhân, hộ kinh doanh và doanh nghiệp nhỏ.',
-      path: '/plans',
-      breadcrumbs: [
-        { name: 'Trang chủ', path: '/' },
-        { name: 'Bảng giá', path: '/plans' },
-      ],
-    });
+    const plan = id ? sortedPlans(D).find((x) => x.id === id) : null;
+    if (id && plan) {
+      viewTitle = `Gói ${plan.name}`;
+      html = planDetailView(D, plan);
+      updateSeo(s, {
+        title: `Gói ${plan.name} | Bảng giá | ${brandName}`,
+        description: plan.desc || `Chi tiết hạng mục và quyền lợi của gói ${plan.name}.`,
+        path: `/plans/${plan.id}`,
+        breadcrumbs: [
+          { name: 'Trang chủ', path: '/' },
+          { name: 'Bảng giá', path: '/plans' },
+          { name: `Gói ${plan.name}`, path: `/plans/${plan.id}` },
+        ],
+      });
+    } else if (id && !plan) {
+      html = notFoundView();
+      updateSeo(s, { title: `Không tìm thấy gói dịch vụ | ${brandName}`, path: pathname });
+    } else {
+      html = plansSection(D, true);
+      updateSeo(s, {
+        title: `Bảng giá & gói dịch vụ | ${brandName}`,
+        description: 'Các gói thiết kế website và giải pháp số minh bạch cho cá nhân, hộ kinh doanh và doanh nghiệp nhỏ.',
+        path: '/plans',
+        breadcrumbs: [
+          { name: 'Trang chủ', path: '/' },
+          { name: 'Bảng giá', path: '/plans' },
+        ],
+      });
+    }
   } else if (route === 'blog') {
     const res = blogView(D, id, activeBlogCat);
     html = res.html;
@@ -271,6 +313,7 @@ function render() {
   }
 
   appEl.innerHTML = html;
+  if (animate) triggerPageTransition();
   updateActiveNav(route);
   closeMobileNav();
   wireImageFallbacks();
@@ -427,7 +470,7 @@ async function init() {
     if (e.key === 'Escape') closeMobileNav();
   });
   document.addEventListener('click', handleGlobalClick);
-  window.addEventListener('popstate', render);
+  window.addEventListener('popstate', () => render(true));
   window.addEventListener('hashchange', () => {
     if (window.location.hash.startsWith('#/')) {
       navigate(window.location.hash.slice(1), true);
