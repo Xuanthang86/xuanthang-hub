@@ -123,12 +123,15 @@ async function logAudit(
 }
 
 async function getUserCount(env: Env): Promise<number> {
-  try {
-    const row = await env.DB.prepare('SELECT COUNT(*) AS c FROM users').first<{ c: number }>();
-    return Number(row?.c ?? 0);
-  } catch {
-    return 0;
+  // A failed D1 query must never be interpreted as an empty users table.
+  // Let the API-level error handler fail closed instead of enabling first-run setup.
+  const row = await env.DB.prepare('SELECT COUNT(*) AS c FROM users').first<{ c: number }>();
+
+  if (!row || !Number.isSafeInteger(Number(row.c)) || Number(row.c) < 0) {
+    throw new Error('Unable to determine the number of configured users.');
   }
+
+  return Number(row.c);
 }
 
 async function getAuthMode(env: Env): Promise<'env' | 'db' | 'setup'> {
@@ -704,15 +707,23 @@ export async function handleApi(
 
     const salt = randomHex(16);
     const hash = await hashPassword(password, salt);
+    // Enforce one-time setup in the INSERT statement itself. SQLite/D1 serializes
+    // writes, so concurrent setup requests cannot both pass this NOT EXISTS guard.
     const inserted = await env.DB.prepare(
-      'INSERT OR IGNORE INTO users(username, display_name, role, password_salt, password_hash, active, last_login) VALUES(?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP)'
+      'INSERT INTO users(username, display_name, role, password_salt, password_hash, active, last_login) SELECT ?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM users)'
     )
       .bind(username, displayName, 'super_admin', salt, hash)
       .run();
     if ((inserted.meta?.changes ?? 0) === 0) {
       return json({ error: 'Tài khoản quản trị đã được thiết lập.' }, 403);
     }
+    if ((inserted.meta?.changes ?? 0) !== 1) {
+      throw new Error('Unexpected result while creating the first administrator.');
+    }
     const userId = Number(inserted.meta?.last_row_id ?? 0);
+    if (!Number.isSafeInteger(userId) || userId <= 0) {
+      throw new Error('The first administrator was created without a valid user ID.');
+    }
     const token = await createDbSession(env, userId, ip, ua);
     await logAudit(
       env,
