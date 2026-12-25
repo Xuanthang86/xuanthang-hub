@@ -4,7 +4,7 @@
 
 Website **dịch vụ xây dựng website, phần mềm & giải pháp số** cho cá nhân, hộ kinh doanh và doanh nghiệp (định vị service-first: dịch vụ, bảng giá, quy trình & kiến thức làm trọng tâm; các sản phẩm đã triển khai đóng vai trò **dự án tham khảo**), kèm hệ thống Admin CMS/CRM/RBAC.
 
-Kiến trúc chính: **Cloudflare Pages + Pages Functions + D1** (kèm `server.js` chạy Express preview cục bộ — dùng bộ nhớ RAM chỉ để thử nghiệm, **không** dùng RAM cho Production). Build kiểm tra TypeScript/Node, không tạo thư mục `dist`; thư mục publish chính xác là `public`.
+Kiến trúc Production: **Cloudflare Workers + Workers Static Assets + D1** (kèm `server.js` chạy Express preview cục bộ — dùng bộ nhớ RAM chỉ để thử nghiệm, **không** dùng RAM cho Production). Worker xử lý `/api/*`, định tuyến `/admin` đến `admin.html` và chuyển các route SPA hợp lệ về `index.html`. Build kiểm tra TypeScript/Node, không tạo thư mục `dist`; thư mục static assets chính xác là `public`.
 
 ## Cấu trúc thư mục
 
@@ -18,7 +18,8 @@ Kiến trúc chính: **Cloudflare Pages + Pages Functions + D1** (kèm `server.j
   - `js/public/` — Public SPA modular: `icons.js`, `seo.js`, `analytics.js` (thống kê nội bộ ẩn danh có thanh chấp thuận `.privacy-bar` & tôn trọng DNT), `views.js`, `main.js`
   - `js/admin/` — Admin CMS modular: `dom.js`, `charts.js` (biểu đồ SVG tương tác zero-dependency + phễu chuyển đổi + breakdown bars), `views-crm.js` (Dashboard 5 hàng, tab Thống kê truy cập chuyên sâu + bộ lọc CRM), `views-cms.js` (thẻ thu gọn, tìm kiếm/lọc, liên kết xem nhanh trang public, chỉnh sửa ma trận so sánh 16 hạng mục), `views-system.js` (logo kit preview, color picker + hex, live Header/Footer preview, kiểm tra tương phản WCAG, khôi phục màu mặc định), `main.js`
   - `_headers`, `_redirects` (có `/services/*`), `robots.txt`, `sitemap.xml`
-- `functions/` — Cloudflare Pages Functions API
+- `worker.ts` — Cloudflare Worker entrypoint, điều phối API và Static Assets.
+- `functions/` — API dùng chung cho Cloudflare Worker (giữ wrapper Pages để tương thích khi cần rollback)
   - `api/[[path]].ts` — Toàn bộ `/api/*` gồm `POST /api/analytics/event`, `GET /api/admin/analytics`, `GET /api/admin/analytics/csv`, RBAC backend, session hash trong D1, rate limit, CSRF, chống duplicate lead, SSRF guard, audit log
   - `_lib/crypto.ts` — PBKDF2-SHA256, SHA-256 session token hash, HMAC-SHA256, so sánh thời gian hằng
   - `_lib/validation.ts` — Strict validation schemas (đồng bộ `analytics`, `services`, `solutions`, `plans.compare`, `home.maxHomeProjects`, `settings` màu/logo mở rộng), opt-in consent check & RBAC permissions
