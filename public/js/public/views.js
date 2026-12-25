@@ -946,7 +946,7 @@ export function aboutView(D) {
   return `<div class="page-intro">
       <span class="section-kicker">Về chúng tôi</span>
       <h1>Giới thiệu ${esc(brand)}</h1>
-      <p class="muted content-copy">${esc(s.tagline || DEFAULT_BRAND.tagline)}${s.taglineEn ? ` - ${esc(s.taglineEn)}` : ''}</p>
+      ${(s.tagline || s.taglineEn) ? `<p class="muted content-copy">${esc([s.tagline, s.taglineEn].filter(Boolean).join(' - '))}</p>` : ''}
     </div>
     <div class="about-grid">
       <div class="legal-item">
@@ -1146,10 +1146,10 @@ export function renderFooterHtml(D) {
     <div class="footer-grid">
       <div class="footer-col">
         <a class="footer-brand" href="/">
-          ${footerLogoUrl ? `<img class="footer-logo-img" src="${esc(footerLogoUrl)}" alt="${esc(brand)} - ${esc(s.tagline || 'Kiến tạo giá trị số - Kết nối tương lai')}" width="186" height="46">` : `<span class="brand-mark" aria-hidden="true">${esc(s.shortName || DEFAULT_BRAND.shortName)}</span><span>${esc(brand)}</span>`}
+          ${footerLogoUrl ? `<img class="footer-logo-img" src="${esc(footerLogoUrl)}" alt="${esc(brand)} - ${esc(s.tagline || 'Kiến tạo giá trị số - Kết nối tương lai')}" width="234" height="54">` : `<span class="brand-mark" aria-hidden="true">${esc(s.shortName || DEFAULT_BRAND.shortName)}</span><span>${esc(brand)}</span>`}
         </a>
         <p class="footer-desc content-copy">${esc(s.footerNote || 'Chúng tôi xây dựng website và giải pháp số phù hợp với nhu cầu thực tế, giúp khách hàng phát triển kinh doanh và từng bước chuyển đổi số.')}</p>
-        <span class="footer-tagline">${esc(s.tagline || DEFAULT_BRAND.tagline)}</span>
+        ${s.tagline ? `<span class="footer-tagline">${esc(s.tagline)}</span>` : ''}
         ${s.legalOwner ? `<p class="footer-owner-line">Vận hành: ${esc(s.legalOwner)}</p>` : ''}
       </div>
 

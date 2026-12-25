@@ -17,7 +17,7 @@ export function updateSeo(settings, options = {}) {
   const domain = (safeHref(s.domain) || DEFAULT_BRAND.domain).replace(/\/$/, '');
   const brand = s.name || DEFAULT_BRAND.name;
   const title = options.title || s.seoTitle || `${brand} | ${s.englishDesc || DEFAULT_BRAND.englishDesc}`;
-  const description = options.description || s.seoDescription || s.tagline || DEFAULT_BRAND.tagline;
+  const description = options.description || s.seoDescription || s.tagline || DEFAULT_BRAND.tagline || 'Kiến tạo giá trị số - Kết nối tương lai';
   const path = options.path || window.location.pathname || '/';
   const canonicalUrl = `${domain}${path === '/' ? '/' : path.replace(/\/+$/, '')}`;
   const imageUrl = absoluteUrl(domain, options.image || s.ogImage || '/assets/brand/hero-platform.svg');

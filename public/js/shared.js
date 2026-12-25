@@ -205,7 +205,7 @@ export const DEFAULT_BRAND = {
   nameLatin: 'MACH SO',
   shortName: 'MS',
   englishDesc: 'Digital Solutions & Web',
-  tagline: 'Kết nối công nghệ, mở lối giải pháp.',
+  tagline: '',
   taglineEn: 'Connecting Technology, Creating Digital Possibilities.',
   domain: 'https://xuanthang.io.vn',
   logoUrl: '/assets/brand/logo-mach-so.png',

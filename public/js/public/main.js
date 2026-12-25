@@ -636,7 +636,7 @@ async function init() {
     const headerLogo = safeHref(s.logoDarkUrl || DEFAULT_BRAND.logoDarkUrl, true);
     if (brandLogoImg && headerLogo) {
       brandLogoImg.setAttribute('src', headerLogo);
-      brandLogoImg.setAttribute('alt', `${brandName} - ${s.englishDesc || DEFAULT_BRAND.englishDesc}`);
+      brandLogoImg.setAttribute('alt', `${brandName} - ${s.tagline || 'Kiến tạo giá trị số - Kết nối tương lai'}`);
     }
     if (brandEl) brandEl.setAttribute('aria-label', `${brandName} - Trang chủ`);
     $('#foot').innerHTML = renderFooterHtml(D);

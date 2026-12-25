@@ -491,19 +491,19 @@
   background: linear-gradient(108deg, #07518f 0%, #0879ad 58%, #078da9 100%);
   box-shadow: 0 5px 22px rgba(7, 48, 83, 0.2);
 }
-.header-inner { min-height: 76px; gap: 10px; }
+.header-inner { min-height: 80px; gap: 10px; }
 .brand { gap: 0; }
 .brand-logo-img {
   display: block;
   width: auto;
-  height: 48px;
-  max-width: 214px;
+  height: 52px;
+  max-width: 232px;
   padding: 0;
   border-radius: 0;
   background: transparent;
   object-fit: contain;
   box-shadow: none;
-  filter: drop-shadow(0 2px 6px rgba(0, 22, 44, 0.2));
+  filter: drop-shadow(0 2px 8px rgba(0, 18, 36, 0.32));
 }
 .site-nav { gap: 3px; }
 .site-nav a { padding: 9px 10px; font-size: 0.93rem; }
@@ -560,14 +560,14 @@
 .footer-logo-img {
   display: block;
   width: auto;
-  height: 50px;
-  max-width: 224px;
+  height: 54px;
+  max-width: 242px;
   padding: 0;
   border-radius: 0;
   background: transparent;
   object-fit: contain;
   box-shadow: none;
-  filter: drop-shadow(0 3px 8px rgba(0, 15, 30, 0.24));
+  filter: drop-shadow(0 3px 10px rgba(0, 12, 26, 0.38));
 }
 .footer-desc {
   color: #d7e8f4;
@@ -651,15 +651,15 @@
   }
 }
 @media (max-width: 640px) {
-  .header-inner { min-height: 64px; }
-  .brand-logo-img { height: 42px; max-width: 190px; padding: 0; }
+  .header-inner { min-height: 68px; }
+  .brand-logo-img { height: 44px; max-width: 198px; padding: 0; }
   .footer-grid { padding-block: 24px 16px; gap: 16px 14px; }
-  .footer-logo-img { height: 44px; max-width: 196px; padding: 0; }
+  .footer-logo-img { height: 46px; max-width: 204px; padding: 0; }
   .footer-desc { font-size: 0.85rem; line-height: 1.6; }
   .footer-list { gap: 7px; }
   .footer-list a,
   .footer-link-btn { font-size: 0.85rem; }
 }
 @media (max-width: 380px) {
-  .brand-logo-img { height: 38px; max-width: 172px; padding: 0; }
+  .brand-logo-img { height: 40px; max-width: 178px; padding: 0; }
 }
