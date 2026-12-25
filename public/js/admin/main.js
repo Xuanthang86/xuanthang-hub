@@ -41,12 +41,20 @@ function syncAdminBrand(settings) {
   const s = settings || {};
   applyBrandTheme(s);
   const brandName = s.name || DEFAULT_BRAND.name;
-  const markHref = safeHref(s.logoMarkLightUrl || DEFAULT_BRAND.logoMarkLightUrl, true) || DEFAULT_BRAND.logoMarkLightUrl;
-  const nameEl = $('#admin-brand-name');
-  const markEl = $('#admin-brand-mark');
+  const darkLogoHref = safeHref(s.logoDarkUrl || DEFAULT_BRAND.logoDarkUrl, true) || DEFAULT_BRAND.logoDarkUrl;
+  const lightLogoHref = safeHref(s.logoUrl || DEFAULT_BRAND.logoUrl, true) || DEFAULT_BRAND.logoUrl;
+  const logoEl = $('#admin-brand-logo');
+  const authLogoEl = $('#auth-logo-img');
   const linkEl = $('#admin-brand-link');
-  if (nameEl) nameEl.textContent = brandName;
-  if (markEl) markEl.setAttribute('src', markHref);
+  const altText = `${brandName} - Kiến tạo giá trị số - Kết nối tương lai`;
+  if (logoEl) {
+    logoEl.setAttribute('src', darkLogoHref);
+    logoEl.setAttribute('alt', altText);
+  }
+  if (authLogoEl) {
+    authLogoEl.setAttribute('src', lightLogoHref);
+    authLogoEl.setAttribute('alt', altText);
+  }
   if (linkEl) linkEl.setAttribute('aria-label', `${brandName} — Trang chủ`);
   document.title = `Quản trị CMS | ${brandName}`;
 }
@@ -189,6 +197,176 @@ async function refreshUsersAndAudit() {
   }
 }
 
+const REMEMBER_STORE_KEY = 'ms_admin_remember';
+const REMEMBER_DB_NAME = 'ms_admin_keystore';
+const REMEMBER_DB_STORE = 'keys';
+const REMEMBER_KEY_ID = 'cred_aes_gcm';
+
+function setAuthMessage(text = '', isError = false) {
+  const msg = $('#auth-msg');
+  if (!msg) return;
+  msg.textContent = text;
+  msg.className = `form-feedback${text ? (isError ? ' is-err' : ' is-ok') : ''}`;
+  msg.hidden = !text;
+}
+
+function bytesToB64(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function openKeyDb() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) { reject(new Error('no_idb')); return; }
+    const req = indexedDB.open(REMEMBER_DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(REMEMBER_DB_STORE)) {
+        req.result.createObjectStore(REMEMBER_DB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('idb_err'));
+  });
+}
+
+async function getOrCreateDeviceKey(createIfMissing) {
+  if (!window.crypto?.subtle) return null;
+  const db = await openKeyDb();
+  const existing = await new Promise((resolve, reject) => {
+    const tx = db.transaction(REMEMBER_DB_STORE, 'readonly');
+    const req = tx.objectStore(REMEMBER_DB_STORE).get(REMEMBER_KEY_ID);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error);
+  });
+  if (existing) return existing;
+  if (!createIfMissing) return null;
+  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(REMEMBER_DB_STORE, 'readwrite');
+    tx.objectStore(REMEMBER_DB_STORE).put(key, REMEMBER_KEY_ID);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+  return key;
+}
+
+async function saveRememberedCred(username, password) {
+  try {
+    const key = await getOrCreateDeviceKey(true);
+    if (!key) return;
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const encoded = new TextEncoder().encode(JSON.stringify({ u: username, p: password }));
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
+    localStorage.setItem(REMEMBER_STORE_KEY, JSON.stringify({
+      v: 2,
+      iv: bytesToB64(iv),
+      ct: bytesToB64(new Uint8Array(ct)),
+    }));
+  } catch {
+    // ignore storage errors
+  }
+  try {
+    if (window.PasswordCredential && navigator.credentials?.store) {
+      await navigator.credentials.store(new window.PasswordCredential({ id: username || 'admin', password }));
+    }
+  } catch {
+    // browser credential manager optional
+  }
+}
+
+async function loadRememberedCred() {
+  try {
+    const raw = localStorage.getItem(REMEMBER_STORE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed?.v !== 2 || !parsed.iv || !parsed.ct) {
+      localStorage.removeItem(REMEMBER_STORE_KEY);
+      return null;
+    }
+    const key = await getOrCreateDeviceKey(false);
+    if (!key) return null;
+    const plain = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: b64ToBytes(parsed.iv) },
+      key,
+      b64ToBytes(parsed.ct)
+    );
+    const data = JSON.parse(new TextDecoder().decode(plain));
+    if (typeof data?.u === 'string' && typeof data?.p === 'string') {
+      return { username: data.u, password: data.p };
+    }
+  } catch {
+    localStorage.removeItem(REMEMBER_STORE_KEY);
+  }
+  return null;
+}
+
+async function clearRememberedCred() {
+  try {
+    localStorage.removeItem(REMEMBER_STORE_KEY);
+    if (window.indexedDB) {
+      const db = await openKeyDb();
+      await new Promise((resolve) => {
+        const tx = db.transaction(REMEMBER_DB_STORE, 'readwrite');
+        tx.objectStore(REMEMBER_DB_STORE).delete(REMEMBER_KEY_ID);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    }
+  } catch {
+    // ignore cleanup errors
+  }
+}
+
+function bindPasswordToggles() {
+  document.querySelectorAll('.pw-toggle-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.getAttribute('data-target');
+      const input = targetId ? document.getElementById(targetId) : null;
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.classList.toggle('is-visible', show);
+      btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      const label = show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu';
+      btn.setAttribute('aria-label', label);
+      btn.setAttribute('title', label);
+      input.focus({ preventScroll: true });
+    });
+  });
+}
+
+function resetPasswordVisibility() {
+  document.querySelectorAll('.pw-toggle-btn').forEach((btn) => {
+    const targetId = btn.getAttribute('data-target');
+    const input = targetId ? document.getElementById(targetId) : null;
+    if (input) input.type = 'password';
+    btn.classList.remove('is-visible');
+    btn.setAttribute('aria-pressed', 'false');
+    btn.setAttribute('aria-label', 'Hiện mật khẩu');
+    btn.setAttribute('title', 'Hiện mật khẩu');
+  });
+}
+
+async function applyRememberedToForm() {
+  const saved = await loadRememberedCred();
+  const rememberEl = $('#auth-remember');
+  const userEl = $('#auth-user');
+  const pwEl = $('#auth-pw');
+  if (saved && rememberEl && userEl && pwEl) {
+    if (!userEl.value && saved.username) userEl.value = saved.username;
+    if (!pwEl.value && saved.password) pwEl.value = saved.password;
+    rememberEl.checked = true;
+  }
+}
+
 function showAuthScreen(mode) {
   state.authMode = mode;
   $('#auth-view').hidden = false;
@@ -196,6 +374,7 @@ function showAuthScreen(mode) {
   $('#logout-btn').hidden = true;
   $('#current-user-label').hidden = true;
   $('#admin-header-actions')?.classList.add('is-empty');
+  const descEl = $('#auth-desc');
   const userWrap = $('#auth-user-wrap');
   const userInput = $('#auth-user');
   const nameWrap = $('#auth-name-wrap');
@@ -205,7 +384,8 @@ function showAuthScreen(mode) {
 
   if (mode === 'setup') {
     $('#auth-title').textContent = 'Khởi tạo Super Admin đầu tiên';
-    $('#auth-desc').textContent = 'Hệ thống chưa có tài khoản nào. Tạo tài khoản quản trị đầu tiên (mật khẩu ≥ 10 ký tự). Form này tự khóa vĩnh viễn sau khi thiết lập.';
+    descEl.textContent = 'Hệ thống chưa có tài khoản nào. Tạo tài khoản quản trị đầu tiên (mật khẩu ≥ 10 ký tự).';
+    descEl.hidden = false;
     $('#auth-submit').textContent = 'Tạo tài khoản Super Admin';
     userWrap.hidden = false;
     userInput.required = true;
@@ -215,7 +395,13 @@ function showAuthScreen(mode) {
     pw.setAttribute('autocomplete', 'new-password');
   } else {
     $('#auth-title').textContent = 'Đăng nhập quản trị';
-    $('#auth-desc').textContent = mode === 'env' ? 'Đăng nhập bằng mật khẩu quản trị cấu hình trong biến môi trường.' : 'Đăng nhập bằng tài khoản quản trị của bạn.';
+    if (mode === 'env') {
+      descEl.textContent = 'Đăng nhập bằng mật khẩu quản trị cấu hình trong biến môi trường.';
+      descEl.hidden = false;
+    } else {
+      descEl.textContent = '';
+      descEl.hidden = true;
+    }
     $('#auth-submit').textContent = 'Đăng nhập';
     userWrap.hidden = mode === 'env';
     userInput.required = mode !== 'env';
@@ -223,6 +409,16 @@ function showAuthScreen(mode) {
     pw2Wrap.hidden = true;
     pw2.required = false;
     pw.setAttribute('autocomplete', 'current-password');
+  }
+}
+
+async function readJsonSafe(res) {
+  const text = await res.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
   }
 }
 
@@ -258,58 +454,113 @@ async function enterPanel(status) {
 }
 
 async function boot() {
+  bindPasswordToggles();
+
+  $('#auth-remember')?.addEventListener('change', (e) => {
+    if (!e.target.checked) void clearRememberedCred();
+  });
+
   $('#logout-btn').addEventListener('click', async () => {
-    await apiFetch('logout', {});
+    await apiFetch('logout', {}).catch(() => null);
     state.currentUser = null;
     state.leads = [];
-    $('#auth-pw').value = '';
+    resetPasswordVisibility();
     $('#auth-pw2').value = '';
+    const saved = await loadRememberedCred();
+    if (saved) {
+      $('#auth-user').value = saved.username;
+      $('#auth-pw').value = saved.password;
+      $('#auth-remember').checked = true;
+    } else {
+      $('#auth-pw').value = '';
+      $('#auth-remember').checked = false;
+    }
+    setAuthMessage('');
     showAuthScreen(state.currentMode === 'env' ? 'env' : 'login');
   });
 
   $('#auth-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const msg = $('#auth-msg');
+    const submitBtn = $('#auth-submit');
+    const username = $('#auth-user').value.trim();
     const pw = $('#auth-pw').value;
     const pw2 = $('#auth-pw2').value;
-    msg.className = 'form-feedback';
-    msg.textContent = '';
+    const remember = Boolean($('#auth-remember')?.checked);
+    setAuthMessage('');
 
     if (state.authMode === 'setup') {
-      if (pw.length < 10) { msg.className = 'form-feedback is-err'; msg.textContent = 'Mật khẩu cần ít nhất 10 ký tự.'; return; }
-      if (pw !== pw2) { msg.className = 'form-feedback is-err'; msg.textContent = 'Mật khẩu xác nhận không khớp.'; return; }
+      if (pw.length < 10) { setAuthMessage('Mật khẩu cần ít nhất 10 ký tự.', true); return; }
+      if (pw !== pw2) { setAuthMessage('Mật khẩu xác nhận không khớp.', true); return; }
     }
 
-    const res = await apiFetch(state.authMode === 'setup' ? 'setup' : 'login', {
-      username: $('#auth-user').value.trim(),
-      display_name: $('#auth-display').value.trim(),
-      password: pw,
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      msg.className = 'form-feedback is-err';
-      msg.textContent = data.error || 'Không thể xác thực.';
-      return;
+    const prevLabel = submitBtn.textContent;
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Đang xác thực...';
+
+    try {
+      const res = await apiFetch(state.authMode === 'setup' ? 'setup' : 'login', {
+        username,
+        display_name: $('#auth-display').value.trim(),
+        password: pw,
+      });
+      const data = await readJsonSafe(res);
+      if (!res.ok) {
+        const fallback = res.status >= 500
+          ? 'Máy chủ API đang gặp sự cố. Vui lòng kiểm tra cấu hình D1 hoặc thử lại.'
+          : 'Không thể xác thực. Vui lòng kiểm tra lại thông tin.';
+        setAuthMessage(data?.error || fallback, true);
+        return;
+      }
+
+      if (remember) {
+        await saveRememberedCred(username, pw);
+      } else {
+        await clearRememberedCred();
+      }
+
+      const statusRes = await apiFetch('auth-status');
+      const status = await readJsonSafe(statusRes);
+      if (!statusRes.ok || !status?.authenticated) {
+        setAuthMessage(
+          status?.error || 'Không giữ được phiên đăng nhập. Vui lòng kiểm tra cookie trình duyệt và thử lại.',
+          true
+        );
+        return;
+      }
+      resetPasswordVisibility();
+      await enterPanel(status);
+    } catch {
+      setAuthMessage('Không thể kết nối máy chủ. Vui lòng kiểm tra kết nối mạng hoặc thử lại.', true);
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = prevLabel;
     }
-    const statusRes = await apiFetch('auth-status');
-    const status = await statusRes.json();
-    await enterPanel(status);
   });
 
   try {
     const publicData = await loadSiteData().catch(() => null);
     if (publicData?.settings) syncAdminBrand(publicData.settings);
     const res = await apiFetch('auth-status');
-    const status = await res.json();
+    const status = await readJsonSafe(res);
+    if (!res.ok || !status || typeof status !== 'object') {
+      showAuthScreen('login');
+      await applyRememberedToForm();
+      setAuthMessage(
+        status?.error || 'Máy chủ API chưa phản hồi đúng định dạng. Vui lòng kiểm tra cấu hình backend.',
+        true
+      );
+      return;
+    }
     if (status.authenticated) {
       await enterPanel(status);
     } else {
-      showAuthScreen(status.mode === 'setup' ? 'setup' : status.mode);
+      showAuthScreen(status.mode === 'setup' ? 'setup' : status.mode || 'login');
+      await applyRememberedToForm();
     }
   } catch {
     showAuthScreen('login');
-    $('#auth-msg').className = 'form-feedback is-err';
-    $('#auth-msg').textContent = 'Không thể kết nối máy chủ.';
+    await applyRememberedToForm();
+    setAuthMessage('Không thể kết nối máy chủ. Vui lòng kiểm tra kết nối mạng hoặc thử lại.', true);
   }
 }
 

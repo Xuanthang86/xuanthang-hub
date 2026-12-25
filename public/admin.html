@@ -6,32 +6,30 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0B6EC2">
   <title>Quản trị CMS | MẠCH SỐ</title>
-  <link rel="icon" type="image/png" href="/assets/brand/logo-mach-so-mark.png">
-  <link rel="apple-touch-icon" href="/assets/brand/logo-mach-so-mark.png">
+  <link rel="icon" type="image/png" sizes="256x256" href="/assets/brand/favicon.png?v=20261225a">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/apple-touch-icon.png?v=20261225a">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/tokens.css">
-  <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/layout.css">
-  <link rel="stylesheet" href="/css/components.css">
-  <link rel="stylesheet" href="/css/admin.css">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/tokens.css?v=20261225a">
+  <link rel="stylesheet" href="/css/base.css?v=20261225a">
+  <link rel="stylesheet" href="/css/layout.css?v=20261225a">
+  <link rel="stylesheet" href="/css/components.css?v=20261225a">
+  <link rel="stylesheet" href="/css/admin.css?v=20261225a">
 </head>
 <body class="admin-body">
-  <header class="site-header">
+  <header class="site-header admin-site-header">
     <div class="container admin-header-inner">
-      <a class="brand" href="/" id="admin-brand-link" aria-label="MẠCH SỐ — Trang chủ">
-        <img class="brand-mark-img" id="admin-brand-mark" src="/assets/brand/logo-mach-so-mark.png" alt="MẠCH SỐ" width="38" height="38">
-        <span class="brand-text">
-          <span id="admin-brand-name">MẠCH SỐ</span>
-          <span class="brand-sub" id="admin-brand-sub">Hệ thống quản trị CMS</span>
-        </span>
+      <a class="brand admin-brand" href="/" id="admin-brand-link" aria-label="MẠCH SỐ — Trang chủ">
+        <img class="brand-logo-img admin-brand-logo" id="admin-brand-logo" src="/assets/brand/logo-mach-so-dark.png?v=20261225a" alt="MẠCH SỐ - Kiến tạo giá trị số - Kết nối tương lai" width="225" height="52">
+        <span class="admin-brand-divider" aria-hidden="true"></span>
+        <span class="admin-brand-badge">CMS</span>
       </a>
       <nav class="site-nav admin-header-nav" aria-label="Liên kết nhanh">
         <a href="/">Trang chủ</a>
         <a href="/services">Dịch vụ &amp; Báo giá</a>
         <a href="/solutions">Giải pháp &amp; Dự án</a>
-        <a href="/contact">Trang liên hệ</a>
+        <a href="/contact">Liên hệ</a>
       </nav>
       <div class="admin-header-actions is-empty" id="admin-header-actions">
         <span id="current-user-label" class="admin-header-meta" hidden></span>
@@ -42,28 +40,46 @@
 
   <main class="container site-main">
     <div id="auth-view" class="auth-card" hidden>
+      <div class="auth-logo-wrap">
+        <img class="auth-logo-img" id="auth-logo-img" src="/assets/brand/logo-mach-so.png?v=20261225a" alt="MẠCH SỐ - Kiến tạo giá trị số - Kết nối tương lai" width="228" height="53">
+      </div>
       <h1 id="auth-title">Đăng nhập quản trị</h1>
-      <p id="auth-desc" class="muted" style="font-size:0.92rem"></p>
-      <p class="field-hint" style="margin:0 0 12px">Các trường có dấu <span class="req-mark" aria-hidden="true">*</span> là bắt buộc.</p>
-      <form id="auth-form" class="stack-form">
+      <p id="auth-desc" class="muted auth-desc" hidden></p>
+      <form id="auth-form" class="stack-form" method="post" autocomplete="on">
         <div class="field" id="auth-user-wrap">
-          <label for="auth-user">Tên đăng nhập <span class="req-mark" aria-hidden="true">*</span></label>
-          <input type="text" id="auth-user" autocomplete="username" placeholder="admin">
+          <label for="auth-user">Tên đăng nhập</label>
+          <input type="text" id="auth-user" name="username" autocomplete="username" placeholder="Nhập tên đăng nhập">
         </div>
         <div class="field" id="auth-name-wrap" hidden>
           <label for="auth-display">Tên hiển thị</label>
-          <input type="text" id="auth-display" placeholder="Quản trị viên">
+          <input type="text" id="auth-display" name="display_name" placeholder="Quản trị viên">
         </div>
         <div class="field">
-          <label for="auth-pw">Mật khẩu <span class="req-mark" aria-hidden="true">*</span></label>
-          <input type="password" id="auth-pw" autocomplete="current-password" required placeholder="Nhập mật khẩu">
+          <label for="auth-pw">Mật khẩu</label>
+          <div class="pw-input-wrap">
+            <input type="password" id="auth-pw" name="password" autocomplete="current-password" required placeholder="Nhập mật khẩu">
+            <button type="button" class="pw-toggle-btn" id="toggle-auth-pw" data-target="auth-pw" aria-label="Hiện mật khẩu" aria-pressed="false" title="Hiện mật khẩu">
+              <svg class="icon-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="icon-eye-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.7 5.1A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.1 4.2"/><path d="M6.6 6.6A17.7 17.7 0 0 0 2 12s3.5 7 10 7a10.6 10.6 0 0 0 5.4-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
+            </button>
+          </div>
         </div>
         <div class="field" id="auth-pw2-wrap" hidden>
-          <label for="auth-pw2">Xác nhận mật khẩu <span class="req-mark" aria-hidden="true">*</span></label>
-          <input type="password" id="auth-pw2" autocomplete="new-password" placeholder="Tối thiểu 10 ký tự">
+          <label for="auth-pw2">Xác nhận mật khẩu</label>
+          <div class="pw-input-wrap">
+            <input type="password" id="auth-pw2" name="password_confirm" autocomplete="new-password" placeholder="Tối thiểu 10 ký tự">
+            <button type="button" class="pw-toggle-btn" id="toggle-auth-pw2" data-target="auth-pw2" aria-label="Hiện mật khẩu xác nhận" aria-pressed="false" title="Hiện mật khẩu">
+              <svg class="icon-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="icon-eye-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.7 5.1A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.1 4.2"/><path d="M6.6 6.6A17.7 17.7 0 0 0 2 12s3.5 7 10 7a10.6 10.6 0 0 0 5.4-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
+            </button>
+          </div>
         </div>
-        <button type="submit" class="btn btn-primary" id="auth-submit">Đăng nhập</button>
-        <p id="auth-msg" class="form-feedback" role="status" aria-live="polite"></p>
+        <label class="auth-remember" id="auth-remember-wrap" for="auth-remember">
+          <input type="checkbox" id="auth-remember" name="remember">
+          <span>Ghi nhớ tài khoản</span>
+        </label>
+        <button type="submit" class="btn btn-primary auth-submit-btn" id="auth-submit">Đăng nhập</button>
+        <p id="auth-msg" class="form-feedback" role="status" aria-live="polite" hidden></p>
       </form>
     </div>
 
@@ -100,6 +116,6 @@
     </div>
   </main>
 
-  <script type="module" src="/js/admin/main.js"></script>
+  <script type="module" src="/js/admin/main.js?v=20261225a"></script>
 </body>
 </html>

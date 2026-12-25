@@ -505,18 +505,25 @@ export const onRequest: PagesFunction<Env> = async ({
   env,
   waitUntil,
 }) => {
-  const url = new URL(req.url);
-  const path = url.pathname.replace(/^\/api\/?/, '').replace(/\/+$/, '');
-  const isPost = req.method === 'POST';
-  const ip = getClientIp(req);
-  const ua = req.headers.get('User-Agent') || '';
+  try {
+    const url = new URL(req.url);
+    const path = url.pathname.replace(/^\/api\/?/, '').replace(/\/+$/, '');
+    const isPost = req.method === 'POST';
+    const ip = getClientIp(req);
+    const ua = req.headers.get('User-Agent') || '';
 
-  if (req.method !== 'GET' && req.method !== 'POST') {
-    return json({ error: 'Phương thức không được hỗ trợ.' }, 405);
-  }
-  if (isPost && !checkCsrf(req, url)) {
-    return json({ error: 'Nguồn yêu cầu không hợp lệ.' }, 403);
-  }
+    if (req.method !== 'GET' && req.method !== 'POST') {
+      return json({ error: 'Phương thức không được hỗ trợ.' }, 405);
+    }
+    if (!env?.DB) {
+      return json(
+        { error: 'Chưa gắn kết cơ sở dữ liệu D1 (binding DB) trên Cloudflare Pages.' },
+        503
+      );
+    }
+    if (isPost && !checkCsrf(req, url)) {
+      return json({ error: 'Nguồn yêu cầu không hợp lệ.' }, 403);
+    }
 
   let body: Record<string, unknown> = {};
   if (isPost) {
@@ -1211,5 +1218,18 @@ export const onRequest: PagesFunction<Env> = async ({
     return json({ ok: true, restoredKeys });
   }
 
-  return json({ error: 'Không tìm thấy API.' }, 404);
+    return json({ error: 'Không tìm thấy API.' }, 404);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err || '');
+    if (/no such table/i.test(msg)) {
+      return json(
+        { error: 'Cơ sở dữ liệu D1 chưa khởi tạo đủ bảng. Vui lòng chạy migration schema.' },
+        503
+      );
+    }
+    return json(
+      { error: 'Máy chủ API đang gặp sự cố tạm thời. Vui lòng thử lại sau.' },
+      500
+    );
+  }
 };

@@ -818,18 +818,30 @@ app.use('/api', (req, res) => {
 
 app.use('/admin', (req, res, next) => {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   next();
 });
 
 app.get(['/admin', '/admin/'], (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 });
 
-app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
+app.use(express.static(path.join(__dirname, 'public'), {
+  extensions: ['html'],
+  setHeaders: (res, filePath) => {
+    const norm = filePath.replace(/\\/g, '/');
+    if (norm.endsWith('.html') || norm.includes('/data/')) {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    } else if (norm.endsWith('.css') || norm.endsWith('.js') || norm.includes('/assets/brand/')) {
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    }
+  },
+}));
 
 const SPA_ROUTE_RE = /^\/(?:products|services|plans|blog|about|contact|legal|solutions|p)(?:\/[^.]+)?\/?$/;
 app.get(SPA_ROUTE_RE, (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 

@@ -47,7 +47,8 @@
   --danger-border: #f2c0c0;
 
   /* Typography */
-  --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Radii */
@@ -64,6 +65,6 @@
   --shadow-lg: 0 16px 40px rgba(18, 63, 97, 0.15);
 
   /* Layout */
-  --container: 1440px;
-  --header-h: 68px;
+  --container: 1680px;
+  --header-h: 80px;
 }
