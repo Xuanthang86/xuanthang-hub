@@ -699,13 +699,17 @@ async function enterPanel(status, preloadedData = null) {
   Promise.all([refreshMedia(), refreshUsersAndAudit(), refreshAnalytics(false)]).catch(() => {});
 }
 
-function openProfileModal() {
+function openProfileModal(section = 'all') {
   const u = state.currentUser;
   if (!u) return;
   const isEnv = u.source === 'env';
+  const showInfo = section === 'all' || section === 'info';
+  const showPassword = section === 'all' || section === 'password';
+  const modalTitle =
+    section === 'info' ? 'Thông tin tài khoản' : section === 'password' ? 'Đổi mật khẩu' : 'Tài khoản & đổi mật khẩu';
   const initialUser = String(u.username || '').trim();
   const initialEmail = String(u.email || '').trim() || initialUser;
-  const userIn = el('input', { type: 'text', value: initialUser, placeholder: 'Nhập tên đăng nhập (3–60 ký tự)', maxlength: '60', autocomplete: 'username', required: true, disabled: isEnv });
+  const userIn = el('input', { type: 'text', value: initialUser, placeholder: 'Nhập tên đăng nhập (3–60 ký tự)', maxlength: '60', autocomplete: 'username', required: showInfo, disabled: isEnv });
   const nameIn = el('input', { type: 'text', value: u.display_name || '', placeholder: 'Tên hiển thị', maxlength: '80', disabled: isEnv });
   const emailIn = el('input', { type: 'text', inputmode: 'email', value: initialEmail, placeholder: 'email@domain.com hoặc trùng tên đăng nhập', maxlength: '160', disabled: isEnv });
   let emailFollowsUser = !u.email || String(u.email).trim().toLowerCase() === initialUser.toLowerCase();
@@ -717,10 +721,11 @@ function openProfileModal() {
     emailFollowsUser = !em || em === userIn.value.trim().toLowerCase();
   });
   const curPwIn = el('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Nhập mật khẩu hiện tại', disabled: isEnv });
-  const newPwIn = el('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Tối thiểu 10 ký tự (bỏ trống nếu không đổi)', disabled: isEnv });
+  const newPwIn = el('input', { type: 'password', autocomplete: 'new-password', placeholder: section === 'password' ? 'Tối thiểu 10 ký tự' : 'Tối thiểu 10 ký tự (bỏ trống nếu không đổi)', disabled: isEnv });
   const confirmPwIn = el('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Nhập lại mật khẩu mới', disabled: isEnv });
   const feedbackEl = el('p', { class: 'form-feedback', role: 'status', 'aria-live': 'polite', hidden: true });
-  const saveBtn = el('button', { type: 'submit', class: 'btn btn-primary btn-sm', disabled: isEnv }, 'Lưu thay đổi');
+  const saveLabel = section === 'password' ? 'Cập nhật mật khẩu' : 'Lưu thay đổi';
+  const saveBtn = el('button', { type: 'submit', class: 'btn btn-primary btn-sm', disabled: isEnv }, saveLabel);
 
   const setMsg = (msg, isErr = false) => {
     feedbackEl.hidden = !msg;
@@ -736,14 +741,18 @@ function openProfileModal() {
       onSubmit: async (e) => {
         e.preventDefault();
         setMsg('');
-        const nextUser = userIn.value.trim().toLowerCase();
-        const nextEmail = emailIn.value.trim() || nextUser;
-        if (nextUser.length < 3 || nextUser.length > 60) {
+        const nextUser = showInfo ? userIn.value.trim().toLowerCase() : initialUser.toLowerCase();
+        const nextEmail = showInfo ? (emailIn.value.trim() || nextUser) : initialEmail;
+        if (showInfo && (nextUser.length < 3 || nextUser.length > 60)) {
           setMsg('Tên đăng nhập cần từ 3 đến 60 ký tự.', true);
           return;
         }
-        const newPw = newPwIn.value;
-        const confirmPw = confirmPwIn.value;
+        const newPw = showPassword ? newPwIn.value : '';
+        const confirmPw = showPassword ? confirmPwIn.value : '';
+        if (section === 'password') {
+          if (!curPwIn.value) { setMsg('Vui lòng nhập mật khẩu hiện tại.', true); return; }
+          if (!newPw) { setMsg('Vui lòng nhập mật khẩu mới.', true); return; }
+        }
         if (newPw) {
           if (!curPwIn.value) { setMsg('Vui lòng nhập mật khẩu hiện tại.', true); return; }
           if (newPw.length < 10) { setMsg('Mật khẩu mới cần ít nhất 10 ký tự.', true); return; }
@@ -754,9 +763,9 @@ function openProfileModal() {
         try {
           const res = await apiFetch('admin/profile', {
             username: nextUser,
-            display_name: nameIn.value.trim(),
+            display_name: showInfo ? nameIn.value.trim() : (u.display_name || ''),
             email: nextEmail,
-            current_password: curPwIn.value,
+            current_password: showPassword ? curPwIn.value : '',
             new_password: newPw,
           });
           const data = await res.json().catch(() => ({}));
@@ -775,13 +784,19 @@ function openProfileModal() {
             syncAccountMenuUser(data.user);
           }
           if (can('users')) refreshUsersAndAudit().then(() => { if (state.activeTab === 'users') renderUsers(state, refreshUsersAndAudit); }).catch(() => {});
-          toast(newPw ? 'Đã cập nhật thông tin và đổi mật khẩu thành công.' : 'Đã cập nhật thông tin tài khoản.');
+          toast(
+            section === 'password'
+              ? 'Đã đổi mật khẩu thành công.'
+              : newPw
+                ? 'Đã cập nhật thông tin và đổi mật khẩu thành công.'
+                : 'Đã cập nhật thông tin tài khoản.'
+          );
           if (modalRef) modalRef.close();
         } catch {
           setMsg('Không thể kết nối máy chủ.', true);
         } finally {
           saveBtn.disabled = isEnv;
-          saveBtn.textContent = 'Lưu thay đổi';
+          saveBtn.textContent = saveLabel;
         }
       },
     },
@@ -803,11 +818,11 @@ function openProfileModal() {
     isEnv
       ? el('p', { class: 'form-feedback is-err', text: 'Tài khoản này cấu hình qua biến môi trường (Env). Vui lòng đổi mật khẩu trong Environment Variables.' })
       : null,
-    el('div', { class: 'form-row-2' }, field('Tên đăng nhập', userIn, '', true), field('Email', emailIn)),
-    field('Tên hiển thị', nameIn),
-    el('div', { class: 'profile-divider', text: 'Đổi mật khẩu (tùy chọn)' }),
-    field('Mật khẩu hiện tại', makePasswordField(curPwIn, 'Hiện mật khẩu hiện tại')),
-    el('div', { class: 'form-row-2' }, field('Mật khẩu mới', makePasswordField(newPwIn, 'Hiện mật khẩu mới')), field('Xác nhận mật khẩu mới', makePasswordField(confirmPwIn, 'Hiện mật khẩu xác nhận'))),
+    showInfo ? el('div', { class: 'form-row-2' }, field('Tên đăng nhập', userIn, '', true), field('Email', emailIn)) : null,
+    showInfo ? field('Tên hiển thị', nameIn) : null,
+    section === 'all' ? el('div', { class: 'profile-divider', text: 'Đổi mật khẩu (tùy chọn)' }) : null,
+    showPassword ? field('Mật khẩu hiện tại', makePasswordField(curPwIn, 'Hiện mật khẩu hiện tại'), '', section === 'password') : null,
+    showPassword ? el('div', { class: 'form-row-2' }, field('Mật khẩu mới', makePasswordField(newPwIn, 'Hiện mật khẩu mới'), '', section === 'password'), field('Xác nhận mật khẩu mới', makePasswordField(confirmPwIn, 'Hiện mật khẩu xác nhận'), '', section === 'password')) : null,
     feedbackEl,
     el(
       'div',
@@ -818,7 +833,7 @@ function openProfileModal() {
   );
 
   modalRef = openAdminModal({
-    title: 'Tài khoản & đổi mật khẩu',
+    title: modalTitle,
     maxWidth: '520px',
     bodyNodes: [form],
   });
@@ -893,7 +908,12 @@ async function boot() {
 
   $('#account-menu-profile')?.addEventListener('click', () => {
     closeAccountMenu();
-    openProfileModal();
+    openProfileModal('info');
+  });
+
+  $('#account-menu-password')?.addEventListener('click', () => {
+    closeAccountMenu();
+    openProfileModal('password');
   });
 
   $('#account-menu-home')?.addEventListener('click', () => {
