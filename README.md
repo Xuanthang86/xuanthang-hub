@@ -95,8 +95,8 @@ Mở `http://localhost:3000` (trang chủ) và `http://localhost:3000/admin` (qu
    - Root directory: `/` (repository root).
    - Build command: `bun run build`.
    - Build output directory: `public`.
-   - Deploy command nếu giao diện đang yêu cầu lệnh deploy riêng: `bunx wrangler pages deploy ./public --project-name=xuanthang-hub`.
-   - Preview command: `bunx wrangler pages dev ./public`.
+   - Deploy command nếu giao diện đang yêu cầu lệnh deploy riêng: `bun run deploy`.
+   - Preview command: `bun run preview`.
    - Trong repository, các script tương đương đã có: `bun run build`, `bun run deploy`, `bun run preview`.
    - Đảm bảo Pages project có tên chính xác `xuanthang-hub` trước khi chạy lệnh deploy riêng. Với Git integration chuẩn của Pages, chọn project/repository/branch và để Pages tự build + publish; không cần gọi thêm `wrangler pages deploy` trong cùng một pipeline.
    - Không cần xóa `public/assets/aistudio/` để Wrangler hoạt động; chỉ loại bỏ nếu chủ động không muốn công khai các tài nguyên đó.
