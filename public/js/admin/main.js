@@ -1,8 +1,8 @@
 import { DEFAULT_BRAND, ROLE_LABELS, apiFetch, applyBrandTheme, hasPermission, loadSiteData, safeHref, setAssetAttr } from '../shared.js?v=20261225e';
-import { $, ADMIN_ICONS, clearToast, el, field, makePasswordField, openAdminModal, statusBadge, svgIcon, toast } from './dom.js?v=20261225h';
+import { $, ADMIN_ICONS, clearToast, el, field, makePasswordField, openAdminModal, svgIcon, toast } from './dom.js?v=20261225j';
 import { renderHomeEditor, renderPlans, renderPosts, renderProjects, renderServices, renderSolutions } from './views-cms.js?v=20261225h';
 import { renderLeads, renderOverview, renderAnalytics } from './views-crm.js?v=20261225h';
-import { renderMedia, renderSettings, renderSystem, renderUsers } from './views-system.js?v=20261225h';
+import { renderMedia, renderSettings, renderSystem, renderUsers } from './views-system.js?v=20261225j';
 
 const state = {
   D: null,
@@ -468,8 +468,19 @@ function openProfileModal() {
   const u = state.currentUser;
   if (!u) return;
   const isEnv = u.source === 'env';
+  const initialUser = String(u.username || '').trim();
+  const initialEmail = String(u.email || '').trim() || initialUser;
+  const userIn = el('input', { type: 'text', value: initialUser, placeholder: 'Nhập tên đăng nhập (3–60 ký tự)', maxlength: '60', autocomplete: 'username', required: true, disabled: isEnv });
   const nameIn = el('input', { type: 'text', value: u.display_name || '', placeholder: 'Tên hiển thị', maxlength: '80', disabled: isEnv });
-  const emailIn = el('input', { type: 'email', value: u.email || '', placeholder: 'email@domain.com', maxlength: '160', disabled: isEnv });
+  const emailIn = el('input', { type: 'text', inputmode: 'email', value: initialEmail, placeholder: 'email@domain.com hoặc trùng tên đăng nhập', maxlength: '160', disabled: isEnv });
+  let emailFollowsUser = !u.email || String(u.email).trim().toLowerCase() === initialUser.toLowerCase();
+  userIn.addEventListener('input', () => {
+    if (emailFollowsUser) emailIn.value = userIn.value.trim().toLowerCase();
+  });
+  emailIn.addEventListener('input', () => {
+    const em = emailIn.value.trim().toLowerCase();
+    emailFollowsUser = !em || em === userIn.value.trim().toLowerCase();
+  });
   const curPwIn = el('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Nhập mật khẩu hiện tại', disabled: isEnv });
   const newPwIn = el('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Tối thiểu 10 ký tự (bỏ trống nếu không đổi)', disabled: isEnv });
   const confirmPwIn = el('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Nhập lại mật khẩu mới', disabled: isEnv });
@@ -490,6 +501,12 @@ function openProfileModal() {
       onSubmit: async (e) => {
         e.preventDefault();
         setMsg('');
+        const nextUser = userIn.value.trim().toLowerCase();
+        const nextEmail = emailIn.value.trim() || nextUser;
+        if (nextUser.length < 3 || nextUser.length > 60) {
+          setMsg('Tên đăng nhập cần từ 3 đến 60 ký tự.', true);
+          return;
+        }
         const newPw = newPwIn.value;
         const confirmPw = confirmPwIn.value;
         if (newPw) {
@@ -501,8 +518,9 @@ function openProfileModal() {
         saveBtn.textContent = 'Đang lưu...';
         try {
           const res = await apiFetch('admin/profile', {
+            username: nextUser,
             display_name: nameIn.value.trim(),
-            email: emailIn.value.trim(),
+            email: nextEmail,
             current_password: curPwIn.value,
             new_password: newPw,
           });
@@ -526,7 +544,7 @@ function openProfileModal() {
         } catch {
           setMsg('Không thể kết nối máy chủ.', true);
         } finally {
-          saveBtn.disabled = false;
+          saveBtn.disabled = isEnv;
           saveBtn.textContent = 'Lưu thay đổi';
         }
       },
@@ -542,15 +560,15 @@ function openProfileModal() {
         el(
           'div',
           { class: 'lead-btn-row' },
-          el('span', { class: 'field-hint', text: `@${u.username} · ${ROLE_LABELS[u.role] || u.role}` }),
-          u.isPrimarySuperAdmin ? statusBadge('Được bảo vệ') : null
+          el('span', { class: 'field-hint', text: `${u.username} · ${ROLE_LABELS[u.role] || u.role}` })
         )
       )
     ),
     isEnv
       ? el('p', { class: 'form-feedback is-err', text: 'Tài khoản này cấu hình qua biến môi trường (Env). Vui lòng đổi mật khẩu trong Environment Variables.' })
       : null,
-    el('div', { class: 'form-row-2' }, field('Tên hiển thị', nameIn), field('Email', emailIn)),
+    el('div', { class: 'form-row-2' }, field('Tên đăng nhập', userIn, '', true), field('Email', emailIn, 'Để trống sẽ tự đồng bộ theo tên đăng nhập')),
+    field('Tên hiển thị', nameIn),
     el('div', { class: 'profile-divider', text: 'Đổi mật khẩu (tùy chọn)' }),
     field('Mật khẩu hiện tại', makePasswordField(curPwIn, 'Hiện mật khẩu hiện tại')),
     el('div', { class: 'form-row-2' }, field('Mật khẩu mới', makePasswordField(newPwIn, 'Hiện mật khẩu mới')), field('Xác nhận mật khẩu mới', makePasswordField(confirmPwIn, 'Hiện mật khẩu xác nhận'))),

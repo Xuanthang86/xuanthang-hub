@@ -77,17 +77,51 @@ function logAudit(user, action, target, detail, ip) {
   if (auditStore.length > 300) auditStore.length = 300;
 }
 
+const USERNAME_RE = /^[a-z0-9._@+-]{3,60}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function cleanupExpiredHits(now) {
+  for (const [k, entry] of hitsStore.entries()) {
+    if (entry.expiresAt <= now) hitsStore.delete(k);
+  }
+}
+
 function isRateLimited(key, max) {
   const now = Date.now();
-  for (const [k, entry] of hitsStore.entries()) {
-    if (entry.expiresAt < now) hitsStore.delete(k);
+  cleanupExpiredHits(now);
+  const current = hitsStore.get(key);
+  if (!current || current.expiresAt <= now) {
+    hitsStore.set(key, { n: 1, expiresAt: now + RATE_WINDOW_MS });
+    return 1 > max;
   }
-  const slot = Math.floor(now / RATE_WINDOW_MS);
-  const fullKey = `${key}:${slot}`;
-  const current = hitsStore.get(fullKey) || { n: 0, expiresAt: (slot + 2) * RATE_WINDOW_MS };
   current.n += 1;
-  hitsStore.set(fullKey, current);
+  hitsStore.set(key, current);
   return current.n > max;
+}
+
+function getLockRemainingSec(key, max) {
+  const now = Date.now();
+  cleanupExpiredHits(now);
+  const current = hitsStore.get(key);
+  if (!current || current.n < max || current.expiresAt <= now) return 0;
+  return Math.max(1, Math.ceil((current.expiresAt - now) / 1000));
+}
+
+function recordFailedAttempt(key, max) {
+  const now = Date.now();
+  cleanupExpiredHits(now);
+  const existing = hitsStore.get(key);
+  const next =
+    !existing || existing.expiresAt <= now
+      ? { n: 1, expiresAt: now + RATE_WINDOW_MS }
+      : { n: existing.n + 1, expiresAt: existing.n + 1 >= max ? now + RATE_WINDOW_MS : existing.expiresAt };
+  hitsStore.set(key, next);
+  const lockedSec = next.n >= max && next.expiresAt > now ? Math.max(1, Math.ceil((next.expiresAt - now) / 1000)) : 0;
+  return { count: next.n, lockedSec };
+}
+
+function clearRateLimit(key) {
+  hitsStore.delete(key);
 }
 
 function getClientIp(req) {
@@ -153,7 +187,7 @@ function verifySession(req) {
   }
   const user = usersStore.find((u) => u.id === sess.userId);
   if (!user || !user.active) return null;
-  return { id: user.id, username: user.username, display_name: user.display_name, email: user.email, role: user.role, source: 'db' };
+  return { id: user.id, username: user.username, display_name: user.display_name, email: user.email || user.username, role: user.role, source: 'db' };
 }
 
 function createDbSession(userId, ip, ua) {
@@ -547,10 +581,15 @@ app.use('/api', (req, res) => {
     if (mode !== 'setup') return res.status(403).json({ error: 'Tài khoản quản trị đã được thiết lập.' });
     if (isRateLimited(`setup:${ip}`, 5)) return res.status(429).json({ error: 'Thử lại sau 15 phút.' });
     const rawUsername = String(body.username || 'admin').trim().toLowerCase();
-    if (!/^[a-z0-9._-]{3,60}$/.test(rawUsername)) {
-      return res.status(400).json({ error: 'Tên đăng nhập gồm 3–60 ký tự chữ thường không dấu, số hoặc dấu . _ -' });
+    if (!USERNAME_RE.test(rawUsername)) {
+      return res.status(400).json({ error: 'Tên đăng nhập gồm 3–60 ký tự chữ thường không dấu, số hoặc dấu . _ - @ +' });
     }
     const username = rawUsername;
+    const rawEmail = String(body.email || '').trim().slice(0, 160);
+    const email = rawEmail || username;
+    if (email !== username && !EMAIL_RE.test(email)) {
+      return res.status(400).json({ error: 'Địa chỉ email không hợp lệ.' });
+    }
     const displayName = String(body.display_name || 'Quản trị viên').trim().slice(0, 80);
     const password = String(body.password || '');
     if (password.length < 10) return res.status(400).json({ error: 'Mật khẩu quản trị cần ít nhất 10 ký tự.' });
@@ -560,7 +599,7 @@ app.use('/api', (req, res) => {
       id: seq.user++,
       username,
       display_name: displayName,
-      email: '',
+      email,
       role: 'super_admin',
       password_salt: salt,
       password_hash: hash,
@@ -569,6 +608,7 @@ app.use('/api', (req, res) => {
       created: nowStr(),
     };
     usersStore.push(user);
+    clearRateLimit(`setup:${ip}`);
     const token = createDbSession(user.id, ip, ua);
     logAudit(user, 'auth.setup', `user:${user.id}`, 'Khởi tạo tài khoản Super Admin đầu tiên', ip);
     setCookie(req, res, 'xt_sid', token, SESSION_TTL_MS / 1000);
@@ -577,7 +617,22 @@ app.use('/api', (req, res) => {
 
   if (apiPath === 'login' && isPost) {
     if (mode === 'setup') return res.status(503).json({ error: 'Chưa thiết lập tài khoản quản trị.' });
-    if (isRateLimited(`login:${ip}`, 6)) return res.status(429).json({ error: 'Sai quá nhiều lần. Vui lòng thử lại sau 15 phút.' });
+    const loginLimitKey = `login:${ip}`;
+    const lockedSec = getLockRemainingSec(loginLimitKey, 6);
+    if (lockedSec > 0) {
+      const waitMin = Math.max(1, Math.ceil(lockedSec / 60));
+      res.setHeader('Retry-After', String(lockedSec));
+      return res.status(429).json({ error: `Sai quá nhiều lần. Vui lòng thử lại sau ${waitMin} phút.` });
+    }
+    const failLogin = (msg) => {
+      const fail = recordFailedAttempt(loginLimitKey, 6);
+      if (fail.lockedSec > 0) {
+        const waitMin = Math.max(1, Math.ceil(fail.lockedSec / 60));
+        res.setHeader('Retry-After', String(fail.lockedSec));
+        return res.status(429).json({ error: `Sai quá nhiều lần. Vui lòng thử lại sau ${waitMin} phút.` });
+      }
+      return res.status(401).json({ error: msg });
+    };
     const username = String(body.username || '').trim().toLowerCase();
     const password = String(body.password || '');
 
@@ -586,8 +641,9 @@ app.use('/api', (req, res) => {
         ? usersStore.find((u) => String(u.username || '').trim().toLowerCase() === username)
         : usersStore[0];
       if (!user || !user.active || !safeEqualHex(hashPassword(password, user.password_salt), user.password_hash)) {
-        return res.status(401).json({ error: 'Tài khoản hoặc mật khẩu không đúng.' });
+        return failLogin('Tài khoản hoặc mật khẩu không đúng.');
       }
+      clearRateLimit(loginLimitKey);
       user.last_login = nowStr();
       const token = createDbSession(user.id, ip, ua);
       logAudit(user, 'auth.login', `user:${user.id}`, 'Đăng nhập quản trị thành công', ip);
@@ -597,8 +653,9 @@ app.use('/api', (req, res) => {
 
     if (process.env.ADMIN_HASH && process.env.ADMIN_SALT && process.env.SESSION_SECRET) {
       if (!safeEqualHex(hashPassword(password, process.env.ADMIN_SALT), process.env.ADMIN_HASH)) {
-        return res.status(401).json({ error: 'Mật khẩu không đúng.' });
+        return failLogin('Mật khẩu không đúng.');
       }
+      clearRateLimit(loginLimitKey);
       const exp = String(Date.now() + SESSION_TTL_MS);
       setCookie(req, res, 's', `${exp}.${signHmac(exp, process.env.SESSION_SECRET)}`, SESSION_TTL_MS / 1000);
       return res.json({ ok: true });
@@ -794,9 +851,27 @@ app.use('/api', (req, res) => {
     }
     const target = usersStore.find((u) => u.id === user.id);
     if (!target || !target.active) return res.status(404).json({ error: 'Không tìm thấy tài khoản.' });
+    const oldUsername = String(target.username || '').trim().toLowerCase();
+    const nextUsername =
+      body.username !== undefined ? String(body.username || '').trim().toLowerCase() : oldUsername;
+    if (!USERNAME_RE.test(nextUsername)) {
+      return res.status(400).json({ error: 'Tên đăng nhập gồm 3–60 ký tự chữ thường không dấu, số hoặc dấu . _ - @ +' });
+    }
+    if (nextUsername !== oldUsername && usersStore.some((u) => u.id !== target.id && String(u.username || '').trim().toLowerCase() === nextUsername)) {
+      return res.status(409).json({ error: 'Tên đăng nhập này đã được sử dụng.' });
+    }
     const displayName = String(body.display_name || '').trim().slice(0, 80);
-    const email = String(body.email || '').trim().slice(0, 160);
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    const oldEmail = String(target.email || '').trim();
+    const rawEmail = body.email !== undefined ? String(body.email || '').trim().slice(0, 160) : oldEmail;
+    let email = rawEmail || nextUsername;
+    if (
+      oldEmail.toLowerCase() === oldUsername &&
+      rawEmail.toLowerCase() === oldEmail.toLowerCase() &&
+      nextUsername !== oldUsername
+    ) {
+      email = nextUsername;
+    }
+    if (email.toLowerCase() !== nextUsername && !EMAIL_RE.test(email)) {
       return res.status(400).json({ error: 'Địa chỉ email không hợp lệ.' });
     }
     const currentPassword = String(body.current_password || '');
@@ -814,10 +889,17 @@ app.use('/api', (req, res) => {
       target.password_salt = randomBytes(16).toString('hex');
       target.password_hash = hashPassword(newPassword, target.password_salt);
     }
-    target.display_name = displayName || target.username;
+    target.username = nextUsername;
+    target.display_name = displayName || nextUsername;
     target.email = email;
     const primaryId = getPrimarySuperAdminId();
-    logAudit(user, 'user.profile_update', `user:${target.id}`, newPassword ? 'Cập nhật hồ sơ và đổi mật khẩu' : 'Cập nhật hồ sơ cá nhân', ip);
+    logAudit(
+      { ...user, username: target.username, display_name: target.display_name, email: target.email },
+      'user.profile_update',
+      `user:${target.id}`,
+      newPassword ? 'Cập nhật hồ sơ và đổi mật khẩu' : 'Cập nhật hồ sơ cá nhân',
+      ip
+    );
     return res.json({
       ok: true,
       user: {
@@ -847,9 +929,9 @@ app.use('/api', (req, res) => {
     if (deny('users')) return;
     const primaryId = getPrimarySuperAdminId();
     const id = Number(body.id || 0);
-    const username = String(body.username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 60);
+    const rawUsername = String(body.username || '').trim().toLowerCase();
     const displayName = String(body.display_name || '').trim().slice(0, 80);
-    const email = String(body.email || '').trim().slice(0, 160);
+    const rawEmail = String(body.email || '').trim().slice(0, 160);
     const roleRaw = String(body.role || 'content_manager');
     const role = USER_ROLES.includes(roleRaw) ? roleRaw : 'content_manager';
     const active = body.active === false || body.active === 0 ? 0 : 1;
@@ -871,6 +953,10 @@ app.use('/api', (req, res) => {
         return res.status(400).json({ error: 'Không thể tự khóa hoặc hạ quyền tài khoản đang đăng nhập.' });
       }
       if (password && password.length < 10) return res.status(400).json({ error: 'Mật khẩu mới cần ít nhất 10 ký tự.' });
+      const email = rawEmail || target.username;
+      if (email.toLowerCase() !== target.username.toLowerCase() && !EMAIL_RE.test(email)) {
+        return res.status(400).json({ error: 'Địa chỉ email không hợp lệ.' });
+      }
       target.display_name = displayName || target.username;
       target.email = email;
       target.role = role;
@@ -885,17 +971,21 @@ app.use('/api', (req, res) => {
       logAudit(user, 'user.update', `user:${id}`, `role=${role}, active=${active}`, ip);
       return res.json({ ok: true });
     }
-    if (username.length < 3 || password.length < 10) {
-      return res.status(400).json({ error: 'Tên đăng nhập ≥ 3 ký tự và mật khẩu ≥ 10 ký tự.' });
+    if (!USERNAME_RE.test(rawUsername) || password.length < 10) {
+      return res.status(400).json({ error: 'Tên đăng nhập gồm 3–60 ký tự hợp lệ (chữ thường, số, . _ - @ +) và mật khẩu ≥ 10 ký tự.' });
     }
-    if (usersStore.some((u) => u.username === username)) {
+    if (usersStore.some((u) => String(u.username || '').trim().toLowerCase() === rawUsername)) {
       return res.status(409).json({ error: 'Tên đăng nhập đã tồn tại.' });
+    }
+    const email = rawEmail || rawUsername;
+    if (email.toLowerCase() !== rawUsername && !EMAIL_RE.test(email)) {
+      return res.status(400).json({ error: 'Địa chỉ email không hợp lệ.' });
     }
     const salt = randomBytes(16).toString('hex');
     usersStore.push({
       id: seq.user++,
-      username,
-      display_name: displayName || username,
+      username: rawUsername,
+      display_name: displayName || rawUsername,
       email,
       role,
       password_salt: salt,
@@ -904,7 +994,7 @@ app.use('/api', (req, res) => {
       last_login: '',
       created: nowStr(),
     });
-    logAudit(user, 'user.create', username, `role=${role}`, ip);
+    logAudit(user, 'user.create', rawUsername, `role=${role}`, ip);
     return res.json({ ok: true });
   }
 

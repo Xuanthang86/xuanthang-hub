@@ -77,7 +77,7 @@ export function field(label, input, hint = '', required = false) {
 export function statusBadge(status) {
   const s = String(status || '');
   let cls = 'badge badge-neutral';
-  if (['Đã triển khai', 'Đang vận hành', 'Chốt', 'Đang hoạt động', 'Công khai', 'Được bảo vệ'].includes(s)) cls = 'badge badge-success';
+  if (['Đã triển khai', 'Đang vận hành', 'Chốt', 'Đang hoạt động', 'Công khai'].includes(s)) cls = 'badge badge-success';
   else if (['Mới', 'Đã báo giá', 'Nổi bật', 'Phổ biến'].includes(s)) cls = 'badge badge-blue';
   else if (['Đang phát triển', 'Đã tiếp nhận', 'Đang tư vấn', 'Đang khảo sát', 'Đang thương lượng', 'Nháp'].includes(s)) cls = 'badge badge-warning';
   else if (['Không tiếp tục', 'Đã khóa', 'Tạm ẩn', 'Ẩn'].includes(s)) cls = 'badge badge-danger';

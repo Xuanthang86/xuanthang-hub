@@ -83,20 +83,70 @@ function getCookieToken(req: Request): string {
   return match?.[1] || '';
 }
 
-async function isRateLimited(env: Env, key: string, max: number): Promise<boolean> {
-  const now = Date.now();
-  const slot = Math.floor(now / RATE_WINDOW_MS);
-  const expiresAt = (slot + 2) * RATE_WINDOW_MS;
-  await env.DB.prepare('DELETE FROM hits WHERE expires_at > 0 AND expires_at < ?')
+const USERNAME_RE = /^[a-z0-9._@+-]{3,60}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+async function cleanupExpiredHits(env: Env, now: number): Promise<void> {
+  await env.DB.prepare('DELETE FROM hits WHERE expires_at > 0 AND expires_at <= ?')
     .bind(now)
     .run()
     .catch(() => {});
+}
+
+async function isRateLimited(env: Env, key: string, max: number): Promise<boolean> {
+  const now = Date.now();
+  const nextExpiry = now + RATE_WINDOW_MS;
+  await cleanupExpiredHits(env, now);
   const row = await env.DB.prepare(
-    'INSERT INTO hits(k, n, expires_at) VALUES(?, 1, ?) ON CONFLICT(k) DO UPDATE SET n = n + 1 RETURNING n'
+    `INSERT INTO hits(k, n, expires_at) VALUES(?, 1, ?)
+     ON CONFLICT(k) DO UPDATE SET
+       n = CASE WHEN hits.expires_at <= ? THEN 1 ELSE hits.n + 1 END,
+       expires_at = CASE WHEN hits.expires_at <= ? THEN excluded.expires_at ELSE hits.expires_at END
+     RETURNING n`
   )
-    .bind(`${key}:${slot}`, expiresAt)
+    .bind(key, nextExpiry, now, now)
     .first<{ n: number }>();
   return (row?.n ?? 0) > max;
+}
+
+async function getLockRemainingSec(env: Env, key: string, max: number): Promise<number> {
+  const now = Date.now();
+  await cleanupExpiredHits(env, now);
+  const row = await env.DB.prepare('SELECT n, expires_at FROM hits WHERE k = ?')
+    .bind(key)
+    .first<{ n: number; expires_at: number }>();
+  if (!row || row.n < max || row.expires_at <= now) return 0;
+  return Math.max(1, Math.ceil((row.expires_at - now) / 1000));
+}
+
+async function recordFailedAttempt(env: Env, key: string, max: number): Promise<{ count: number; lockedSec: number }> {
+  const now = Date.now();
+  const nextExpiry = now + RATE_WINDOW_MS;
+  await cleanupExpiredHits(env, now);
+  const row = await env.DB.prepare(
+    `INSERT INTO hits(k, n, expires_at) VALUES(?, 1, ?)
+     ON CONFLICT(k) DO UPDATE SET
+       n = CASE WHEN hits.expires_at <= ? THEN 1 ELSE hits.n + 1 END,
+       expires_at = CASE
+         WHEN hits.expires_at <= ? THEN excluded.expires_at
+         WHEN hits.n + 1 >= ? THEN excluded.expires_at
+         ELSE hits.expires_at
+       END
+     RETURNING n, expires_at`
+  )
+    .bind(key, nextExpiry, now, now, max)
+    .first<{ n: number; expires_at: number }>();
+  const count = row?.n ?? 1;
+  const expiresAt = row?.expires_at ?? nextExpiry;
+  const lockedSec = count >= max && expiresAt > now ? Math.max(1, Math.ceil((expiresAt - now) / 1000)) : 0;
+  return { count, lockedSec };
+}
+
+async function clearRateLimit(env: Env, key: string): Promise<void> {
+  await env.DB.prepare('DELETE FROM hits WHERE k = ?')
+    .bind(key)
+    .run()
+    .catch(() => {});
 }
 
 async function logAudit(
@@ -195,7 +245,7 @@ async function verifySession(req: Request, env: Env): Promise<SessionUser | null
     id: row.id,
     username: row.username,
     display_name: row.display_name,
-    email: row.email,
+    email: row.email || row.username,
     role: row.role,
     source: 'db',
   };
@@ -715,10 +765,15 @@ export async function handleApi(
       return json({ error: 'Thử lại sau 15 phút.' }, 429);
     }
     const rawUsername = String(body.username || 'admin').trim().toLowerCase();
-    if (!/^[a-z0-9._-]{3,60}$/.test(rawUsername)) {
-      return json({ error: 'Tên đăng nhập gồm 3–60 ký tự chữ thường không dấu, số hoặc dấu . _ -' }, 400);
+    if (!USERNAME_RE.test(rawUsername)) {
+      return json({ error: 'Tên đăng nhập gồm 3–60 ký tự chữ thường không dấu, số hoặc dấu . _ - @ +' }, 400);
     }
     const username = rawUsername;
+    const rawEmail = String(body.email || '').trim().slice(0, 160);
+    const email = rawEmail || username;
+    if (email !== username && !EMAIL_RE.test(email)) {
+      return json({ error: 'Địa chỉ email không hợp lệ.' }, 400);
+    }
     const displayName = String(body.display_name || 'Quản trị viên').trim().slice(0, 80);
     const password = String(body.password || '');
     if (password.length < 10) return json({ error: 'Mật khẩu quản trị cần ít nhất 10 ký tự.' }, 400);
@@ -728,9 +783,9 @@ export async function handleApi(
     // Enforce one-time setup in the INSERT statement itself. SQLite/D1 serializes
     // writes, so concurrent setup requests cannot both pass this NOT EXISTS guard.
     const inserted = await env.DB.prepare(
-      'INSERT INTO users(username, display_name, role, password_salt, password_hash, active, last_login) SELECT ?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM users)'
+      'INSERT INTO users(username, display_name, email, role, password_salt, password_hash, active, last_login) SELECT ?, ?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM users)'
     )
-      .bind(username, displayName, 'super_admin', salt, hash)
+      .bind(username, displayName, email, 'super_admin', salt, hash)
       .run();
     if ((inserted.meta?.changes ?? 0) === 0) {
       return json({ error: 'Tài khoản quản trị đã được thiết lập.' }, 403);
@@ -742,10 +797,11 @@ export async function handleApi(
     if (!Number.isSafeInteger(userId) || userId <= 0) {
       throw new Error('The first administrator was created without a valid user ID.');
     }
+    await clearRateLimit(env, `setup:${ip}`);
     const token = await createDbSession(env, userId, ip, ua);
     await logAudit(
       env,
-      { id: userId, username, display_name: displayName, email: '', role: 'super_admin', source: 'db' },
+      { id: userId, username, display_name: displayName, email, role: 'super_admin', source: 'db' },
       'auth.setup',
       `user:${userId}`,
       'Khởi tạo tài khoản Super Admin đầu tiên',
@@ -761,9 +817,28 @@ export async function handleApi(
     if (mode === 'setup') {
       return json({ error: 'Chưa thiết lập tài khoản quản trị.' }, 503);
     }
-    if (await isRateLimited(env, `login:${ip}`, 6)) {
-      return json({ error: 'Sai quá nhiều lần. Vui lòng thử lại sau 15 phút.' }, 429);
+    const loginLimitKey = `login:${ip}`;
+    const lockedSec = await getLockRemainingSec(env, loginLimitKey, 6);
+    if (lockedSec > 0) {
+      const waitMin = Math.max(1, Math.ceil(lockedSec / 60));
+      return json(
+        { error: `Sai quá nhiều lần. Vui lòng thử lại sau ${waitMin} phút.` },
+        429,
+        { 'Retry-After': String(lockedSec) }
+      );
     }
+    const failLogin = async (msg: string): Promise<Response> => {
+      const fail = await recordFailedAttempt(env, loginLimitKey, 6);
+      if (fail.lockedSec > 0) {
+        const waitMin = Math.max(1, Math.ceil(fail.lockedSec / 60));
+        return json(
+          { error: `Sai quá nhiều lần. Vui lòng thử lại sau ${waitMin} phút.` },
+          429,
+          { 'Retry-After': String(fail.lockedSec) }
+        );
+      }
+      return json({ error: msg }, 401);
+    };
     const username = String(body.username || '').trim().toLowerCase();
     const password = String(body.password || '');
 
@@ -797,19 +872,21 @@ export async function handleApi(
           }>();
 
       if (!user || !user.active) {
-        return json({ error: 'Tài khoản hoặc mật khẩu không đúng.' }, 401);
+        return failLogin('Tài khoản hoặc mật khẩu không đúng.');
       }
       const candidate = await hashPassword(password, user.password_salt);
       if (!timingSafeEqualHex(candidate, user.password_hash)) {
-        return json({ error: 'Tài khoản hoặc mật khẩu không đúng.' }, 401);
+        return failLogin('Tài khoản hoặc mật khẩu không đúng.');
       }
+      await clearRateLimit(env, loginLimitKey);
       await env.DB.prepare('UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?')
         .bind(user.id)
         .run();
       const token = await createDbSession(env, user.id, ip, ua);
+      const effectiveEmail = user.email || user.username;
       await logAudit(
         env,
-        { id: user.id, username: user.username, display_name: user.display_name, email: user.email, role: user.role, source: 'db' },
+        { id: user.id, username: user.username, display_name: user.display_name, email: effectiveEmail, role: user.role, source: 'db' },
         'auth.login',
         `user:${user.id}`,
         'Đăng nhập quản trị thành công',
@@ -824,8 +901,9 @@ export async function handleApi(
     if (env.ADMIN_HASH && env.ADMIN_SALT && env.SESSION_SECRET) {
       const candidate = await hashPassword(password, env.ADMIN_SALT);
       if (!timingSafeEqualHex(candidate, env.ADMIN_HASH)) {
-        return json({ error: 'Mật khẩu không đúng.' }, 401);
+        return failLogin('Mật khẩu không đúng.');
       }
+      await clearRateLimit(env, loginLimitKey);
       const exp = String(Date.now() + SESSION_TTL_MS);
       const sig = await signHmac(exp, env.SESSION_SECRET);
       return json({ ok: true }, 200, {
@@ -1130,13 +1208,40 @@ export async function handleApi(
         active: number;
       }>();
     if (!row || !row.active) return json({ error: 'Không tìm thấy tài khoản.' }, 404);
+    const oldUsername = String(row.username || '').trim().toLowerCase();
+    const nextUsername =
+      body.username !== undefined ? String(body.username || '').trim().toLowerCase() : oldUsername;
+    if (!USERNAME_RE.test(nextUsername)) {
+      return json(
+        { error: 'Tên đăng nhập gồm 3–60 ký tự chữ thường không dấu, số hoặc dấu . _ - @ +' },
+        400
+      );
+    }
+    if (nextUsername !== oldUsername) {
+      const dup = await env.DB.prepare(
+        'SELECT id FROM users WHERE LOWER(TRIM(username)) = ? AND id != ?'
+      )
+        .bind(nextUsername, row.id)
+        .first<{ id: number }>();
+      if (dup) return json({ error: 'Tên đăng nhập này đã được sử dụng.' }, 409);
+    }
     const displayName = String(body.display_name || '').trim().slice(0, 80);
-    const email = String(body.email || '').trim().slice(0, 160);
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    const oldEmail = String(row.email || '').trim();
+    const rawEmail = body.email !== undefined ? String(body.email || '').trim().slice(0, 160) : oldEmail;
+    let email = rawEmail || nextUsername;
+    if (
+      oldEmail.toLowerCase() === oldUsername &&
+      rawEmail.toLowerCase() === oldEmail.toLowerCase() &&
+      nextUsername !== oldUsername
+    ) {
+      email = nextUsername;
+    }
+    if (email.toLowerCase() !== nextUsername && !EMAIL_RE.test(email)) {
       return json({ error: 'Địa chỉ email không hợp lệ.' }, 400);
     }
     const currentPassword = String(body.current_password || '');
     const newPassword = String(body.new_password || '');
+    const nextDisplayName = displayName || nextUsername;
     if (newPassword) {
       if (!currentPassword) {
         return json({ error: 'Vui lòng nhập mật khẩu hiện tại để đổi mật khẩu mới.' }, 400);
@@ -1151,21 +1256,21 @@ export async function handleApi(
       const salt = randomHex(16);
       const hash = await hashPassword(newPassword, salt);
       await env.DB.prepare(
-        'UPDATE users SET display_name = ?, email = ?, password_salt = ?, password_hash = ?, updated = CURRENT_TIMESTAMP WHERE id = ?'
+        'UPDATE users SET username = ?, display_name = ?, email = ?, password_salt = ?, password_hash = ?, updated = CURRENT_TIMESTAMP WHERE id = ?'
       )
-        .bind(displayName || row.username, email, salt, hash, row.id)
+        .bind(nextUsername, nextDisplayName, email, salt, hash, row.id)
         .run();
     } else {
       await env.DB.prepare(
-        'UPDATE users SET display_name = ?, email = ?, updated = CURRENT_TIMESTAMP WHERE id = ?'
+        'UPDATE users SET username = ?, display_name = ?, email = ?, updated = CURRENT_TIMESTAMP WHERE id = ?'
       )
-        .bind(displayName || row.username, email, row.id)
+        .bind(nextUsername, nextDisplayName, email, row.id)
         .run();
     }
     const primaryId = await getPrimarySuperAdminId(env);
     await logAudit(
       env,
-      user,
+      { ...user, username: nextUsername, display_name: nextDisplayName, email },
       'user.profile_update',
       `user:${row.id}`,
       newPassword ? 'Cập nhật hồ sơ và đổi mật khẩu' : 'Cập nhật hồ sơ cá nhân',
@@ -1175,8 +1280,8 @@ export async function handleApi(
       ok: true,
       user: {
         id: row.id,
-        username: row.username,
-        display_name: displayName || row.username,
+        username: nextUsername,
+        display_name: nextDisplayName,
         email,
         role: row.role,
         source: 'db',
@@ -1206,9 +1311,9 @@ export async function handleApi(
     if (denied) return denied;
     const primaryId = await getPrimarySuperAdminId(env);
     const id = Number(body.id || 0);
-    const username = String(body.username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 60);
+    const rawUsername = String(body.username || '').trim().toLowerCase();
     const displayName = String(body.display_name || '').trim().slice(0, 80);
-    const email = String(body.email || '').trim().slice(0, 160);
+    const rawEmail = String(body.email || '').trim().slice(0, 160);
     const roleRaw = String(body.role || 'content_manager');
     const role: UserRole = (USER_ROLES as readonly string[]).includes(roleRaw)
       ? (roleRaw as UserRole)
@@ -1217,9 +1322,9 @@ export async function handleApi(
     const password = String(body.password || '');
 
     if (id > 0) {
-      const target = await env.DB.prepare('SELECT id, role FROM users WHERE id = ?')
+      const target = await env.DB.prepare('SELECT id, username, role FROM users WHERE id = ?')
         .bind(id)
-        .first<{ id: number; role: string }>();
+        .first<{ id: number; username: string; role: string }>();
       if (!target) return json({ error: 'Không tìm thấy tài khoản.' }, 404);
       const isPrimaryTarget = target.role === 'super_admin' && Number(target.id) === primaryId;
       if (isPrimaryTarget) {
@@ -1242,19 +1347,23 @@ export async function handleApi(
       if (password && password.length < 10) {
         return json({ error: 'Mật khẩu mới cần ít nhất 10 ký tự.' }, 400);
       }
+      const email = rawEmail || target.username;
+      if (email.toLowerCase() !== target.username.toLowerCase() && !EMAIL_RE.test(email)) {
+        return json({ error: 'Địa chỉ email không hợp lệ.' }, 400);
+      }
       if (password) {
         const salt = randomHex(16);
         const hash = await hashPassword(password, salt);
         await env.DB.prepare(
           'UPDATE users SET display_name = ?, email = ?, role = ?, active = ?, password_salt = ?, password_hash = ?, updated = CURRENT_TIMESTAMP WHERE id = ?'
         )
-          .bind(displayName || username, email, role, active, salt, hash, id)
+          .bind(displayName || target.username, email, role, active, salt, hash, id)
           .run();
       } else {
         await env.DB.prepare(
           'UPDATE users SET display_name = ?, email = ?, role = ?, active = ?, updated = CURRENT_TIMESTAMP WHERE id = ?'
         )
-          .bind(displayName || username, email, role, active, id)
+          .bind(displayName || target.username, email, role, active, id)
           .run();
       }
       if (!active) {
@@ -1264,17 +1373,28 @@ export async function handleApi(
       return json({ ok: true });
     }
 
-    if (username.length < 3 || password.length < 10) {
-      return json({ error: 'Tên đăng nhập ≥ 3 ký tự và mật khẩu ≥ 10 ký tự.' }, 400);
+    if (!USERNAME_RE.test(rawUsername) || password.length < 10) {
+      return json(
+        { error: 'Tên đăng nhập gồm 3–60 ký tự hợp lệ (chữ thường, số, . _ - @ +) và mật khẩu ≥ 10 ký tự.' },
+        400
+      );
+    }
+    const dup = await env.DB.prepare('SELECT id FROM users WHERE LOWER(TRIM(username)) = ?')
+      .bind(rawUsername)
+      .first<{ id: number }>();
+    if (dup) return json({ error: 'Tên đăng nhập đã tồn tại.' }, 409);
+    const email = rawEmail || rawUsername;
+    if (email.toLowerCase() !== rawUsername && !EMAIL_RE.test(email)) {
+      return json({ error: 'Địa chỉ email không hợp lệ.' }, 400);
     }
     const salt = randomHex(16);
     const hash = await hashPassword(password, salt);
     await env.DB.prepare(
       'INSERT INTO users(username, display_name, email, role, password_salt, password_hash, active) VALUES(?, ?, ?, ?, ?, ?, 1)'
     )
-      .bind(username, displayName || username, email, role, salt, hash)
+      .bind(rawUsername, displayName || rawUsername, email, role, salt, hash)
       .run();
-    await logAudit(env, user, 'user.create', username, `role=${role}`, ip);
+    await logAudit(env, user, 'user.create', rawUsername, `role=${role}`, ip);
     return json({ ok: true });
   }
 

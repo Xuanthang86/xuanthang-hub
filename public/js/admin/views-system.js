@@ -1,5 +1,5 @@
 import { DEFAULT_BRAND, ROLE_LABELS, USER_ROLES, apiFetch, getContrastRatio, isValidHexColor, loadSiteData, safeHref } from '../shared.js?v=20261225e';
-import { $, confirmActionButton, el, field, makePasswordField, statusBadge, toast } from './dom.js?v=20261225h';
+import { $, confirmActionButton, el, field, makePasswordField, statusBadge, toast } from './dom.js?v=20261225j';
 
 export function renderMedia(state, refreshMedia) {
   const box = $('#tab-media');
@@ -64,9 +64,9 @@ export function renderMedia(state, refreshMedia) {
 
 export function renderUsers(state, refreshUsersAndAudit) {
   const box = $('#tab-users');
-  const uIn = el('input', { placeholder: 'Nhập tên đăng nhập (tối thiểu 3 ký tự)', autocomplete: 'off', required: true });
+  const uIn = el('input', { placeholder: 'Nhập tên đăng nhập (3–60 ký tự)', autocomplete: 'off', required: true });
   const dIn = el('input', { placeholder: 'Nhập tên hiển thị' });
-  const eIn = el('input', { type: 'email', placeholder: 'email@domain.com (tùy chọn)' });
+  const eIn = el('input', { type: 'text', inputmode: 'email', placeholder: 'Để trống sẽ đồng bộ theo tên đăng nhập' });
   const rSel = el('select', {});
   USER_ROLES.forEach((r) => rSel.append(new Option(ROLE_LABELS[r], r)));
   const pIn = el('input', { type: 'password', placeholder: 'Tối thiểu 10 ký tự', autocomplete: 'new-password', required: true });
@@ -76,7 +76,8 @@ export function renderUsers(state, refreshUsersAndAudit) {
     style: 'margin-bottom:20px',
     onSubmit: async (e) => {
       e.preventDefault();
-      const res = await apiFetch('admin/users', { username: uIn.value.trim(), display_name: dIn.value.trim(), email: eIn.value.trim(), role: rSel.value, password: pIn.value });
+      const uname = uIn.value.trim().toLowerCase();
+      const res = await apiFetch('admin/users', { username: uname, display_name: dIn.value.trim(), email: eIn.value.trim() || uname, role: rSel.value, password: pIn.value });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         toast('Đã tạo tài khoản.');
@@ -102,7 +103,7 @@ export function renderUsers(state, refreshUsersAndAudit) {
         const isSelf = u.id === state.currentUser?.id;
         return el('tr', {},
           el('td', {},
-            el('div', { class: 'lead-btn-row' }, el('strong', { text: u.username }), isProtected ? statusBadge('Được bảo vệ') : null),
+            el('div', { class: 'lead-btn-row' }, el('strong', { text: u.username })),
             el('div', { class: 'field-hint', text: u.display_name })
           ),
           el('td', { text: ROLE_LABELS[u.role] || u.role }),
