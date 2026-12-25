@@ -1,4 +1,4 @@
-import { DEFAULT_BRAND, safeHref } from '../shared.js';
+import { DEFAULT_BRAND, safeHref } from '../shared.js?v=20261225e';
 
 function setMeta(selector, attr, value) {
   const el = document.querySelector(selector);

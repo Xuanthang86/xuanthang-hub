@@ -11,14 +11,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="modulepreload" href="/js/admin/main.js?v=20261225a">
-  <link rel="modulepreload" href="/js/shared.js">
-  <link rel="modulepreload" href="/js/admin/dom.js">
-  <link rel="stylesheet" href="/css/tokens.css?v=20261225a">
-  <link rel="stylesheet" href="/css/base.css?v=20261225a">
-  <link rel="stylesheet" href="/css/layout.css?v=20261225a">
-  <link rel="stylesheet" href="/css/components.css?v=20261225a">
-  <link rel="stylesheet" href="/css/admin.css?v=20261225b">
+  <link rel="modulepreload" href="/js/admin/main.js?v=20261225e">
+  <link rel="modulepreload" href="/js/shared.js?v=20261225e">
+  <link rel="modulepreload" href="/js/admin/dom.js?v=20261225e">
+  <link rel="stylesheet" href="/css/tokens.css?v=20261225e">
+  <link rel="stylesheet" href="/css/base.css?v=20261225e">
+  <link rel="stylesheet" href="/css/layout.css?v=20261225e">
+  <link rel="stylesheet" href="/css/components.css?v=20261225e">
+  <link rel="stylesheet" href="/css/admin.css?v=20261225e">
 </head>
 <body class="admin-body">
   <header class="site-header admin-site-header">
@@ -42,6 +42,11 @@
   </header>
 
   <main class="container site-main">
+    <div id="admin-boot-loader" class="admin-boot-loader" role="status" aria-live="polite" aria-label="Đang tải trang quản trị">
+      <div class="admin-boot-spinner" aria-hidden="true"></div>
+      <p>Đang tải trang quản trị…</p>
+    </div>
+
     <div id="auth-view" class="auth-card" hidden>
       <div class="auth-logo-wrap">
         <img class="auth-logo-img" id="auth-logo-img" src="/assets/brand/logo-mach-so.png?v=20261225a" alt="MẠCH SỐ - Kiến tạo giá trị số - Kết nối tương lai" width="228" height="53">
@@ -119,6 +124,6 @@
     </div>
   </main>
 
-  <script type="module" src="/js/admin/main.js?v=20261225a"></script>
+  <script type="module" src="/js/admin/main.js?v=20261225e"></script>
 </body>
 </html>

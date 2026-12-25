@@ -1,8 +1,8 @@
-import { DEFAULT_BRAND, ROLE_LABELS, apiFetch, applyBrandTheme, hasPermission, loadSiteData, safeHref, setAssetAttr } from '../shared.js';
-import { $, ADMIN_ICONS, clearToast, el, svgIcon, toast } from './dom.js';
-import { renderHomeEditor, renderPlans, renderPosts, renderProjects, renderServices, renderSolutions } from './views-cms.js';
-import { renderLeads, renderOverview, renderAnalytics } from './views-crm.js';
-import { renderMedia, renderSettings, renderSystem, renderUsers } from './views-system.js';
+import { DEFAULT_BRAND, ROLE_LABELS, apiFetch, applyBrandTheme, hasPermission, loadSiteData, safeHref, setAssetAttr } from '../shared.js?v=20261225e';
+import { $, ADMIN_ICONS, clearToast, el, svgIcon, toast } from './dom.js?v=20261225e';
+import { renderHomeEditor, renderPlans, renderPosts, renderProjects, renderServices, renderSolutions } from './views-cms.js?v=20261225e';
+import { renderLeads, renderOverview, renderAnalytics } from './views-crm.js?v=20261225e';
+import { renderMedia, renderSettings, renderSystem, renderUsers } from './views-system.js?v=20261225e';
 
 const state = {
   D: null,
@@ -367,7 +367,13 @@ async function applyRememberedToForm() {
   }
 }
 
+function hideBootLoader() {
+  const loader = $('#admin-boot-loader');
+  if (loader) loader.hidden = true;
+}
+
 function showAuthScreen(mode) {
+  hideBootLoader();
   state.authMode = mode;
   $('#auth-view').hidden = false;
   $('#panel').hidden = true;
@@ -423,17 +429,18 @@ async function readJsonSafe(res) {
 }
 
 async function enterPanel(status, preloadedData = null) {
-  state.currentUser = status.user;
+  hideBootLoader();
+  state.currentUser = status.user || { id: 0, username: 'admin', display_name: 'Quản trị viên', role: 'super_admin' };
   state.currentMode = status.mode;
   state.D = preloadedData || (await loadSiteData());
   syncAdminBrand(state.D.settings);
 
   const [hRes, lRes] = await Promise.all([
-    apiFetch('admin/health').catch(() => null),
-    can('leads') ? apiFetch('admin/leads').catch(() => null) : Promise.resolve(null),
+    apiFetch('admin/health', undefined, 8000).catch(() => null),
+    can('leads') ? apiFetch('admin/leads', undefined, 8000).catch(() => null) : Promise.resolve(null),
   ]);
-  if (hRes && hRes.ok) state.healthInfo = await hRes.json();
-  if (lRes && lRes.ok) state.leads = await lRes.json();
+  if (hRes && hRes.ok) state.healthInfo = await hRes.json().catch(() => null);
+  if (lRes && lRes.ok) state.leads = (await lRes.json().catch(() => [])) || [];
 
   $('#auth-view').hidden = true;
   $('#panel').hidden = false;

@@ -517,6 +517,23 @@ export function validateContentPayload(key, value) {
           if (PLAN_COMPARE_VALUES.includes(val)) compareOut[row.key] = val;
         }
       }
+      let pricingOut = undefined;
+      if (raw.pricing && typeof raw.pricing === 'object' && !Array.isArray(raw.pricing)) {
+        const rp = raw.pricing;
+        const basePrice = Math.max(0, Math.round(Number(rp.basePrice) || 0));
+        const discountPercent = Math.min(90, Math.max(0, Math.round((Number(rp.discountPercent) || 0) * 10) / 10));
+        const itemsOut = Array.isArray(rp.items)
+          ? rp.items
+              .filter((it) => it && typeof it === 'object' && cleanStr(it.name, 140))
+              .slice(0, 40)
+              .map((it) => ({
+                name: cleanStr(it.name, 140),
+                price: Math.max(0, Math.round(Number(it.price) || 0)),
+                included: it.included !== false,
+              }))
+          : [];
+        pricingOut = { basePrice, discountPercent, items: itemsOut };
+      }
       out.push({
         id: cleanSlug(raw.id, 60) || `goi-${out.length + 1}`,
         name,
@@ -527,6 +544,7 @@ export function validateContentPayload(key, value) {
         extendedFeatures: cleanStr(raw.extendedFeatures, 2000),
         features: cleanStr(raw.features, 2500),
         compare: compareOut,
+        ...(pricingOut ? { pricing: pricingOut } : {}),
         ctaLabel: cleanStr(raw.ctaLabel, 80) || `Chọn gói ${name}`,
         hot: Boolean(raw.hot),
         published: raw.published !== false,
@@ -767,7 +785,7 @@ export function renderSafeMarkdown(raw) {
   return out.join('\n');
 }
 
-export async function apiFetch(endpoint, body = undefined) {
+export async function apiFetch(endpoint, body = undefined, timeoutMs = 10000) {
   const opts = {
     credentials: 'same-origin',
     headers: { 'X-Requested-With': 'xuanthang-hub' },
@@ -777,7 +795,13 @@ export async function apiFetch(endpoint, body = undefined) {
     opts.headers['Content-Type'] = 'application/json';
     opts.body = JSON.stringify(body);
   }
-  return fetch(`/api/${endpoint}`, opts);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(`/api/${endpoint}`, { ...opts, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 const SITE_CACHE_KEY = 'ms_site_data_v1';

@@ -1,5 +1,5 @@
-import { DEFAULT_BRAND, ROLE_LABELS, USER_ROLES, apiFetch, getContrastRatio, isValidHexColor, loadSiteData, safeHref } from '../shared.js';
-import { $, confirmActionButton, el, field, statusBadge, toast } from './dom.js';
+import { DEFAULT_BRAND, ROLE_LABELS, USER_ROLES, apiFetch, getContrastRatio, isValidHexColor, loadSiteData, safeHref } from '../shared.js?v=20261225e';
+import { $, confirmActionButton, el, field, statusBadge, toast } from './dom.js?v=20261225e';
 
 export function renderMedia(state, refreshMedia) {
   const box = $('#tab-media');

@@ -123,8 +123,12 @@ async function logAudit(
 }
 
 async function getUserCount(env: Env): Promise<number> {
-  const row = await env.DB.prepare('SELECT COUNT(*) AS c FROM users').first<{ c: number }>();
-  return Number(row?.c ?? 0);
+  try {
+    const row = await env.DB.prepare('SELECT COUNT(*) AS c FROM users').first<{ c: number }>();
+    return Number(row?.c ?? 0);
+  } catch {
+    return 0;
+  }
 }
 
 async function getAuthMode(env: Env): Promise<'env' | 'db' | 'setup'> {

@@ -1,4 +1,4 @@
-import { el } from './dom.js';
+import { el } from './dom.js?v=20261225e';
 
 const NS = 'http://www.w3.org/2000/svg';
 

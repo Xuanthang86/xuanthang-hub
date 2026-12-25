@@ -1,6 +1,6 @@
-import { ANALYTICS_DEVICE_LABELS, ANALYTICS_SOURCE_LABELS, LEAD_STATUSES, apiFetch } from '../shared.js';
-import { renderBreakdownBars, renderFunnelChart, renderTimeSeriesChart } from './charts.js';
-import { $, ADMIN_ICONS, confirmActionButton, el, field, statusBadge, svgIcon, toast } from './dom.js';
+import { ANALYTICS_DEVICE_LABELS, ANALYTICS_SOURCE_LABELS, LEAD_STATUSES, apiFetch } from '../shared.js?v=20261225e';
+import { renderBreakdownBars, renderFunnelChart, renderTimeSeriesChart } from './charts.js?v=20261225e';
+import { $, ADMIN_ICONS, confirmActionButton, el, field, statusBadge, svgIcon, toast } from './dom.js?v=20261225e';
 
 const PAGE_SIZE = 15;
 

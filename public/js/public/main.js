@@ -1,6 +1,6 @@
-import { DEFAULT_BRAND, apiFetch, applyBrandTheme, loadCachedSiteData, loadSiteData, safeHref, setAssetAttr, validateLeadInput } from '../shared.js';
-import { trackCta, trackFormStart, trackFormSubmit, trackPageView } from './analytics.js';
-import { updateSeo } from './seo.js';
+import { DEFAULT_BRAND, apiFetch, applyBrandTheme, loadCachedSiteData, loadSiteData, safeHref, setAssetAttr, validateLeadInput } from '../shared.js?v=20261225e';
+import { trackCta, trackFormStart, trackFormSubmit, trackPageView } from './analytics.js?v=20261225e';
+import { updateSeo } from './seo.js?v=20261225e';
 import {
   aboutView,
   blogView,
@@ -20,7 +20,7 @@ import {
   sortedProjects,
   sortedServices,
   sortedSolutions,
-} from './views.js';
+} from './views.js?v=20261225e';
 
 const $ = (s) => document.querySelector(s);
 let D = null;
@@ -66,7 +66,7 @@ function getPageSize(kind) {
     return 3;
   }
   if (kind === 'blog') {
-    // 2 columns x 2 rows on laptop/PC & tablet
+    // 4 columns x 1 row on laptop/PC, 2 columns on tablet, 1 column on mobile
     if (bp === 'mobile') return 2;
     return 4;
   }
@@ -561,12 +561,10 @@ function render(animate = false) {
   const hashId = window.location.hash && !window.location.hash.startsWith('#/') ? window.location.hash.slice(1) : '';
   const targetEl = hashId ? document.getElementById(hashId) : null;
   if (targetEl) {
-    requestAnimationFrame(() => {
-      const top = targetEl.getBoundingClientRect().top + window.scrollY - 88;
-      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-    });
+    const top = targetEl.getBoundingClientRect().top + window.scrollY - 88;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
   } else {
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }
 }
 

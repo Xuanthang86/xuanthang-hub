@@ -5,8 +5,8 @@ import {
   formatDateVi,
   renderSafeMarkdown,
   safeHref,
-} from '../shared.js';
-import { iconForCapability, iconForServiceGroup, iconForSolution, icons } from './icons.js';
+} from '../shared.js?v=20261225e';
+import { iconForCapability, iconForServiceGroup, iconForSolution, icons } from './icons.js?v=20261225e';
 
 export function statusBadge(status) {
   const s = String(status || 'Đang phát triển');
@@ -91,7 +91,7 @@ export function projectCard(p, compact = false) {
       <div class="card-meta-row">
         <span class="card-group-label">${esc(p.group)}</span>
       </div>
-      <h3 class="card-title"><a href="/p/${esc(p.id)}">${esc(p.title)}</a></h3>
+      <h3 class="card-title">${esc(p.title)}</h3>
       <p class="card-desc content-copy">${esc(p.desc)}</p>
       ${modPreview.length ? `<ul class="card-fit-list">${modPreview.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
       <div class="card-actions">
@@ -189,7 +189,7 @@ export function homeServicesBlock(D) {
           (item) => `<article class="service-group-card">
             <div class="service-group-head">
               <span class="icon-box icon-box-sm">${iconForServiceGroup(item.group)}</span>
-              <h3><a href="${esc(item.href)}">${esc(item.title)}</a></h3>
+              <h3>${esc(item.title)}</h3>
             </div>
             <p class="muted content-copy" style="font-size:0.91rem;margin-bottom:10px;flex:1">${esc(item.desc)}</p>
             <p class="field-hint" style="margin:0 0 14px">${esc(item.benefit)}</p>
@@ -292,7 +292,7 @@ function renderPlanCard(x, summaryOnly = false) {
 
   return `<article class="plan-card">
     <div class="plan-kicker">${x.id === 'co-ban' ? '<span class="badge badge-blue badge-no-dot">Website hoàn chỉnh</span>' : x.hot ? '<span class="badge badge-blue badge-no-dot">Phổ biến</span>' : ''}</div>
-    <h3><a href="${planUrl}" style="color:inherit;text-decoration:none">${esc(x.name)}</a></h3>
+    <h3 class="plan-card-title">${esc(x.name)}</h3>
     ${shortDesc ? `<p class="muted plan-desc content-copy">${esc(shortDesc)}</p>` : ''}
     <div class="plan-price tabular">${esc(x.price)}</div>
     <ul class="plan-feature-list">${highlights.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
@@ -310,14 +310,7 @@ export function planDetailView(D, plan) {
   const extList = splitLines(plan.extendedFeatures);
   const highlights = splitLines(plan.features);
 
-  return `<nav class="breadcrumb" aria-label="Đường dẫn">
-      <a href="/">Trang chủ</a>
-      <span class="breadcrumb-sep" aria-hidden="true">›</span>
-      <a href="/services#plans">Dịch vụ &amp; Báo giá</a>
-      <span class="breadcrumb-sep" aria-hidden="true">›</span>
-      <span class="breadcrumb-current" aria-current="page">Gói ${esc(plan.name)}</span>
-    </nav>
-    <div class="plan-detail-grid">
+  return `<div class="plan-detail-grid">
       <div class="plan-detail-panel">
         <div class="plan-kicker">${plan.id === 'co-ban' ? '<span class="badge badge-blue badge-no-dot">Website hoàn chỉnh</span>' : plan.hot ? '<span class="badge badge-blue badge-no-dot">Phổ biến</span>' : '<span class="badge badge-neutral badge-no-dot">Gói dịch vụ</span>'}</div>
         <h1>Gói ${esc(plan.name)}</h1>
@@ -553,9 +546,7 @@ export function homeView(D) {
         <div class="hero-actions">
           <a class="btn btn-primary btn-lg" href="/services">${esc(h.heroPrimaryCta || 'Khám phá dịch vụ')} ${icons.arrowRight(16)}</a>
           <a class="btn btn-outline btn-lg" href="/contact">${esc(h.heroSecondaryCta || 'Nhận tư vấn xây dựng website')}</a>
-        </div>
-        <div class="hero-tertiary-wrap">
-          <a class="text-link hero-tertiary-link" href="/solutions#reference-projects">${esc(h.heroTertiaryCta || 'Xem các dự án tham khảo')} ${icons.arrowRight(15)}</a>
+          <a class="btn btn-soft btn-lg hero-tertiary-btn" href="/solutions#reference-projects">${esc(h.heroTertiaryCta || 'Xem các dự án tham khảo')} ${icons.arrowRight(15)}</a>
         </div>
       </div>
       <div class="hero-visual hero-visual-single">
@@ -611,14 +602,7 @@ export function productsPageView(D, activeGroup, searchQuery) {
 export function projectDetailView(D, p) {
   const demo = safeHref(p.demo);
   const mods = (p.mods || []).map((m) => `<li>${esc(m)}</li>`).join('');
-  return `<nav class="breadcrumb" aria-label="Đường dẫn">
-      <a href="/">Trang chủ</a>
-      <span class="breadcrumb-sep" aria-hidden="true">›</span>
-      <a href="/solutions#reference-projects">Giải pháp &amp; Dự án</a>
-      <span class="breadcrumb-sep" aria-hidden="true">›</span>
-      <span class="breadcrumb-current" aria-current="page">${esc(p.title)}</span>
-    </nav>
-    <div class="detail-grid">
+  return `<div class="detail-grid">
       <div>${mediaBlock(p, 'detail-media', p.title, true)}</div>
       <div class="detail-panel">
         <div class="card-meta-row">
@@ -641,6 +625,7 @@ export function projectDetailView(D, p) {
         <div class="detail-actions">
           ${demo ? `<a class="btn btn-primary" href="${esc(demo)}" target="_blank" rel="noopener noreferrer">Xem website ${icons.external(15)}</a>` : ''}
           <a class="btn btn-outline" href="/contact/project-${esc(p.id)}">Tư vấn xây dựng website tương tự</a>
+          <a class="btn btn-soft" href="/solutions#reference-projects">${icons.arrowLeft(14)} Quay lại Dự án tham khảo</a>
         </div>
       </div>
     </div>
@@ -652,14 +637,7 @@ export function solutionsPageView(D, slug, activeGroup = '', searchQuery = '') {
   if (slug) {
     const s = list.find((x) => x.id === slug);
     if (s) {
-      return `<nav class="breadcrumb" aria-label="Đường dẫn">
-          <a href="/">Trang chủ</a>
-          <span class="breadcrumb-sep" aria-hidden="true">›</span>
-          <a href="/solutions">Giải pháp &amp; Dự án</a>
-          <span class="breadcrumb-sep" aria-hidden="true">›</span>
-          <span class="breadcrumb-current" aria-current="page">${esc(s.title)}</span>
-        </nav>
-        <div class="detail-grid">
+      return `<div class="detail-grid">
           <div>${mediaBlock(s, 'detail-media', s.title, true)}</div>
           <div class="detail-panel solution-detail-content">
             <span class="icon-box" style="margin-bottom:14px">${iconForSolution(s.id)}</span>
@@ -697,7 +675,7 @@ export function solutionsPageView(D, slug, activeGroup = '', searchQuery = '') {
             <a class="card-media-link" href="/solutions/${esc(s.id)}">${mediaBlock(s, 'card-media')}</a>
             <div class="card-body">
               <div class="card-meta-row"><span class="icon-box icon-box-sm">${iconForSolution(s.id)}</span></div>
-              <h2 class="card-title"><a href="/solutions/${esc(s.id)}">${esc(s.title)}</a></h2>
+              <h2 class="card-title">${esc(s.title)}</h2>
               <p class="card-desc content-copy">${esc(s.summary)}</p>
               <div class="card-actions">
                 <a class="text-link" href="/solutions/${esc(s.id)}">Xem chi tiết ${icons.arrowRight(14)}</a>
@@ -729,14 +707,7 @@ export function serviceDetailView(D, sv) {
     : [];
   const otherServices = sortedServices(D).filter((x) => x.group === sv.group && x.id !== sv.id).slice(0, 4);
 
-  return `<nav class="breadcrumb" aria-label="Đường dẫn">
-      <a href="/">Trang chủ</a>
-      <span class="breadcrumb-sep" aria-hidden="true">›</span>
-      <a href="/services">Dịch vụ &amp; Báo giá</a>
-      <span class="breadcrumb-sep" aria-hidden="true">›</span>
-      <span class="breadcrumb-current" aria-current="page">${esc(sv.title)}</span>
-    </nav>
-    <div class="detail-grid">
+  return `<div class="detail-grid">
       <div class="detail-panel service-detail-content">
         <span class="icon-box" style="margin-bottom:12px">${iconForServiceGroup(sv.group)}</span>
         <div class="card-meta-row"><span class="card-group-label">${esc(sv.group)}</span></div>
@@ -839,7 +810,7 @@ export function servicesPageView(D) {
               .map(
                 (i) => `<article class="service-row-card">
                   <div class="service-row-card-body">
-                    <h3><a href="/services/${esc(i.id)}">${esc(i.title)}</a></h3>
+                    <h3>${esc(i.title)}</h3>
                     <p class="service-row-card-desc content-copy">${esc(i.desc)}</p>
                     ${
                       (i.features || []).length
@@ -872,14 +843,7 @@ export function blogView(D, slug, activeBlogCat) {
     if (post) {
       return {
         post,
-        html: `<nav class="breadcrumb" aria-label="Đường dẫn">
-            <a href="/">Trang chủ</a>
-            <span class="breadcrumb-sep" aria-hidden="true">›</span>
-            <a href="/blog">Kiến thức</a>
-            <span class="breadcrumb-sep" aria-hidden="true">›</span>
-            <span class="breadcrumb-current" aria-current="page">${esc(post.title)}</span>
-          </nav>
-          <article class="article-body">
+        html: `<article class="article-body">
             ${post.img ? `<div class="article-cover">${mediaBlock({ img: post.img, title: post.title }, 'detail-media', post.title, true)}</div>` : ''}
             <div class="card-meta-row">
               <span class="badge badge-blue badge-no-dot">${esc(post.category || 'Kiến thức website')}</span>
@@ -943,10 +907,16 @@ export function blogView(D, slug, activeBlogCat) {
 export function aboutView(D) {
   const s = D.settings || {};
   const brand = s.name || DEFAULT_BRAND.name;
-  return `<div class="page-intro">
+  const aboutIntroDesc = s.tagline || `${brand} đồng hành cùng cá nhân, hộ kinh doanh và doanh nghiệp nhỏ trong hành trình xây dựng website, hệ thống quản trị CMS/CRM và các công cụ tự động hóa thiết thực — tập trung vào tính dễ dùng, minh bạch phạm vi và khả năng mở rộng lâu dài.`;
+  return `<div class="page-intro about-intro">
       <span class="section-kicker">Về chúng tôi</span>
       <h1>Giới thiệu ${esc(brand)}</h1>
-      ${(s.tagline || s.taglineEn) ? `<p class="muted content-copy">${esc([s.tagline, s.taglineEn].filter(Boolean).join(' - '))}</p>` : ''}
+      <p class="muted content-copy">${esc(aboutIntroDesc)}</p>
+      <div class="about-intro-stats">
+        <div class="about-stat-chip"><strong>Website hoàn chỉnh</strong><span>Đủ chức năng nền tảng từ gói Cơ bản</span></div>
+        <div class="about-stat-chip"><strong>Quản trị tiếng Việt</strong><span>Tự cập nhật nội dung &amp; theo dõi khách hàng</span></div>
+        <div class="about-stat-chip"><strong>Minh bạch phạm vi</strong><span>Thống nhất rõ trước khi triển khai</span></div>
+      </div>
     </div>
     <div class="about-grid">
       <div class="legal-item">
@@ -1072,27 +1042,22 @@ export function contactView(D, target) {
               <input id="lead-industry" name="industry" type="text" maxlength="120" placeholder="Ví dụ: Bán lẻ, dịch vụ, du lịch">
             </div>
           </div>
-          <fieldset class="contact-fieldset">
-            <legend class="fieldset-legend">Ngân sách dự kiến (không bắt buộc)</legend>
-            <div class="choice-grid choice-grid-5">
-              ${budgets
-                .map(
-                  (b) => `<label class="choice-card">
-                    <input type="radio" name="budget" value="${esc(b.value)}">
-                    <span>${esc(b.label)}</span>
-                  </label>`
-                )
-                .join('')}
+          <div class="form-row-2">
+            <div class="field">
+              <label for="lead-budget">Ngân sách dự kiến (không bắt buộc)</label>
+              <select id="lead-budget" name="budget">
+                ${budgets.map((b) => `<option value="${esc(b.value)}">${esc(b.label)}</option>`).join('')}
+              </select>
             </div>
-          </fieldset>
-          <div class="field">
-            <label for="lead-timeline">Thời gian dự kiến</label>
-            <select id="lead-timeline" name="timeline">
-              <option value="Trao đổi thêm">Trao đổi thêm</option>
-              <option value="Trong 2 tuần">Trong 2 tuần</option>
-              <option value="Trong 1 tháng">Trong 1 tháng</option>
-              <option value="Trong 1-3 tháng">Trong 1-3 tháng</option>
-            </select>
+            <div class="field">
+              <label for="lead-timeline">Thời gian dự kiến</label>
+              <select id="lead-timeline" name="timeline">
+                <option value="Trao đổi thêm">Trao đổi thêm</option>
+                <option value="Trong 2 tuần">Trong 2 tuần</option>
+                <option value="Trong 1 tháng">Trong 1 tháng</option>
+                <option value="Trong 1-3 tháng">Trong 1-3 tháng</option>
+              </select>
+            </div>
           </div>
           <div class="field">
             <label for="lead-note">Mô tả ngắn nhu cầu</label>

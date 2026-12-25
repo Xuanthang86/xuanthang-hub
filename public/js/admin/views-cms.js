@@ -1,5 +1,5 @@
-import { PLAN_COMPARE_ROWS, PLAN_COMPARE_VALUES, PROJECT_STATUSES } from '../shared.js';
-import { $, confirmActionButton, el, field, statusBadge } from './dom.js';
+import { PLAN_COMPARE_ROWS, PLAN_COMPARE_VALUES, PROJECT_STATUSES } from '../shared.js?v=20261225e';
+import { $, confirmActionButton, el, field, statusBadge, toast } from './dom.js?v=20261225e';
 
 function collapsibleCard({ open = false, title, meta = '', badges = [], actions = [], body = [] }) {
   return el(
@@ -437,6 +437,362 @@ export function renderServices(state, saveContent) {
   );
 }
 
+const vndFmt = new Intl.NumberFormat('vi-VN');
+const formatVnd = (amount) => `${vndFmt.format(Math.max(0, Math.round(Number(amount) || 0)))}đ`;
+
+function buildDefaultPricingDraft(plan) {
+  if (plan && plan.pricing && typeof plan.pricing === 'object') {
+    return {
+      basePrice: Math.max(0, Math.round(Number(plan.pricing.basePrice) || 0)),
+      discountPercent: Math.min(90, Math.max(0, Math.round((Number(plan.pricing.discountPercent) || 0) * 10) / 10)),
+      items: Array.isArray(plan.pricing.items)
+        ? plan.pricing.items.map((it) => ({
+            name: String(it?.name || ''),
+            price: Math.max(0, Math.round(Number(it?.price) || 0)),
+            included: it?.included !== false,
+          }))
+        : [],
+    };
+  }
+  const sourceLines = parseLines(plan?.coreFeatures || plan?.features || '');
+  return {
+    basePrice: 0,
+    discountPercent: 0,
+    items: sourceLines.slice(0, 40).map((name) => ({ name, price: 0, included: true })),
+  };
+}
+
+function calcPricingTotals(draft) {
+  const basePrice = Math.max(0, Math.round(Number(draft.basePrice) || 0));
+  const includedItems = (draft.items || []).filter((it) => it.included !== false && String(it.name || '').trim());
+  const addonsTotal = includedItems.reduce((sum, it) => sum + Math.max(0, Math.round(Number(it.price) || 0)), 0);
+  const subtotal = basePrice + addonsTotal;
+  const discountPercent = Math.min(90, Math.max(0, Math.round((Number(draft.discountPercent) || 0) * 10) / 10));
+  const discountAmount = Math.round((subtotal * discountPercent) / 100);
+  const total = Math.max(0, subtotal - discountAmount);
+  return { basePrice, includedCount: includedItems.length, includedItems, addonsTotal, subtotal, discountPercent, discountAmount, total };
+}
+
+function sanitizePricingDraft(draft) {
+  return {
+    basePrice: Math.max(0, Math.round(Number(draft.basePrice) || 0)),
+    discountPercent: Math.min(90, Math.max(0, Math.round((Number(draft.discountPercent) || 0) * 10) / 10)),
+    items: (draft.items || [])
+      .filter((it) => String(it.name || '').trim())
+      .slice(0, 40)
+      .map((it) => ({
+        name: String(it.name || '').trim().slice(0, 140),
+        price: Math.max(0, Math.round(Number(it.price) || 0)),
+        included: it.included !== false,
+      })),
+  };
+}
+
+function buildPricingCalculator(state, items, saveContent) {
+  if (!items.length) return null;
+  if (!state.pricingDrafts) state.pricingDrafts = {};
+  const maxIdx = items.length - 1;
+  if (typeof state.pricingPlanIdx !== 'number' || state.pricingPlanIdx < 0 || state.pricingPlanIdx > maxIdx) {
+    state.pricingPlanIdx = 0;
+  }
+  const activeIdx = state.pricingPlanIdx;
+  const activePlan = items[activeIdx];
+  const draftKey = activePlan.id || `idx-${activeIdx}`;
+  if (!state.pricingDrafts[draftKey]) {
+    state.pricingDrafts[draftKey] = buildDefaultPricingDraft(activePlan);
+  }
+  const draft = state.pricingDrafts[draftKey];
+
+  const planSel = el('select', { 'aria-label': 'Chọn gói để tính giá' });
+  items.forEach((p, idx) => {
+    planSel.append(new Option(`${p.name || 'Gói'} (${p.price || 'Liên hệ báo giá'})`, String(idx), false, idx === activeIdx));
+  });
+  planSel.addEventListener('change', () => {
+    state.pricingPlanIdx = Number(planSel.value) || 0;
+    renderPlans(state, saveContent);
+  });
+
+  const baseValEl = el('span', { class: 'pricing-summary-val' });
+  const addonLabelEl = el('span', { text: 'Chức năng đã chọn' });
+  const addonValEl = el('span', { class: 'pricing-summary-val' });
+  const subValEl = el('span', { class: 'pricing-summary-val' });
+  const discountLabelEl = el('span', { text: 'Chiết khấu' });
+  const discountValEl = el('span', { class: 'pricing-summary-val pricing-discount-val' });
+  const totalValEl = el('strong', { class: 'pricing-total-value' });
+  const previewPriceEl = el('span', { class: 'field-hint' });
+
+  const updateSummary = () => {
+    const t = calcPricingTotals(draft);
+    baseValEl.textContent = formatVnd(t.basePrice);
+    addonLabelEl.textContent = `Chức năng đã chọn (${t.includedCount})`;
+    addonValEl.textContent = formatVnd(t.addonsTotal);
+    subValEl.textContent = formatVnd(t.subtotal);
+    discountLabelEl.textContent = `Chiết khấu (${t.discountPercent}%)`;
+    discountValEl.textContent = t.discountAmount > 0 ? `-${formatVnd(t.discountAmount)}` : '0đ';
+    totalValEl.textContent = formatVnd(t.total);
+    const nextPriceText = activePlan.priceType === 'from' ? `Từ ${formatVnd(t.total)}` : formatVnd(t.total);
+    previewPriceEl.textContent = `Giá hiển thị nếu áp dụng: ${nextPriceText}`;
+  };
+
+  const baseIn = el('input', {
+    type: 'number',
+    min: '0',
+    step: '100000',
+    value: String(draft.basePrice),
+    placeholder: 'Ví dụ: 5000000',
+    onInput: () => {
+      draft.basePrice = Math.max(0, Number(baseIn.value) || 0);
+      updateSummary();
+    },
+  });
+
+  const discountIn = el('input', {
+    type: 'number',
+    min: '0',
+    max: '90',
+    step: '1',
+    value: String(draft.discountPercent),
+    placeholder: '0',
+    onInput: () => {
+      draft.discountPercent = Math.min(90, Math.max(0, Number(discountIn.value) || 0));
+      updateSummary();
+    },
+  });
+
+  const itemsListEl = el('div', { class: 'pricing-items-list' });
+
+  const renderItemRows = () => {
+    if (!draft.items.length) {
+      itemsListEl.replaceChildren(
+        el('div', { class: 'pricing-empty', text: 'Chưa có hạng mục chức năng nào. Nhấn "+ Thêm chức năng" để bắt đầu tính giá.' })
+      );
+      updateSummary();
+      return;
+    }
+    itemsListEl.replaceChildren(
+      ...draft.items.map((item, itemIdx) => {
+        const chk = el('input', {
+          type: 'checkbox',
+          checked: item.included !== false,
+          'aria-label': `Tính chi phí cho ${item.name || 'chức năng'}`,
+        });
+        const nameIn = el('input', {
+          type: 'text',
+          value: item.name || '',
+          placeholder: 'Tên chức năng / hạng mục',
+          'aria-label': 'Tên chức năng',
+        });
+        const priceIn = el('input', {
+          type: 'number',
+          min: '0',
+          step: '100000',
+          value: String(item.price || 0),
+          placeholder: 'Đơn giá (VNĐ)',
+          'aria-label': 'Đơn giá chức năng',
+        });
+        const row = el('div', { class: `pricing-item-row ${item.included === false ? 'is-excluded' : ''}` });
+
+        chk.addEventListener('change', () => {
+          item.included = chk.checked;
+          row.classList.toggle('is-excluded', !chk.checked);
+          updateSummary();
+        });
+        nameIn.addEventListener('input', () => {
+          item.name = nameIn.value;
+          updateSummary();
+        });
+        priceIn.addEventListener('input', () => {
+          item.price = Math.max(0, Number(priceIn.value) || 0);
+          updateSummary();
+        });
+
+        const delBtn = el('button', {
+          type: 'button',
+          class: 'btn btn-danger btn-sm pricing-item-del',
+          title: 'Xóa chức năng',
+          onClick: () => {
+            draft.items.splice(itemIdx, 1);
+            renderItemRows();
+          },
+        }, 'Xóa');
+
+        row.append(chk, nameIn, priceIn, delBtn);
+        return row;
+      })
+    );
+    updateSummary();
+  };
+
+  renderItemRows();
+
+  const addItemBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-soft btn-sm',
+    onClick: () => {
+      if (draft.items.length >= 40) {
+        toast('Tối đa 40 hạng mục chức năng cho mỗi gói.', true);
+        return;
+      }
+      draft.items.push({ name: '', price: 0, included: true });
+      renderItemRows();
+      const inputs = itemsListEl.querySelectorAll('.pricing-item-row input[type="text"]');
+      if (inputs.length) inputs[inputs.length - 1].focus();
+    },
+  }, '+ Thêm chức năng');
+
+  const syncFromPlanBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-soft btn-sm',
+    onClick: () => {
+      const lines = parseLines(activePlan.coreFeatures || activePlan.features || '');
+      if (!lines.length) {
+        toast('Gói này chưa có danh sách tính năng để nạp.', true);
+        return;
+      }
+      const existing = new Set(draft.items.map((it) => String(it.name || '').trim().toLowerCase()));
+      let added = 0;
+      lines.forEach((line) => {
+        if (draft.items.length >= 40) return;
+        if (!existing.has(line.toLowerCase())) {
+          draft.items.push({ name: line, price: 0, included: true });
+          existing.add(line.toLowerCase());
+          added += 1;
+        }
+      });
+      renderItemRows();
+      toast(added > 0 ? `Đã nạp thêm ${added} tính năng từ gói "${activePlan.name}".` : 'Tất cả tính năng của gói đã có trong bảng tính.');
+    },
+  }, 'Nạp từ tính năng gói');
+
+  const savePricing = async (applyToPublicPrice) => {
+    const cleanPricing = sanitizePricingDraft(draft);
+    const t = calcPricingTotals(cleanPricing);
+    const next = [...state.D.plans];
+    const current = next[activeIdx];
+    const updatedPlan = { ...current, pricing: cleanPricing };
+    if (applyToPublicPrice) {
+      const nextType = current.priceType === 'from' ? 'from' : 'fixed';
+      updatedPlan.priceType = nextType;
+      updatedPlan.price = nextType === 'from' ? `Từ ${formatVnd(t.total)}` : formatVnd(t.total);
+    }
+    next[activeIdx] = updatedPlan;
+    if (await saveContent('plans', next)) {
+      state.pricingDrafts[draftKey] = {
+        basePrice: cleanPricing.basePrice,
+        discountPercent: cleanPricing.discountPercent,
+        items: cleanPricing.items.map((it) => ({ ...it })),
+      };
+      toast(
+        applyToPublicPrice
+          ? `Đã áp dụng giá ${updatedPlan.price} cho gói "${updatedPlan.name}" và lưu.`
+          : `Đã lưu cấu hình tính giá cho gói "${updatedPlan.name}".`
+      );
+      renderPlans(state, saveContent);
+    }
+  };
+
+  const copyQuoteBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-soft btn-sm',
+    onClick: async () => {
+      const t = calcPricingTotals(draft);
+      const lines = [
+        `BÁO GIÁ GÓI: ${activePlan.name || 'Gói dịch vụ'}`,
+        `- Chi phí nền: ${formatVnd(t.basePrice)}`,
+      ];
+      if (t.includedItems.length) {
+        lines.push('- Chức năng đã chọn:');
+        t.includedItems.forEach((it) => {
+          lines.push(`  • ${it.name.trim()}: ${formatVnd(it.price)}`);
+        });
+      }
+      if (t.discountPercent > 0) {
+        lines.push(`- Tạm tính: ${formatVnd(t.subtotal)}`);
+        lines.push(`- Chiết khấu (${t.discountPercent}%): -${formatVnd(t.discountAmount)}`);
+      }
+      lines.push(`=> TỔNG CHI PHÍ DỰ KIẾN: ${formatVnd(t.total)}`);
+      try {
+        await navigator.clipboard.writeText(lines.join('\n'));
+        toast('Đã sao chép bảng tính báo giá vào clipboard.');
+      } catch {
+        toast('Không thể truy cập clipboard trên trình duyệt này.', true);
+      }
+    },
+  }, 'Sao chép báo giá');
+
+  return el(
+    'div',
+    { class: 'editor-card pricing-calc-card' },
+    el(
+      'div',
+      { class: 'editor-card-head' },
+      el(
+        'div',
+        { class: 'editor-card-title' },
+        el('strong', { text: 'Công cụ tính giá & tùy chỉnh hạng mục gói' }),
+        el('span', { class: 'badge badge-blue', text: 'Tự động tính lại' })
+      ),
+      el('div', { class: 'pricing-calc-picker' }, el('span', { class: 'muted', text: 'Chọn gói:' }), planSel)
+    ),
+    el('p', {
+      class: 'muted pricing-calc-desc',
+      text: 'Nhập chi phí nền của gói, bật/tắt hoặc thêm/bớt chức năng kèm đơn giá. Hệ thống tự tính lại tổng chi phí ngay lập tức.',
+    }),
+    el(
+      'div',
+      { class: 'pricing-calc-grid' },
+      el(
+        'div',
+        { class: 'pricing-calc-left' },
+        el(
+          'div',
+          { class: 'form-row-2' },
+          field('Chi phí nền của gói (VNĐ)', baseIn, 'Giá khung trước khi cộng chức năng mở rộng'),
+          field('Chiết khấu / ưu đãi (%)', discountIn, 'Từ 0% đến 90%')
+        ),
+        el(
+          'div',
+          { class: 'pricing-items-head' },
+          el('strong', { text: 'Danh sách chức năng & đơn giá (VNĐ)' }),
+          el('div', { class: 'lead-btn-row' }, syncFromPlanBtn, addItemBtn)
+        ),
+        el(
+          'div',
+          { class: 'pricing-item-colhead', 'aria-hidden': 'true' },
+          el('span', { text: 'Chọn' }),
+          el('span', { text: 'Tên chức năng' }),
+          el('span', { text: 'Chi phí (VNĐ)' }),
+          el('span', { text: '' })
+        ),
+        itemsListEl
+      ),
+      el(
+        'aside',
+        { class: 'pricing-summary-box' },
+        el('h3', { class: 'pricing-summary-title', text: 'Tạm tính chi phí' }),
+        el('div', { class: 'pricing-summary-row' }, el('span', { text: 'Chi phí nền' }), baseValEl),
+        el('div', { class: 'pricing-summary-row' }, addonLabelEl, addonValEl),
+        el('div', { class: 'pricing-summary-row pricing-summary-sub' }, el('span', { text: 'Tạm tính' }), subValEl),
+        el('div', { class: 'pricing-summary-row' }, discountLabelEl, discountValEl),
+        el(
+          'div',
+          { class: 'pricing-summary-total' },
+          el('span', { text: 'Tổng chi phí' }),
+          totalValEl
+        ),
+        previewPriceEl,
+        el(
+          'div',
+          { class: 'pricing-summary-actions' },
+          el('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => savePricing(true) }, 'Áp dụng vào giá gói & Lưu'),
+          el('button', { type: 'button', class: 'btn btn-soft btn-sm', onClick: () => savePricing(false) }, 'Chỉ lưu cấu hình tính giá'),
+          copyQuoteBtn
+        )
+      )
+    )
+  );
+}
+
 export function renderPlans(state, saveContent) {
   const box = $('#tab-plans');
   const items = state.D.plans || [];
@@ -464,12 +820,16 @@ export function renderPlans(state, saveContent) {
           order: items.length + 1,
         },
       ];
+      state.pricingPlanIdx = state.D.plans.length - 1;
       renderPlans(state, saveContent);
     },
   }, '+ Thêm gói');
 
+  const calcCard = buildPricingCalculator(state, items, saveContent);
+
   box.replaceChildren(
     el('div', { class: 'admin-toolbar' }, el('span', { class: 'muted', text: `${items.length} gói dịch vụ & ma trận so sánh 16 hạng mục` }), addBtn),
+    calcCard,
     el(
       'div',
       { class: 'editor-list' },

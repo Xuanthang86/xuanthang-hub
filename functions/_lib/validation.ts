@@ -483,6 +483,23 @@ export function validateContentPayload(
           }
         }
       }
+      let pricingOut: { basePrice: number; discountPercent: number; items: Array<{ name: string; price: number; included: boolean }> } | undefined;
+      if (x.pricing && typeof x.pricing === 'object' && !Array.isArray(x.pricing)) {
+        const rp = x.pricing as Record<string, unknown>;
+        const basePrice = Math.max(0, Math.round(Number(rp.basePrice) || 0));
+        const discountPercent = Math.min(90, Math.max(0, Math.round((Number(rp.discountPercent) || 0) * 10) / 10));
+        const itemsOut = Array.isArray(rp.items)
+          ? rp.items
+              .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object' && cleanStr((it as Record<string, unknown>).name, 140)))
+              .slice(0, 40)
+              .map((it) => ({
+                name: cleanStr(it.name, 140),
+                price: Math.max(0, Math.round(Number(it.price) || 0)),
+                included: it.included !== false,
+              }))
+          : [];
+        pricingOut = { basePrice, discountPercent, items: itemsOut };
+      }
       out.push({
         id: cleanSlug(x.id, 60) || `goi-${out.length + 1}`,
         name,
@@ -493,6 +510,7 @@ export function validateContentPayload(
         extendedFeatures: cleanStr(x.extendedFeatures, 2000),
         features: cleanStr(x.features, 2500),
         compare: compareOut,
+        ...(pricingOut ? { pricing: pricingOut } : {}),
         ctaLabel: cleanStr(x.ctaLabel, 80) || `Chọn gói ${name}`,
         hot: Boolean(x.hot),
         published: x.published !== false,
