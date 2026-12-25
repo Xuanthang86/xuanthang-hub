@@ -30,25 +30,28 @@
 
 .admin-brand-divider {
   width: 1px;
-  height: 26px;
-  background: rgba(255, 255, 255, 0.32);
+  height: 28px;
+  background: rgba(255, 255, 255, 0.45);
   flex-shrink: 0;
 }
 
-.admin-brand-badge {
+.admin-brand-title {
   display: inline-flex;
   align-items: center;
   padding: 0;
-  border: 0;
+  margin: 0;
+  border: none;
   border-radius: 0;
   background: transparent;
+  box-shadow: none;
+  outline: none;
   color: #ffffff;
   font-family: var(--font-display);
-  font-size: 1.12rem;
+  font-size: 1.24rem;
   font-weight: 700;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.015em;
   line-height: 1.15;
-  text-shadow: 0 1px 4px rgba(0, 18, 36, 0.28);
+  text-shadow: 0 2px 8px rgba(0, 20, 44, 0.35);
   white-space: nowrap;
 }
 
@@ -130,8 +133,8 @@
     height: 20px;
   }
 
-  .admin-brand-badge {
-    font-size: 0.98rem;
+  .admin-brand-title {
+    font-size: 1.05rem;
   }
 
   .admin-header-nav {
@@ -167,7 +170,7 @@
   }
 
   .admin-brand-divider,
-  .admin-brand-badge {
+  .admin-brand-title {
     display: none;
   }
 }
