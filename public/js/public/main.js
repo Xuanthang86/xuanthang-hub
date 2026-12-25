@@ -27,6 +27,10 @@ let D = null;
 let activeGroup = '';
 let searchQuery = '';
 let activeBlogCat = '';
+let projectPage = 1;
+let solutionPage = 1;
+let blogPage = 1;
+let lastBreakpoint = '';
 
 const CLEAN_PREFIXES = ['/products', '/p/', '/solutions', '/services', '/plans', '/blog', '/about', '/contact', '/legal'];
 
@@ -45,20 +49,134 @@ function wireImageFallbacks() {
   });
 }
 
-function applyProjectFilters() {
+function getBreakpoint() {
+  const w = window.innerWidth;
+  if (w >= 1081) return 'desktop';
+  if (w >= 641) return 'tablet';
+  return 'mobile';
+}
+
+function getPageSize(kind) {
+  const bp = getBreakpoint();
+  if (kind === 'solutions') {
+    if (bp === 'desktop') return 6;
+    if (bp === 'tablet') return 4;
+    return 3;
+  }
+  if (bp === 'desktop') return 3;
+  return 2;
+}
+
+function scrollToGridTop(el) {
+  if (!el) return;
+  const top = el.getBoundingClientRect().top + window.scrollY - 96;
+  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+}
+
+function renderPagination(container, totalItems, pageSize, currentPage, onPageChange) {
+  if (!container) return;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  if (totalPages <= 1) {
+    container.innerHTML = '';
+    container.hidden = true;
+    return;
+  }
+  container.hidden = false;
+  container.innerHTML = '';
+
+  const makeBtn = (label, page, disabled, isActive, ariaLabel) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `pagination-btn${isActive ? ' is-active' : ''}`;
+    btn.textContent = label;
+    btn.disabled = disabled;
+    if (ariaLabel) btn.setAttribute('aria-label', ariaLabel);
+    if (isActive) btn.setAttribute('aria-current', 'page');
+    if (!disabled && !isActive) {
+      btn.addEventListener('click', () => onPageChange(page));
+    }
+    return btn;
+  };
+
+  container.appendChild(makeBtn('Trước', currentPage - 1, currentPage <= 1, false, 'Trang trước'));
+  for (let p = 1; p <= totalPages; p += 1) {
+    container.appendChild(makeBtn(String(p), p, false, p === currentPage, `Trang ${p}`));
+  }
+  container.appendChild(makeBtn('Sau', currentPage + 1, currentPage >= totalPages, false, 'Trang sau'));
+
+  const info = document.createElement('span');
+  info.className = 'pagination-info tabular';
+  info.textContent = `Trang ${currentPage} / ${totalPages}`;
+  container.appendChild(info);
+}
+
+function applyProjectFilters(resetPage = false) {
   const grid = $('#projects-grid');
   if (!grid) return;
+  if (resetPage) projectPage = 1;
   const q = searchQuery.trim().toLowerCase();
-  let shown = 0;
-  grid.querySelectorAll('.project-card').forEach((card) => {
+  const allCards = [...grid.querySelectorAll('.project-card')];
+  const matched = [];
+  allCards.forEach((card) => {
     const matchGroup = !activeGroup || card.dataset.group === activeGroup;
     const matchSearch = !q || (card.dataset.search || '').includes(q);
-    const visible = matchGroup && matchSearch;
-    card.hidden = !visible;
-    if (visible) shown += 1;
+    if (matchGroup && matchSearch) matched.push(card);
+    else card.hidden = true;
   });
+
+  const pageSize = getPageSize('projects');
+  const totalPages = Math.max(1, Math.ceil(matched.length / pageSize));
+  if (projectPage > totalPages) projectPage = totalPages;
+  if (projectPage < 1) projectPage = 1;
+
+  const start = (projectPage - 1) * pageSize;
+  const end = start + pageSize;
+  matched.forEach((card, idx) => {
+    card.hidden = idx < start || idx >= end;
+  });
+
   const empty = $('#projects-empty');
-  if (empty) empty.hidden = shown > 0;
+  if (empty) empty.hidden = matched.length > 0;
+
+  renderPagination($('#projects-pagination'), matched.length, pageSize, projectPage, (nextPage) => {
+    projectPage = nextPage;
+    applyProjectFilters(false);
+    scrollToGridTop(grid);
+  });
+}
+
+function applySimplePagination(gridSel, pagerSel, kind, getPage, setPage) {
+  const grid = $(gridSel);
+  if (!grid) return;
+  const cards = [...grid.querySelectorAll(kind === 'solutions' ? '.project-card' : '.post-card')];
+  const pageSize = getPageSize(kind);
+  const totalPages = Math.max(1, Math.ceil(cards.length / pageSize));
+  let cur = getPage();
+  if (cur > totalPages) cur = totalPages;
+  if (cur < 1) cur = 1;
+  setPage(cur);
+
+  const start = (cur - 1) * pageSize;
+  const end = start + pageSize;
+  cards.forEach((card, idx) => {
+    card.hidden = idx < start || idx >= end;
+  });
+
+  renderPagination($(pagerSel), cards.length, pageSize, cur, (nextPage) => {
+    setPage(nextPage);
+    applySimplePagination(gridSel, pagerSel, kind, getPage, setPage);
+    scrollToGridTop(grid);
+  });
+}
+
+function refreshActivePagination() {
+  if ($('#projects-grid')) applyProjectFilters(false);
+  if ($('#solutions-grid')) {
+    applySimplePagination('#solutions-grid', '#solutions-pagination', 'solutions', () => solutionPage, (p) => { solutionPage = p; });
+  }
+  if ($('#blog-grid')) {
+    applySimplePagination('#blog-grid', '#blog-pagination', 'blog', () => blogPage, (p) => { blogPage = p; });
+  }
 }
 
 function updateActiveNav(route) {
@@ -320,43 +438,49 @@ function render(animate = false) {
   trackPageView(pathname, route, id, viewTitle);
 
   const qInput = $('#q');
-  if (qInput) {
-    qInput.addEventListener('input', () => {
-      searchQuery = qInput.value;
-      applyProjectFilters();
-    });
-    document.querySelectorAll('[data-filter-group]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeGroup = btn.getAttribute('data-filter-group') || '';
-        document.querySelectorAll('[data-filter-group]').forEach((b) => {
-          b.classList.toggle('is-active', b === btn);
-          b.setAttribute('aria-pressed', String(b === btn));
-        });
-        applyProjectFilters();
+  const groupSelect = $('#project-group-select');
+  if (qInput || groupSelect) {
+    if (qInput) {
+      qInput.addEventListener('input', () => {
+        searchQuery = qInput.value;
+        applyProjectFilters(true);
       });
-    });
+    }
+    if (groupSelect) {
+      groupSelect.addEventListener('change', () => {
+        activeGroup = groupSelect.value || '';
+        applyProjectFilters(true);
+      });
+    }
     const resetBtn = $('#reset-project-filters');
     if (resetBtn) {
       resetBtn.addEventListener('click', () => {
         activeGroup = '';
         searchQuery = '';
-        qInput.value = '';
-        document.querySelectorAll('[data-filter-group]').forEach((b, idx) => {
-          b.classList.toggle('is-active', idx === 0);
-          b.setAttribute('aria-pressed', String(idx === 0));
-        });
-        applyProjectFilters();
+        if (qInput) qInput.value = '';
+        if (groupSelect) groupSelect.value = '';
+        applyProjectFilters(true);
       });
     }
-    applyProjectFilters();
+    applyProjectFilters(false);
   }
 
-  document.querySelectorAll('[data-blog-cat]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeBlogCat = btn.getAttribute('data-blog-cat') || '';
+  if ($('#solutions-grid')) {
+    applySimplePagination('#solutions-grid', '#solutions-pagination', 'solutions', () => solutionPage, (p) => { solutionPage = p; });
+  }
+
+  if ($('#blog-grid')) {
+    applySimplePagination('#blog-grid', '#blog-pagination', 'blog', () => blogPage, (p) => { blogPage = p; });
+  }
+
+  const blogCatSelect = $('#blog-cat-select');
+  if (blogCatSelect) {
+    blogCatSelect.addEventListener('change', () => {
+      activeBlogCat = blogCatSelect.value || '';
+      blogPage = 1;
       render();
     });
-  });
+  }
 
   const form = $('#lead-form');
   if (form) {
@@ -470,6 +594,18 @@ async function init() {
     if (e.key === 'Escape') closeMobileNav();
   });
   document.addEventListener('click', handleGlobalClick);
+  lastBreakpoint = getBreakpoint();
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      const nextBp = getBreakpoint();
+      if (nextBp !== lastBreakpoint) {
+        lastBreakpoint = nextBp;
+        refreshActivePagination();
+      }
+    }, 120);
+  });
   window.addEventListener('popstate', () => render(true));
   window.addEventListener('hashchange', () => {
     if (window.location.hash.startsWith('#/')) {

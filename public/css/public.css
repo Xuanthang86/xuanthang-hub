@@ -137,10 +137,13 @@
 }
 
 .hero-highlights {
+  grid-column: 1 / -1;
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 28px;
+  gap: 16px;
+  margin-top: 6px;
   padding-top: 22px;
   border-top: 1px solid rgba(18, 52, 90, 0.1);
 }
@@ -148,17 +151,34 @@
 .hero-stat {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
+  padding: 16px 18px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(8, 127, 229, 0.14);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 16px rgba(14, 65, 103, 0.05);
+}
+
+.hero-stat-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hero-stat-head .icon-box {
+  flex-shrink: 0;
 }
 
 .hero-stat strong {
   color: var(--primary-dark);
-  font-size: 0.94rem;
+  font-size: 0.96rem;
+  line-height: 1.3;
 }
 
 .hero-stat span {
-  font-size: 0.82rem;
+  font-size: 0.86rem;
   color: var(--ink-muted);
+  line-height: 1.5;
 }
 
 .hero-visual {
@@ -255,18 +275,30 @@
 .cap-card-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
 }
 
+.cap-card-head .icon-box {
+  flex-shrink: 0;
+}
+
+.cap-card-head h3 {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.98rem;
+  line-height: 1.32;
+  margin: 0;
+}
+
 .cap-num {
-  font-size: 0.8rem;
+  flex-shrink: 0;
+  font-size: 0.78rem;
   font-weight: 700;
   color: var(--ink-secondary);
 }
 
 .cap-card h3 {
-  font-size: 1rem;
+  font-size: 0.98rem;
   margin: 0;
 }
 
@@ -279,8 +311,8 @@
 /* Reference Projects Grid */
 .projects-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
 }
 
 .projects-grid-3 {
@@ -586,7 +618,7 @@
 }
 
 .solutions-grid-wide {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .solution-card {
@@ -607,8 +639,42 @@
   transform: translateY(-2px);
 }
 
+.solution-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.solution-card-head .icon-box {
+  flex-shrink: 0;
+}
+
 .solution-card h3 {
   margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.32;
+}
+
+.card-inline-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.card-inline-head .icon-box {
+  flex-shrink: 0;
+}
+
+.card-inline-head h2,
+.card-inline-head h3 {
+  margin: 0;
+  line-height: 1.3;
+}
+
+.section-head-btn {
+  flex-shrink: 0;
+  gap: 6px;
 }
 
 .solution-card p {
@@ -691,14 +757,22 @@
 }
 
 .service-section {
-  margin-bottom: 40px;
+  margin-bottom: 44px;
 }
 
 .service-section-head {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(8, 127, 229, 0.14);
+}
+
+.services-card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
 }
 
 .service-cards-2 {
@@ -715,12 +789,65 @@
   padding: 22px;
   background: var(--surface);
   border-radius: var(--radius);
-  box-shadow: 0 2px 12px rgba(18, 63, 97, 0.045);
-  transition: box-shadow 0.15s ease;
+  border-top: 3px solid rgba(8, 127, 229, 0.24);
+  box-shadow: 0 6px 20px rgba(14, 65, 103, 0.06);
+  transition: box-shadow 0.16s ease, transform 0.16s ease;
 }
 
 .service-row-card:hover {
-  box-shadow: 0 8px 22px rgba(18, 63, 97, 0.09);
+  box-shadow: 0 14px 28px rgba(14, 65, 103, 0.11);
+  transform: translateY(-2px);
+}
+
+.service-row-card h3 {
+  font-size: 1.02rem;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.service-row-card h3 a {
+  color: var(--primary-dark);
+  text-decoration: none;
+}
+
+.service-row-card h3 a:hover {
+  color: var(--primary-hover);
+  text-decoration: underline;
+}
+
+.service-row-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.service-row-card-desc {
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+  margin: 0;
+}
+
+.service-row-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--surface-muted);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1080px) {
+  .services-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .services-card-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .service-row-card p {
@@ -886,10 +1013,17 @@
   position: relative;
 }
 
+.process-step-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .process-step-num {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   width: 34px;
   height: 34px;
   border-radius: 9px;
@@ -900,8 +1034,9 @@
 }
 
 .process-step h3 {
-  font-size: 1rem;
-  margin: 4px 0 0;
+  font-size: 0.98rem;
+  line-height: 1.32;
+  margin: 0;
 }
 
 .process-step p {
@@ -981,11 +1116,11 @@
   gap: 6px;
 }
 
-/* Contact Page */
+/* Contact Page - stacked top info + bottom form on all viewports */
 .contact-layout {
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-  gap: 32px;
+  grid-template-columns: 1fr;
+  gap: 24px;
   align-items: start;
 }
 
@@ -993,7 +1128,19 @@
   background: linear-gradient(155deg, #edf6fc 0%, #f3f9fc 100%);
   color: var(--ink);
   border-radius: var(--radius-lg);
-  padding: 30px;
+  padding: 28px 32px;
+}
+
+.contact-info-card .detail-meta-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px 24px;
+  margin-top: 18px;
+}
+
+.contact-info-card .detail-meta-list > li {
+  border-top: 1px solid rgba(18, 52, 90, 0.1);
+  padding: 12px 0 0;
 }
 
 .contact-info-card h1 {
@@ -1109,11 +1256,13 @@
   .plans-grid,
   .process-grid,
   .process-grid-summary,
+  .projects-grid,
   .projects-grid-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .solutions-grid,
+  .solutions-grid-wide,
   .service-group-grid,
   .posts-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1139,12 +1288,7 @@
   .plan-detail-grid,
   .contact-layout,
   .service-cards-2,
-  .solutions-grid-wide,
   .about-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .projects-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -1186,8 +1330,10 @@
   .plans-grid,
   .process-grid,
   .process-grid-summary,
+  .projects-grid,
   .projects-grid-3,
   .solutions-grid,
+  .solutions-grid-wide,
   .service-group-grid,
   .posts-grid {
     grid-template-columns: 1fr;

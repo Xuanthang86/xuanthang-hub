@@ -196,9 +196,9 @@ p {
   .cta-band p,
   .contact-info-card p,
   .privacy-bar p {
-    text-align: left;
-    text-align-last: auto;
-    hyphens: none;
+    text-align: justify;
+    text-align-last: start;
+    text-justify: inter-word;
     line-height: 1.7;
   }
 }
