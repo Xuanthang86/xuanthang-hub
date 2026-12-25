@@ -607,10 +607,41 @@ async function init() {
       toggle.setAttribute('aria-expanded', String(open));
     });
   }
+  const closeIfOutsideNav = (target) => {
+    const nav = $('#site-nav');
+    if (!nav || !nav.classList.contains('is-open')) return;
+    if (!(target instanceof Element)) {
+      closeMobileNav();
+      return;
+    }
+    if (!target.closest('#site-nav, #nav-toggle')) {
+      closeMobileNav();
+    }
+  };
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeMobileNav();
   });
-  document.addEventListener('click', handleGlobalClick);
+  let touchStartPos = null;
+  document.addEventListener('touchstart', (e) => {
+    const nav = $('#site-nav');
+    if (!nav || !nav.classList.contains('is-open')) {
+      touchStartPos = null;
+      return;
+    }
+    const t = e.touches && e.touches[0];
+    touchStartPos = t ? { x: t.clientX, y: t.clientY } : null;
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (!touchStartPos) return;
+    const t = e.changedTouches && e.changedTouches[0];
+    const moved = t ? Math.hypot(t.clientX - touchStartPos.x, t.clientY - touchStartPos.y) : 0;
+    touchStartPos = null;
+    if (moved < 12) closeIfOutsideNav(e.target);
+  }, { passive: true });
+  document.addEventListener('click', (e) => {
+    closeIfOutsideNav(e.target);
+    handleGlobalClick(e);
+  });
   lastBreakpoint = getBreakpoint();
   let resizeTimer = null;
   window.addEventListener('resize', () => {

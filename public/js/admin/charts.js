@@ -209,9 +209,9 @@ export function renderTimeSeriesChart(daily) {
   const legend = el(
     'div',
     { class: 'chart-legend' },
-    el('span', { class: 'chart-legend-item' }, el('i', { class: 'chart-dot', style: 'background:#168BEB' }), 'Lượt xem trang (Pageviews)'),
-    el('span', { class: 'chart-legend-item' }, el('i', { class: 'chart-dot', style: 'background:#12A6C7' }), 'Phiên truy cập (Sessions)'),
-    el('span', { class: 'chart-legend-item' }, el('i', { class: 'chart-dot', style: 'background:#F28C45' }), 'Yêu cầu tư vấn (Leads)')
+    el('span', { class: 'chart-legend-item' }, el('i', { class: 'chart-dot', style: 'background:#168BEB' }), 'Lượt xem trang'),
+    el('span', { class: 'chart-legend-item' }, el('i', { class: 'chart-dot', style: 'background:#12A6C7' }), 'Phiên truy cập'),
+    el('span', { class: 'chart-legend-item' }, el('i', { class: 'chart-dot', style: 'background:#F28C45' }), 'Yêu cầu tư vấn')
   );
 
   return el('div', { class: 'chart-wrap' }, svg, tooltip, legend);

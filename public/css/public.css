@@ -1461,9 +1461,34 @@
   .section-band-surface,
   .section-band-blue,
   .section-band-cyan {
-    margin-top: 28px;
-    padding: 26px 18px;
-    border-radius: var(--radius-lg);
+    margin-top: 34px;
+    padding: 0;
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .faq-list {
+    background: var(--surface);
+    border-top: 0;
+    border-radius: var(--radius);
+    padding: 2px 18px;
+    box-shadow: 0 6px 20px rgba(14, 65, 103, 0.06);
+  }
+
+  .faq-item:last-child {
+    border-bottom: 0;
+  }
+
+  .section-head p,
+  .hero-lead,
+  .page-intro p,
+  .cta-band-copy p,
+  .plan-desc,
+  .plan-feature-list li,
+  .card-desc {
+    text-align: justify;
+    text-align-last: left;
   }
 
   .page-intro {
@@ -1625,5 +1650,10 @@
   .hero { box-shadow: 0 10px 24px rgba(10, 76, 125, .09); }
   .section-band-blue,
   .section-band-cyan,
-  .section-band-surface { box-shadow: none; }
+  .section-band-surface {
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+    border-radius: 0;
+  }
 }

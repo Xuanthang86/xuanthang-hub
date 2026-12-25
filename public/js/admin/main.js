@@ -1,7 +1,7 @@
 import { DEFAULT_BRAND, ROLE_LABELS, apiFetch, applyBrandTheme, hasPermission, loadSiteData, safeHref, setAssetAttr } from '../shared.js?v=20261225k';
 import { $, ADMIN_ICONS, clearToast, el, field, makePasswordField, openAdminModal, svgIcon, toast } from './dom.js?v=20261225k';
-import { renderHomeEditor, renderPlans, renderPosts, renderProjects, renderServices, renderSolutions } from './views-cms.js?v=20261225k';
-import { renderLeads, renderOverview, renderAnalytics } from './views-crm.js?v=20261225k';
+import { renderHomeEditor, renderPlans, renderPosts, renderProjects, renderServices, renderSolutions } from './views-cms.js?v=20261225m';
+import { renderLeads, renderOverview, renderAnalytics } from './views-crm.js?v=20261225n';
 import { renderMedia, renderSettings, renderSystem, renderUsers } from './views-system.js?v=20261225k';
 
 const state = {
@@ -157,7 +157,7 @@ function switchTab(id) {
 
 function renderCurrentTab() {
   switch (state.activeTab) {
-    case 'overview': renderOverview(state, can, switchTab); break;
+    case 'overview': renderOverview(state, can, switchTab, refreshAnalytics); break;
     case 'analytics': renderAnalytics(state, can, refreshAnalytics); break;
     case 'leads': renderLeads(state, can); break;
     case 'home': renderHomeEditor(state, saveContent); break;
@@ -177,6 +177,7 @@ async function refreshAnalytics(rerender = false) {
   if (!can('analytics')) return;
   state.analyticsLoading = true;
   if (rerender && state.activeTab === 'analytics') renderAnalytics(state, can, refreshAnalytics);
+  else if (rerender && state.activeTab === 'overview') renderOverview(state, can, switchTab, refreshAnalytics);
   const qs = new URLSearchParams({ range: state.analyticsRange || '30d' });
   if (state.analyticsRange === 'custom' && state.analyticsFrom && state.analyticsTo) {
     qs.set('from', state.analyticsFrom);
@@ -187,7 +188,7 @@ async function refreshAnalytics(rerender = false) {
     if (res.ok) state.analyticsData = await res.json();
   } finally {
     state.analyticsLoading = false;
-    if (state.activeTab === 'overview') renderOverview(state, can, switchTab);
+    if (state.activeTab === 'overview') renderOverview(state, can, switchTab, refreshAnalytics);
     else if (state.activeTab === 'analytics') renderAnalytics(state, can, refreshAnalytics);
   }
 }
@@ -582,7 +583,7 @@ function openProfileModal() {
     isEnv
       ? el('p', { class: 'form-feedback is-err', text: 'Tài khoản này cấu hình qua biến môi trường (Env). Vui lòng đổi mật khẩu trong Environment Variables.' })
       : null,
-    el('div', { class: 'form-row-2' }, field('Tên đăng nhập', userIn, '', true), field('Email', emailIn, 'Bỏ trống = trùng tên đăng nhập')),
+    el('div', { class: 'form-row-2' }, field('Tên đăng nhập', userIn, '', true), field('Email', emailIn)),
     field('Tên hiển thị', nameIn),
     el('div', { class: 'profile-divider', text: 'Đổi mật khẩu (tùy chọn)' }),
     field('Mật khẩu hiện tại', makePasswordField(curPwIn, 'Hiện mật khẩu hiện tại')),
@@ -597,7 +598,7 @@ function openProfileModal() {
   );
 
   modalRef = openAdminModal({
-    title: 'Thông tin tài khoản & đổi mật khẩu',
+    title: 'Tài khoản & đổi mật khẩu',
     maxWidth: '520px',
     bodyNodes: [form],
   });

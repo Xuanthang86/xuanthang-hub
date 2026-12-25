@@ -1,5 +1,5 @@
-import { PLAN_COMPARE_ROWS, PLAN_COMPARE_VALUES, PROJECT_STATUSES } from '../shared.js?v=20261225k';
-import { $, confirmActionButton, el, field, statusBadge, toast } from './dom.js?v=20261225k';
+import { DEFAULT_BRAND, PLAN_COMPARE_ROWS, PLAN_COMPARE_VALUES, PROJECT_STATUSES, esc, safeHref } from '../shared.js?v=20261225k';
+import { $, confirmActionButton, el, field, openAdminModal, statusBadge, toast } from './dom.js?v=20261225k';
 
 function collapsibleCard({ open = false, title, meta = '', badges = [], actions = [], body = [] }) {
   const cleanBadges = badges.filter(Boolean);
@@ -530,6 +530,662 @@ function sanitizePricingDraft(draft) {
   };
 }
 
+function slugifyFilePart(raw) {
+  return (
+    String(raw || 'bao-gia')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'D')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 48) || 'bao-gia'
+  );
+}
+
+function resolveQuoteLogoUrl(rawUrl) {
+  const safe = safeHref(rawUrl || DEFAULT_BRAND.logoUrl, true);
+  if (!safe) return '';
+  if (safe.startsWith('data:') || /^https?:\/\//i.test(safe)) return safe;
+  try {
+    return new URL(safe, window.location.origin).href;
+  } catch {
+    return safe;
+  }
+}
+
+function formatQuoteDate(date) {
+  const d = String(date.getDate()).padStart(2, '0');
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const y = date.getFullYear();
+  return `${d}/${m}/${y}`;
+}
+
+function buildQuoteCode(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  return `BG-${y}${m}${d}-${hh}${mm}`;
+}
+
+function buildQuoteDocumentHtml({ settings = {}, mode = 'single', activePlan = null, draft = null, allPlans = [], meta = {} }) {
+  const brandName = settings.name || DEFAULT_BRAND.name;
+  const tagline = settings.tagline || 'Kiến tạo giá trị số - Kết nối tương lai';
+  const primary = /^#[0-9a-f]{6}$/i.test(String(settings.primaryColor || '')) ? settings.primaryColor : '#087fe5';
+  const dark = /^#[0-9a-f]{6}$/i.test(String(settings.darkColor || '')) ? settings.darkColor : '#103653';
+  const logoUrl = resolveQuoteLogoUrl(settings.logoUrl || DEFAULT_BRAND.logoUrl);
+  const now = new Date();
+  const issueDate = formatQuoteDate(now);
+  const quoteCode = buildQuoteCode(now);
+  const validDays = Math.min(365, Math.max(1, Math.round(Number(meta.validDays) || 15)));
+  const customerName = String(meta.customerName || '').trim();
+  const customerContact = String(meta.customerContact || '').trim();
+  const noteText = String(meta.note || '').trim();
+  const includeFeatures = meta.includeFeatures !== false;
+
+  const contactBits = [
+    settings.phone ? `Hotline: ${settings.phone}` : '',
+    settings.zalo ? `Zalo: ${settings.zalo}` : '',
+    settings.email ? `Email: ${settings.email}` : '',
+    settings.domain ? settings.domain.replace(/^https?:\/\//i, '') : '',
+  ].filter(Boolean);
+
+  let bodySectionHtml = '';
+
+  if (mode === 'all') {
+    const published = (allPlans || []).filter((p) => p.published !== false);
+    const rowsHtml = published
+      .map((plan, idx) => {
+        const hasPricing = plan.pricing && typeof plan.pricing === 'object';
+        const pt = hasPricing ? calcPricingTotals(buildDefaultPricingDraft(plan)) : null;
+        const priceDisplay = pt && pt.total > 0
+          ? `${plan.priceType === 'from' ? 'Từ ' : ''}${formatVnd(pt.total)}`
+          : (plan.price || 'Liên hệ báo giá');
+        const vatSub = pt && pt.total > 0 ? `<div class="sub-note">Đã gồm VAT ${esc(String(pt.vatPercent))}%</div>` : '';
+        const featList = includeFeatures
+          ? parseLines(plan.features || plan.coreFeatures || '').slice(0, 6)
+          : [];
+        const featHtml = featList.length
+          ? `<ul class="feat-list">${featList.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>`
+          : '';
+        return `<tr>
+          <td class="col-num">${idx + 1}</td>
+          <td class="col-item">
+            <div class="plan-row-name">${esc(plan.name || 'Gói dịch vụ')}${plan.hot ? ' <span class="tag">Phổ biến</span>' : ''}</div>
+            ${plan.desc ? `<div class="plan-row-desc">${esc(plan.desc)}</div>` : ''}
+            ${featHtml}
+          </td>
+          <td class="col-price">
+            <div class="price-strong">${esc(priceDisplay)}</div>
+            ${vatSub}
+          </td>
+        </tr>`;
+      })
+      .join('');
+
+    bodySectionHtml = `
+      <div class="section-label">Tổng hợp các gói dịch vụ &amp; chi phí tham khảo</div>
+      <table class="quote-table">
+        <thead>
+          <tr>
+            <th class="col-num">STT</th>
+            <th class="col-item">Gói dịch vụ &amp; hạng mục chính</th>
+            <th class="col-price">Chi phí</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml || '<tr><td colspan="3" class="empty-row">Chưa có gói dịch vụ nào để xuất báo giá.</td></tr>'}
+        </tbody>
+      </table>
+    `;
+  } else {
+    const t = calcPricingTotals(draft || buildDefaultPricingDraft(activePlan));
+    const itemRows = [];
+    itemRows.push(`<tr>
+      <td class="col-num">1</td>
+      <td class="col-item">
+        <div class="plan-row-name">Chi phí nền gói ${esc(activePlan?.name || 'Gói dịch vụ')}</div>
+        ${activePlan?.desc ? `<div class="plan-row-desc">${esc(activePlan.desc)}</div>` : ''}
+      </td>
+      <td class="col-price">${esc(formatVnd(t.basePrice))}</td>
+    </tr>`);
+
+    t.includedItems.forEach((it, idx) => {
+      itemRows.push(`<tr>
+        <td class="col-num">${idx + 2}</td>
+        <td class="col-item">${esc(it.name.trim())}</td>
+        <td class="col-price">${it.price > 0 ? esc(formatVnd(it.price)) : '<span class="muted-cell">Đã gồm trong gói</span>'}</td>
+      </tr>`);
+    });
+
+    const summaryRows = [
+      `<div class="sum-row"><span>Tạm tính (chưa gồm VAT)</span><strong>${esc(formatVnd(t.subtotal))}</strong></div>`,
+    ];
+    if (t.discountPercent > 0) {
+      summaryRows.push(
+        `<div class="sum-row is-discount"><span>Chiết khấu (${esc(String(t.discountPercent))}%)</span><strong>-${esc(formatVnd(t.discountAmount))}</strong></div>`,
+        `<div class="sum-row"><span>Giá trị sau chiết khấu</span><strong>${esc(formatVnd(t.afterDiscount))}</strong></div>`
+      );
+    }
+    summaryRows.push(
+      `<div class="sum-row"><span>Thuế VAT (${esc(String(t.vatPercent))}%)</span><strong>${esc(formatVnd(t.vatAmount))}</strong></div>`,
+      `<div class="sum-row is-total"><span>Tổng chi phí thanh toán (gồm VAT)</span><strong>${esc(formatVnd(t.total))}</strong></div>`
+    );
+
+    const extraCore = includeFeatures ? parseLines(activePlan?.coreFeatures || '').slice(0, 8) : [];
+    const extraNote = extraCore.length && !t.includedItems.length
+      ? `<div class="extra-box"><div class="section-label">Hạng mục nền tảng bao gồm</div><ul class="feat-list">${extraCore.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></div>`
+      : '';
+
+    bodySectionHtml = `
+      <div class="section-label">Chi tiết báo giá — Gói ${esc(activePlan?.name || 'Dịch vụ')}</div>
+      <table class="quote-table">
+        <thead>
+          <tr>
+            <th class="col-num">STT</th>
+            <th class="col-item">Hạng mục / Chức năng triển khai</th>
+            <th class="col-price">Đơn giá (VNĐ)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${itemRows.join('')}
+        </tbody>
+      </table>
+      ${extraNote}
+      <div class="summary-wrap">
+        <div class="summary-card">
+          ${summaryRows.join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  return `<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <title>Báo giá ${esc(brandName)} - ${esc(quoteCode)}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    @page { size: A4; margin: 13mm 13mm 15mm; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+      color: #16293b;
+      font-size: 13px;
+      line-height: 1.55;
+      background: #ffffff;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .sheet {
+      max-width: 794px;
+      margin: 0 auto;
+      padding: 20px 24px 28px;
+      background: #fff;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid ${primary};
+    }
+    .brand-col {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-width: 58%;
+    }
+    .brand-logo {
+      height: 44px;
+      width: auto;
+      max-width: 210px;
+      object-fit: contain;
+      object-position: left center;
+      display: block;
+    }
+    .brand-title-fallback {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: ${dark};
+      margin: 0;
+    }
+    .brand-tagline {
+      font-size: 11.5px;
+      color: #466178;
+    }
+    .doc-col {
+      text-align: right;
+    }
+    .doc-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 21px;
+      font-weight: 700;
+      color: ${dark};
+      letter-spacing: -0.02em;
+      margin: 0 0 4px;
+    }
+    .doc-meta {
+      font-size: 11.5px;
+      color: #466178;
+      line-height: 1.6;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 18px 0 20px;
+    }
+    .info-box {
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #f4f9fe;
+      border: 1px solid #d9e8f6;
+    }
+    .info-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: ${primary};
+      margin-bottom: 5px;
+    }
+    .info-val {
+      font-size: 12.5px;
+      color: #16293b;
+      line-height: 1.55;
+    }
+    .section-label {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: ${dark};
+      margin: 8px 0 10px;
+    }
+    .quote-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid #d9e6f2;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .quote-table thead th {
+      background: ${dark};
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 10px 12px;
+      text-align: left;
+    }
+    .quote-table tbody td {
+      padding: 10px 12px;
+      border-top: 1px solid #e5eef7;
+      vertical-align: top;
+      font-size: 12.5px;
+    }
+    .quote-table tbody tr:nth-child(even) td {
+      background: #fafdff;
+    }
+    .col-num { width: 46px; text-align: center !important; color: #526a80; font-weight: 600; }
+    .col-price { width: 170px; text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .plan-row-name { font-weight: 700; color: ${dark}; margin-bottom: 2px; }
+    .plan-row-desc { font-size: 11.5px; color: #4f687e; margin-top: 2px; }
+    .tag {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #e3f2ff;
+      color: ${primary};
+      font-size: 10px;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+    .feat-list {
+      margin: 6px 0 0;
+      padding-left: 16px;
+      font-size: 11.5px;
+      color: #2f4960;
+      line-height: 1.5;
+    }
+    .feat-list li { margin-bottom: 2px; }
+    .price-strong { font-weight: 700; color: ${dark}; font-size: 13px; }
+    .sub-note { font-size: 10.5px; color: #546e85; margin-top: 2px; }
+    .muted-cell { font-size: 11.5px; color: #5a7288; font-style: italic; }
+    .empty-row { text-align: center; color: #5a7288; padding: 22px; }
+    .extra-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #f8fbff;
+      border: 1px solid #dfeaf4;
+    }
+    .summary-wrap {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 16px;
+    }
+    .summary-card {
+      width: 340px;
+      border: 1px solid #d5e5f5;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fbfdff;
+    }
+    .sum-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 14px;
+      border-bottom: 1px solid #e6eff8;
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .sum-row:last-child { border-bottom: 0; }
+    .sum-row.is-discount strong { color: #168653; }
+    .sum-row.is-total {
+      background: ${primary};
+      color: #ffffff;
+      padding: 11px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .sum-row.is-total strong { font-size: 15px; }
+    .note-box {
+      margin-top: 20px;
+      padding: 12px 14px;
+      border-left: 3px solid ${primary};
+      background: #f6faff;
+      font-size: 11.5px;
+      color: #365067;
+      white-space: pre-line;
+      line-height: 1.6;
+    }
+    .sign-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-top: 28px;
+      page-break-inside: avoid;
+      text-align: center;
+    }
+    .sign-col strong {
+      display: block;
+      font-size: 12px;
+      color: ${dark};
+      margin-bottom: 4px;
+    }
+    .sign-col span {
+      font-size: 11px;
+      color: #627a90;
+    }
+    .sign-space { height: 52px; }
+    .doc-footer {
+      margin-top: 22px;
+      padding-top: 10px;
+      border-top: 1px solid #dce8f3;
+      text-align: center;
+      font-size: 10.5px;
+      color: #5b7388;
+    }
+    @media print {
+      .sheet { max-width: none; padding: 0; }
+      tr { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <header class="top-bar">
+      <div class="brand-col">
+        ${logoUrl ? `<img class="brand-logo" src="${esc(logoUrl)}" alt="${esc(brandName)}">` : `<div class="brand-title-fallback">${esc(brandName)}</div>`}
+        <div class="brand-tagline">${esc(tagline)}</div>
+      </div>
+      <div class="doc-col">
+        <h1 class="doc-title">BÁO GIÁ DỊCH VỤ</h1>
+        <div class="doc-meta">
+          Mã báo giá: <strong>${esc(quoteCode)}</strong><br>
+          Ngày lập: <strong>${esc(issueDate)}</strong><br>
+          Hiệu lực: <strong>${esc(String(validDays))} ngày</strong>
+        </div>
+      </div>
+    </header>
+
+    <section class="meta-grid">
+      <div class="info-box">
+        <div class="info-label">Đơn vị cung cấp</div>
+        <div class="info-val">
+          <strong>${esc(brandName)}</strong><br>
+          ${contactBits.length ? esc(contactBits.join(' • ')) : 'Giải pháp website & phần mềm theo yêu cầu'}
+          ${settings.address ? `<br>${esc(settings.address)}` : ''}
+        </div>
+      </div>
+      <div class="info-box">
+        <div class="info-label">Khách hàng / Đơn vị nhận</div>
+        <div class="info-val">
+          <strong>${esc(customerName || 'Quý khách hàng')}</strong><br>
+          ${esc(customerContact || 'Trao đổi & xác nhận phạm vi qua kênh liên hệ')}
+        </div>
+      </div>
+    </section>
+
+    ${bodySectionHtml}
+
+    ${noteText ? `<div class="note-box"><strong>Ghi chú &amp; điều khoản:</strong>\n${esc(noteText)}</div>` : ''}
+
+    <section class="sign-grid">
+      <div class="sign-col">
+        <strong>XÁC NHẬN CỦA KHÁCH HÀNG</strong>
+        <span>(Ký &amp; ghi rõ họ tên)</span>
+        <div class="sign-space"></div>
+      </div>
+      <div class="sign-col">
+        <strong>ĐẠI DIỆN ${esc(brandName.toUpperCase())}</strong>
+        <span>(Người lập báo giá)</span>
+        <div class="sign-space"></div>
+      </div>
+    </section>
+
+    <footer class="doc-footer">
+      Báo giá được xuất từ hệ thống quản trị ${esc(brandName)} ngày ${esc(issueDate)}.
+      ${contactBits.length ? ` • ${esc(contactBits.join(' | '))}` : ''}
+    </footer>
+  </div>
+</body>
+</html>`;
+}
+
+function printQuotePdf(quoteHtml, fileTitle) {
+  const prevTitle = document.title;
+  const iframe = document.createElement('iframe');
+  iframe.className = 'quote-print-frame';
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.tabIndex = -1;
+  document.body.appendChild(iframe);
+
+  const cleanup = () => {
+    document.title = prevTitle;
+    if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+  };
+
+  iframe.addEventListener('load', () => {
+    const win = iframe.contentWindow;
+    if (!win) {
+      cleanup();
+      toast('Trình duyệt không hỗ trợ in trực tiếp. Vui lòng dùng nút "Tải file HTML".', true);
+      return;
+    }
+    const imgs = [...(win.document?.images || [])];
+    const waitImgs = imgs.map(
+      (img) =>
+        img.complete
+          ? Promise.resolve()
+          : new Promise((resolve) => {
+              img.addEventListener('load', resolve, { once: true });
+              img.addEventListener('error', resolve, { once: true });
+              setTimeout(resolve, 1800);
+            })
+    );
+    Promise.all(waitImgs).then(() => {
+      setTimeout(() => {
+        try {
+          document.title = fileTitle;
+          win.addEventListener('afterprint', () => setTimeout(cleanup, 300), { once: true });
+          win.focus();
+          win.print();
+          setTimeout(cleanup, 60000);
+        } catch {
+          cleanup();
+          toast('Không thể mở hộp thoại in PDF. Bạn có thể dùng nút "Tải file HTML".', true);
+        }
+      }, 300);
+    });
+  }, { once: true });
+
+  iframe.srcdoc = quoteHtml;
+}
+
+function downloadQuoteHtml(quoteHtml, fileTitle) {
+  const blob = new Blob([quoteHtml], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${fileTitle}.html`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('Đã tải file báo giá (.html). Mở file và nhấn Ctrl+P → Lưu dưới dạng PDF.');
+}
+
+function openQuotePdfModal(state, { defaultMode = 'single', activePlan = null, draft = null, allPlans = [] }) {
+  const settings = state.D?.settings || {};
+  const todayPart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  let currentMode = activePlan ? defaultMode : 'all';
+
+  const modeSel = el('select', { 'aria-label': 'Chọn phạm vi báo giá' });
+  if (activePlan) {
+    modeSel.append(new Option(`Báo giá chi tiết gói: ${activePlan.name || 'Gói đang chọn'}`, 'single', false, currentMode === 'single'));
+  }
+  modeSel.append(new Option('Bảng tổng hợp tất cả gói dịch vụ', 'all', false, currentMode === 'all'));
+
+  const customerNameIn = el('input', { type: 'text', placeholder: 'Ví dụ: Công ty TNHH ABC / Anh Minh' });
+  const customerContactIn = el('input', { type: 'text', placeholder: 'SĐT / Zalo / Email khách hàng' });
+  const validDaysIn = el('input', { type: 'number', min: '1', max: '365', value: '15' });
+  const includeFeatChk = el('input', { type: 'checkbox', checked: true });
+  const noteIn = el('textarea', { rows: '2' });
+  noteIn.value =
+    'Chi phí trên áp dụng cho các hạng mục đã thống nhất trong bảng báo giá. Các khoản bên thứ ba (tên miền, máy chủ nâng cao hoặc API trả phí nếu có) sẽ được trao đổi và xác nhận riêng bằng văn bản.';
+
+  const previewFrame = el('iframe', {
+    class: 'quote-preview-iframe',
+    title: 'Xem trước báo giá PDF',
+    sandbox: '',
+  });
+
+  const buildCurrent = () => {
+    const html = buildQuoteDocumentHtml({
+      settings,
+      mode: currentMode,
+      activePlan,
+      draft,
+      allPlans,
+      meta: {
+        customerName: customerNameIn.value,
+        customerContact: customerContactIn.value,
+        validDays: validDaysIn.value,
+        note: noteIn.value,
+        includeFeatures: includeFeatChk.checked,
+      },
+    });
+    const labelPart = currentMode === 'single' ? slugifyFilePart(activePlan?.name || 'goi-dich-vu') : 'bang-gia-cac-goi';
+    const fileTitle = `bao-gia-${labelPart}-${todayPart}`;
+    return { html, fileTitle };
+  };
+
+  const refreshPreview = () => {
+    const { html } = buildCurrent();
+    previewFrame.srcdoc = html;
+  };
+
+  modeSel.addEventListener('change', () => {
+    currentMode = modeSel.value;
+    refreshPreview();
+  });
+  [customerNameIn, customerContactIn, validDaysIn, noteIn].forEach((inp) => inp.addEventListener('input', refreshPreview));
+  includeFeatChk.addEventListener('change', refreshPreview);
+
+  let closeModal = () => {};
+  const printBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-primary btn-sm',
+    onClick: () => {
+      const { html, fileTitle } = buildCurrent();
+      printQuotePdf(html, fileTitle);
+    },
+  }, 'In / Lưu PDF');
+
+  const downloadBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-soft btn-sm',
+    onClick: () => {
+      const { html, fileTitle } = buildCurrent();
+      downloadQuoteHtml(html, fileTitle);
+    },
+  }, 'Tải file HTML');
+
+  const closeBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-outline btn-sm',
+    onClick: () => closeModal(),
+  }, 'Đóng');
+
+  const bodyNodes = [
+    el(
+      'div',
+      { class: 'quote-modal-controls' },
+      el(
+        'div',
+        { class: 'form-row-2' },
+        field('Phạm vi báo giá', modeSel),
+        field('Hiệu lực báo giá (ngày)', validDaysIn)
+      ),
+      el(
+        'div',
+        { class: 'form-row-2' },
+        field('Tên khách hàng / Đơn vị', customerNameIn),
+        field('Liên hệ khách hàng (SĐT / Email)', customerContactIn)
+      ),
+      field('Ghi chú & điều khoản thanh toán', noteIn),
+      el('label', { class: 'check-inline' }, includeFeatChk, el('span', { text: 'Hiển thị danh sách hạng mục chính trong bản PDF' }))
+    ),
+    el('div', { class: 'quote-preview-wrap' }, previewFrame),
+    el(
+      'div',
+      { class: 'admin-modal-actions quote-modal-actions' },
+      el('span', { class: 'field-hint', text: 'Chọn "Lưu dưới dạng PDF" (Save as PDF) trong hộp thoại in để xuất file PDF chuẩn A4.' }),
+      el('div', { class: 'lead-btn-row' }, downloadBtn, printBtn, closeBtn)
+    ),
+  ];
+
+  refreshPreview();
+  closeModal = openAdminModal({
+    title: 'Xuất báo giá PDF gửi khách hàng',
+    bodyNodes,
+    maxWidth: '900px',
+  });
+}
+
 function buildPricingCalculator(state, items, saveContent) {
   if (!items.length) return null;
   if (!state.pricingDrafts) state.pricingDrafts = {};
@@ -785,6 +1441,19 @@ function buildPricingCalculator(state, items, saveContent) {
     },
   }, 'Sao chép báo giá');
 
+  const exportPdfBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-outline btn-sm',
+    onClick: () => {
+      openQuotePdfModal(state, {
+        defaultMode: 'single',
+        activePlan,
+        draft,
+        allPlans: items,
+      });
+    },
+  }, 'Xuất PDF báo giá');
+
   return el(
     'div',
     { class: 'editor-card pricing-calc-card' },
@@ -854,7 +1523,8 @@ function buildPricingCalculator(state, items, saveContent) {
           { class: 'pricing-summary-actions' },
           el('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => savePricing(true) }, 'Áp dụng vào giá gói & Lưu'),
           el('button', { type: 'button', class: 'btn btn-soft btn-sm', onClick: () => savePricing(false) }, 'Chỉ lưu cấu hình tính giá'),
-          copyQuoteBtn
+          copyQuoteBtn,
+          exportPdfBtn
         )
       )
     )
@@ -895,12 +1565,29 @@ export function renderPlans(state, saveContent) {
 
   const calcCard = buildPricingCalculator(state, items, saveContent);
 
+  const exportAllPdfBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-outline btn-sm',
+    onClick: () => {
+      const idx = typeof state.pricingPlanIdx === 'number' && items[state.pricingPlanIdx] ? state.pricingPlanIdx : 0;
+      const activePlan = items[idx] || null;
+      const draftKey = activePlan ? (activePlan.id || `idx-${idx}`) : '';
+      const activeDraft = activePlan ? (state.pricingDrafts?.[draftKey] || buildDefaultPricingDraft(activePlan)) : null;
+      openQuotePdfModal(state, {
+        defaultMode: 'all',
+        activePlan,
+        draft: activeDraft,
+        allPlans: items,
+      });
+    },
+  }, 'Xuất PDF bảng giá');
+
   box.replaceChildren(
     el(
       'div',
       { class: 'admin-section-bar' },
       el('div', { class: 'admin-section-heading' }, el('h2', { text: 'Quản lý Bảng giá & Gói dịch vụ' }), el('span', { class: 'admin-count-badge', text: `${items.length} gói dịch vụ` })),
-      addBtn
+      el('div', { class: 'lead-btn-row' }, exportAllPdfBtn, addBtn)
     ),
     calcCard,
     el(

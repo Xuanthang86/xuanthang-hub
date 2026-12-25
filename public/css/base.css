@@ -89,7 +89,7 @@ p {
 .content-copy {
   max-width: none;
   text-align: justify;
-  text-align-last: start;
+  text-align-last: left;
   text-justify: inter-word;
   hyphens: manual;
   word-break: normal;
@@ -118,7 +118,7 @@ p {
 .faq-answer,
 .contact-info-card p {
   text-align: justify;
-  text-align-last: start;
+  text-align-last: left;
   text-justify: inter-word;
   word-break: normal;
   overflow-wrap: break-word;
@@ -226,8 +226,12 @@ p {
   animation: pageEnter 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .content-copy,
+  .section-head p,
+  .hero-lead,
+  .page-intro p,
+  .cta-band-copy p,
   .footer-desc,
   .card-desc,
   .plan-desc,
@@ -249,7 +253,7 @@ p {
   .faq-answer,
   .contact-info-card p {
     text-align: justify;
-    text-align-last: start;
+    text-align-last: left;
     text-justify: inter-word;
     line-height: 1.7;
   }

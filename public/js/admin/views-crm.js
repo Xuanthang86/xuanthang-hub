@@ -1,5 +1,5 @@
 import { ANALYTICS_DEVICE_LABELS, ANALYTICS_SOURCE_LABELS, LEAD_STATUSES, apiFetch, formatAnalyticsPathLabel } from '../shared.js?v=20261225k';
-import { renderBreakdownBars, renderFunnelChart, renderTimeSeriesChart } from './charts.js?v=20261225k';
+import { renderBreakdownBars, renderFunnelChart, renderTimeSeriesChart } from './charts.js?v=20261225n';
 import { $, ADMIN_ICONS, confirmActionButton, el, field, statusBadge, svgIcon, toast } from './dom.js?v=20261225k';
 
 const PAGE_SIZE = 15;
@@ -35,12 +35,25 @@ function kpiTile(label, value, iconDef, accentCls, subText = '', trend = undefin
   );
 }
 
-export function renderOverview(state, can, switchTab) {
+const CALENDAR_ICON_PATH = '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>';
+
+function wrapDateInput(inputEl) {
+  return el(
+    'div',
+    { class: 'admin-date-wrap' },
+    el('span', { class: 'admin-date-icon', 'aria-hidden': 'true' }, svgIcon(CALENDAR_ICON_PATH, 15)),
+    inputEl
+  );
+}
+
+export function renderOverview(state, can, switchTab, refreshAnalytics) {
   const box = $('#tab-overview');
   const D = state.D;
   const leads = state.leads || [];
   const ana = state.analyticsData;
   const sum = ana?.summary;
+  const activeRange = state.analyticsRange || '30d';
+  const activeRangeLabel = RANGE_PRESETS.find((p) => p.id === activeRange)?.label || (activeRange === 'custom' ? 'Tùy chỉnh' : '30 ngày');
 
   const activeServices = (D.services || []).filter((s) => s.published !== false).length;
   const activePlans = (D.plans || []).filter((p) => p.published !== false).length;
@@ -61,13 +74,48 @@ export function renderOverview(state, can, switchTab) {
     );
   }
 
+  if (can('analytics') && typeof refreshAnalytics === 'function') {
+    const ovRangeSel = el('select', { class: 'admin-range-select', 'aria-label': 'Chọn khoảng thời gian xem tổng quan' });
+    RANGE_PRESETS.forEach((p) => {
+      ovRangeSel.append(new Option(p.label, p.id, false, activeRange === p.id));
+    });
+    if (activeRange === 'custom') {
+      ovRangeSel.append(new Option('Tùy chỉnh', 'custom', false, true));
+    }
+    ovRangeSel.addEventListener('change', () => {
+      if (ovRangeSel.value === 'custom') return;
+      state.analyticsRange = ovRangeSel.value;
+      refreshAnalytics(true);
+    });
+    blocks.push(
+      el(
+        'div',
+        { class: 'overview-range-bar' },
+        el(
+          'div',
+          { class: 'overview-range-info' },
+          el('strong', { text: 'Tổng quan vận hành' }),
+          ana?.range?.from && ana?.range?.to
+            ? el('span', { class: 'field-hint tabular', text: `${ana.range.from} → ${ana.range.to}` })
+            : null
+        ),
+        el(
+          'div',
+          { class: 'analytics-range-left' },
+          el('label', { class: 'analytics-range-label', text: 'Thời gian:' }),
+          ovRangeSel
+        )
+      )
+    );
+  }
+
   // Row 1: Executive KPI cards with real trends
   blocks.push(
     el(
       'div',
       { class: 'stats-row' },
       kpiTile(
-        'Lượt xem trang (30 ngày)',
+        `Lượt xem trang (${activeRangeLabel})`,
         sum ? String(sum.pageviews) : '0',
         ADMIN_ICONS.analytics,
         'stat-tile-blue',
@@ -282,9 +330,9 @@ export function renderAnalytics(state, can, refreshAnalytics) {
     el(
       'div',
       { class: 'range-custom-wrap' },
-      fromIn,
+      wrapDateInput(fromIn),
       el('span', { class: 'muted', text: '→' }),
-      toIn,
+      wrapDateInput(toIn),
       el(
         'button',
         {
@@ -596,7 +644,7 @@ export function renderLeads(state, can) {
       uniqueSources.length ? srcSel : null,
       pickSel,
       assignSel,
-      dateIn,
+      wrapDateInput(dateIn),
       resetBtn
     ),
     tableWrap,
