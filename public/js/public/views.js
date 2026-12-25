@@ -312,7 +312,7 @@ export function planDetailView(D, plan) {
 
   return `<nav class="breadcrumb" aria-label="Đường dẫn">
       <a href="/">Trang chủ</a> <span aria-hidden="true">/</span>
-      <a href="/plans">Bảng giá</a> <span aria-hidden="true">/</span>
+      <a href="/services#plans">Dịch vụ &amp; Báo giá</a> <span aria-hidden="true">/</span>
       <span>Gói ${esc(plan.name)}</span>
     </nav>
     <div class="plan-detail-grid">
@@ -323,7 +323,7 @@ export function planDetailView(D, plan) {
         <div class="plan-price-lg tabular">${esc(plan.price)}</div>
         <div class="detail-actions" style="margin-top:0">
           <a class="btn btn-primary" href="/contact/plan-${esc(plan.id)}">Nhận báo giá gói ${esc(plan.name)} ${icons.arrowRight(15)}</a>
-          <a class="btn btn-outline" href="/plans">${icons.arrowLeft(14)} Xem bảng so sánh</a>
+          <a class="btn btn-outline" href="/services#plans">${icons.arrowLeft(14)} Quay lại Dịch vụ &amp; Báo giá</a>
         </div>
         ${
           highlights.length
@@ -443,13 +443,13 @@ export function plansSummaryBlock(D) {
         <h2>Gói dịch vụ tham khảo</h2>
         <p class="muted content-copy">Gói Cơ bản đã bao gồm website hoàn chỉnh với các chức năng nền tảng để sử dụng thực tế; các gói tiếp theo mở rộng thêm tính năng quản trị và nghiệp vụ.</p>
       </div>
-      <a class="btn btn-outline btn-sm section-head-btn" href="/plans">Xem bảng so sánh đầy đủ ${icons.arrowRight(14)}</a>
+      <a class="btn btn-outline btn-sm section-head-btn" href="/services#plans">Xem dịch vụ &amp; bảng giá ${icons.arrowRight(14)}</a>
     </div>
     <div class="plans-grid">${plans.map((x) => renderPlanCard(x, true)).join('')}</div>
   </section>`;
 }
 
-export function plansSection(D, compactHeader = false) {
+export function plansSection(D, compactHeader = false, showCompare = compactHeader) {
   const plans = sortedPlans(D);
   return `<section class="section${compactHeader ? ' section-top-flush' : ''}" id="plans">
     ${
@@ -468,7 +468,7 @@ export function plansSection(D, compactHeader = false) {
           </div>`
     }
     <div class="plans-grid">${plans.map((x) => renderPlanCard(x, false)).join('')}</div>
-    ${compactHeader ? planCompareTable(plans) : ''}
+    ${showCompare ? planCompareTable(plans) : ''}
     <div class="cost-note content-copy">
       <strong>Phân loại chi phí vận hành minh bạch:</strong>
       (1) <em>Bắt buộc</em>: tên miền riêng hàng năm và chi phí thiết kế/phát triển theo phạm vi thống nhất.
@@ -540,7 +540,7 @@ export function homeView(D) {
           <h2>Một số website đã xây dựng &amp; đang phát triển</h2>
           <p class="muted content-copy">Các dự án độc lập giúp minh chứng năng lực thực tế và cho bạn tham khảo giao diện. Website tổng này tập trung cung cấp dịch vụ xây dựng website và giải pháp số theo nhu cầu.</p>
         </div>
-        <a class="btn btn-outline btn-sm section-head-btn" href="/products">Xem tất cả dự án tham khảo ${icons.arrowRight(14)}</a>
+        <a class="btn btn-outline btn-sm section-head-btn" href="/solutions#reference-projects">Xem tất cả dự án tham khảo ${icons.arrowRight(14)}</a>
       </div>
       <div class="projects-grid projects-grid-3">${refProjects.map((p) => projectCard(p, true)).join('')}</div>
     </section>`,
@@ -563,7 +563,7 @@ export function homeView(D) {
         <div class="hero-actions">
           <a class="btn btn-primary btn-lg" href="/services">${esc(h.heroPrimaryCta || 'Khám phá dịch vụ')} ${icons.arrowRight(16)}</a>
           <a class="btn btn-outline btn-lg" href="/contact">${esc(h.heroSecondaryCta || 'Nhận tư vấn xây dựng website')}</a>
-          <a class="text-link" href="/products">${esc(h.heroTertiaryCta || 'Xem các dự án tham khảo')}</a>
+          <a class="text-link" href="/solutions#reference-projects">${esc(h.heroTertiaryCta || 'Xem các dự án tham khảo')}</a>
         </div>
       </div>
       <div class="hero-visual hero-visual-single">
@@ -621,7 +621,7 @@ export function projectDetailView(D, p) {
   const mods = (p.mods || []).map((m) => `<li>${esc(m)}</li>`).join('');
   return `<nav class="breadcrumb" aria-label="Đường dẫn">
       <a href="/">Trang chủ</a> <span aria-hidden="true">/</span>
-      <a href="/products">Dự án tham khảo</a> <span aria-hidden="true">/</span>
+      <a href="/solutions#reference-projects">Giải pháp &amp; Dự án</a> <span aria-hidden="true">/</span>
       <span>${esc(p.title)}</span>
     </nav>
     <div class="detail-grid">
@@ -653,14 +653,14 @@ export function projectDetailView(D, p) {
     ${plansSummaryBlock(D)}`;
 }
 
-export function solutionsPageView(D, slug) {
+export function solutionsPageView(D, slug, activeGroup = '', searchQuery = '') {
   const list = sortedSolutions(D);
   if (slug) {
     const s = list.find((x) => x.id === slug);
     if (s) {
       return `<nav class="breadcrumb" aria-label="Đường dẫn">
           <a href="/">Trang chủ</a> <span aria-hidden="true">/</span>
-          <a href="/solutions">Giải pháp</a> <span aria-hidden="true">/</span>
+          <a href="/solutions">Giải pháp &amp; Dự án</a> <span aria-hidden="true">/</span>
           <span>${esc(s.title)}</span>
         </nav>
         <div class="detail-grid">
@@ -688,10 +688,11 @@ export function solutionsPageView(D, slug) {
         ${ctaBand()}`;
     }
   }
+  const projects = sortedProjects(D);
   return `<div class="page-intro">
-      <span class="section-kicker">Giải pháp theo nhu cầu</span>
-      <h1>Giải pháp số cho từng mô hình kinh doanh</h1>
-      <p class="muted content-copy">Các nhóm giải pháp được tổ chức theo bài toán kinh doanh thực tế của cửa hàng, doanh nghiệp dịch vụ, du lịch/lưu trú và vận hành nội bộ.</p>
+      <span class="section-kicker">Giải pháp &amp; Dự án</span>
+      <h1>Giải pháp số &amp; dự án tham khảo</h1>
+      <p class="muted content-copy">Các nhóm giải pháp theo mô hình kinh doanh thực tế của cửa hàng, doanh nghiệp dịch vụ, du lịch/lưu trú và vận hành nội bộ, kèm các dự án tham khảo đã triển khai.</p>
     </div>
     <div class="solutions-grid solutions-grid-wide" id="solutions-grid">
       ${list
@@ -712,6 +713,16 @@ export function solutionsPageView(D, slug) {
         .join('')}
     </div>
     <nav class="pagination" id="solutions-pagination" aria-label="Phân trang giải pháp"></nav>
+    <section class="section" id="reference-projects">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">Portfolio năng lực</span>
+          <h2>Dự án tham khảo</h2>
+          <p class="muted content-copy">Các website và ứng dụng độc lập dưới đây được xây dựng hoặc đang phát triển nhằm minh chứng năng lực thực tế và giúp bạn tham khảo giao diện, chức năng theo từng ngành nghề.</p>
+        </div>
+      </div>
+      ${productsFilterBlock(projects, activeGroup, searchQuery)}
+    </section>
     ${ctaBand()}`;
 }
 
@@ -810,12 +821,12 @@ export function servicesPageView(D) {
   const list = sortedServices(D);
   const groups = [...new Set(list.map((s) => s.group))];
   return `<div class="page-intro">
-      <span class="section-kicker">Danh mục dịch vụ</span>
-      <h1>Dịch vụ xây dựng website &amp; giải pháp số</h1>
-      <p class="muted content-copy">Dịch vụ được phân thành từng nhóm rõ ràng. Nhấn vào từng mục để mở rộng mô tả phạm vi hoặc mở trang chi tiết riêng của từng dịch vụ.</p>
+      <span class="section-kicker">Dịch vụ &amp; Báo giá</span>
+      <h1>Dịch vụ xây dựng website &amp; bảng giá tham khảo</h1>
+      <p class="muted content-copy">Dịch vụ được phân thành từng nhóm rõ ràng, kèm các gói báo giá minh bạch ngay bên dưới để bạn dễ dàng lựa chọn theo nhu cầu và ngân sách.</p>
     </div>
     ${groups
-      .map((g, gIdx) => {
+      .map((g) => {
         const items = list.filter((s) => s.group === g);
         return `<section class="service-section">
           <div class="service-section-head">
@@ -852,6 +863,7 @@ export function servicesPageView(D) {
         </section>`;
       })
       .join('')}
+    ${plansSection(D, false, true)}
     ${ctaBand()}`;
 }
 
@@ -1134,7 +1146,7 @@ export function renderFooterHtml(D) {
     <div class="footer-grid">
       <div class="footer-col">
         <a class="footer-brand" href="/">
-          ${footerLogoUrl ? `<img class="footer-logo-img" src="${esc(footerLogoUrl)}" alt="${esc(brand)} - ${esc(s.englishDesc || DEFAULT_BRAND.englishDesc)}" width="248" height="56">` : `<span class="brand-mark" aria-hidden="true">${esc(s.shortName || DEFAULT_BRAND.shortName)}</span><span>${esc(brand)}</span>`}
+          ${footerLogoUrl ? `<img class="footer-logo-img" src="${esc(footerLogoUrl)}" alt="${esc(brand)} - ${esc(s.tagline || 'Kiến tạo giá trị số - Kết nối tương lai')}" width="186" height="46">` : `<span class="brand-mark" aria-hidden="true">${esc(s.shortName || DEFAULT_BRAND.shortName)}</span><span>${esc(brand)}</span>`}
         </a>
         <p class="footer-desc content-copy">${esc(s.footerNote || 'Chúng tôi xây dựng website và giải pháp số phù hợp với nhu cầu thực tế, giúp khách hàng phát triển kinh doanh và từng bước chuyển đổi số.')}</p>
         <span class="footer-tagline">${esc(s.tagline || DEFAULT_BRAND.tagline)}</span>
@@ -1144,10 +1156,8 @@ export function renderFooterHtml(D) {
       <div class="footer-col">
         <h3>Dịch vụ &amp; Khám phá</h3>
         <ul class="footer-list">
-          <li><a href="/services">Dịch vụ</a></li>
-          <li><a href="/solutions">Giải pháp</a></li>
-          <li><a href="/plans">Bảng giá</a></li>
-          <li><a href="/products">Dự án tham khảo</a></li>
+          <li><a href="/services">Dịch vụ &amp; Báo giá</a></li>
+          <li><a href="/solutions">Giải pháp &amp; Dự án</a></li>
           <li><a href="/blog">Kiến thức</a></li>
           <li><a href="/about">Giới thiệu</a></li>
           <li><a href="/legal">Chính sách &amp; điều khoản</a></li>

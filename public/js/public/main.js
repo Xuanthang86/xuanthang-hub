@@ -181,13 +181,15 @@ function refreshActivePagination() {
 
 function updateActiveNav(route) {
   const key =
-    route === 'p' || route === 'products'
-      ? 'products'
-      : ['solutions', 'services', 'plans', 'blog', 'about', 'contact'].includes(route)
-        ? route
-        : route === ''
-          ? 'home'
-          : '';
+    route === 'plans' || route === 'services'
+      ? 'services'
+      : route === 'p' || route === 'products' || route === 'solutions'
+        ? 'solutions'
+        : ['blog', 'about', 'contact'].includes(route)
+          ? route
+          : route === ''
+            ? 'home'
+            : '';
   document.querySelectorAll('[data-nav]').forEach((el) => {
     const isActive = el.getAttribute('data-nav') === key;
     el.classList.toggle('is-active', isActive);
@@ -239,8 +241,9 @@ function triggerPageTransition() {
 
 function navigate(url, replace = false) {
   const target = url.startsWith('/') ? url : `/${url}`;
+  const current = `${window.location.pathname}${window.location.hash}`;
   if (replace) window.history.replaceState(null, '', target);
-  else if (window.location.pathname !== target) window.history.pushState(null, '', target);
+  else if (current !== target) window.history.pushState(null, '', target);
   render(true);
 }
 
@@ -285,17 +288,17 @@ function render(animate = false) {
       updateSeo(s, { title: `Không tìm thấy dự án | ${brandName}`, path: pathname });
     }
   } else if (route === 'solutions') {
-    html = solutionsPageView(D, id);
+    html = solutionsPageView(D, id, activeGroup, searchQuery);
     const sol = id ? sortedSolutions(D).find((x) => x.id === id) : null;
     if (sol) viewTitle = sol.title;
     updateSeo(s, {
-      title: sol ? (sol.seoTitle || `${sol.title} | ${brandName}`) : `Giải pháp website & chuyển đổi số | ${brandName}`,
-      description: sol ? (sol.seoDescription || sol.summary) : 'Giải pháp website cho cửa hàng bán lẻ, doanh nghiệp, dịch vụ, du lịch/lưu trú và quản lý nội bộ.',
+      title: sol ? (sol.seoTitle || `${sol.title} | ${brandName}`) : `Giải pháp & Dự án tham khảo | ${brandName}`,
+      description: sol ? (sol.seoDescription || sol.summary) : 'Giải pháp website cho cửa hàng bán lẻ, doanh nghiệp, dịch vụ, du lịch/lưu trú và các dự án tham khảo thực tế.',
       image: sol?.img,
       path: sol ? `/solutions/${sol.id}` : '/solutions',
       breadcrumbs: [
         { name: 'Trang chủ', path: '/' },
-        { name: 'Giải pháp', path: '/solutions' },
+        { name: 'Giải pháp & Dự án', path: '/solutions' },
         ...(sol ? [{ name: sol.title, path: `/solutions/${sol.id}` }] : []),
       ],
     });
@@ -542,14 +545,24 @@ function render(animate = false) {
     });
   }
 
-  window.scrollTo({ top: 0, behavior: 'auto' });
+  const hashId = window.location.hash && !window.location.hash.startsWith('#/') ? window.location.hash.slice(1) : '';
+  const targetEl = hashId ? document.getElementById(hashId) : null;
+  if (targetEl) {
+    requestAnimationFrame(() => {
+      const top = targetEl.getBoundingClientRect().top + window.scrollY - 88;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    });
+  } else {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
 }
 
 function isSpaHref(href) {
   if (!href) return false;
-  if (href === '/') return true;
-  if (href.startsWith('/admin') || href.startsWith('/api')) return false;
-  return CLEAN_PREFIXES.some((prefix) => href === prefix || href.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`));
+  const clean = href.split('#')[0] || '/';
+  if (clean === '/') return true;
+  if (clean.startsWith('/admin') || clean.startsWith('/api')) return false;
+  return CLEAN_PREFIXES.some((prefix) => clean === prefix || clean.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`));
 }
 
 function handleGlobalClick(e) {

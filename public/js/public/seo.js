@@ -50,7 +50,7 @@ export function updateSeo(settings, options = {}) {
       '@id': `${domain}/#organization`,
       name: brand,
       url: `${domain}/`,
-      logo: absoluteUrl(domain, s.logoMarkUrl || s.logoUrl || '/assets/brand/logo-mark.svg'),
+      logo: absoluteUrl(domain, s.logoMarkUrl || s.logoUrl || '/assets/brand/logo-mach-so-mark.png'),
       ...(s.email ? { email: s.email } : {}),
       ...(s.phone ? { telephone: s.phone } : {}),
       ...(safeHref(s.facebook) ? { sameAs: [safeHref(s.facebook)] } : {}),
