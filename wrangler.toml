@@ -1,16 +1,13 @@
 name = "xuanthang-hub"
 compatibility_date = "2026-12-01"
-pages_build_output_dir = "public"
+pages_build_output_dir = "./public"
 
-# Thay database_id bằng ID thật sau khi chạy:
-# npx wrangler d1 create xuanthang
-[[d1_databases]]
-binding = "DB"
-database_name = "xuanthang"
-database_id = "THAY_ID_D1"
-
-# Các biến bí mật (đặt qua wrangler pages secret put, KHÔNG commit vào git):
-# - ADMIN_SALT
-# - ADMIN_HASH
-# - SESSION_SECRET
-# - WEBHOOK_URL (tùy chọn, phải dùng https://)
+# Cloudflare Pages D1 binding is configured in:
+# Workers & Pages -> xuanthang-hub -> Settings -> Functions -> D1 database bindings
+# Variable name: DB
+# Select the existing production database: xuanthang
+#
+# Do not put a placeholder database_id here. Wrangler validates this value
+# during deployment and "THAY_ID_D1" is not a valid Cloudflare D1 database ID.
+# Keep database binding configuration in the Pages project settings so this
+# repository can be deployed safely without committing account-specific IDs.
