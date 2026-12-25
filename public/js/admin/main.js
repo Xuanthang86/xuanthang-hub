@@ -392,6 +392,7 @@ function showAuthScreen(mode) {
   $('#auth-view').hidden = false;
   $('#panel').hidden = true;
   $('#logout-btn').hidden = true;
+  closeAccountMenu();
   const acctBtn = $('#account-btn');
   if (acctBtn) acctBtn.hidden = true;
   $('#admin-header-actions')?.classList.add('is-empty');
@@ -592,6 +593,7 @@ async function redirectToLoginExpired() {
   }
   clearIdleState();
   clearSensitiveState();
+  closeAccountMenu();
   document.querySelectorAll('.admin-modal-backdrop').forEach((node) => node.remove());
   clearToast();
   resetPasswordVisibility();
@@ -680,8 +682,9 @@ async function enterPanel(status, preloadedData = null) {
     acctBtn.hidden = false;
     const uTitle = `${state.currentUser.display_name || state.currentUser.username} (${ROLE_LABELS[state.currentUser.role] || state.currentUser.role})`;
     acctBtn.setAttribute('title', `${uTitle} — Tài khoản & đổi mật khẩu`);
-    acctBtn.setAttribute('aria-label', `${uTitle} — Tài khoản & đổi mật khẩu`);
+    acctBtn.setAttribute('aria-label', `${uTitle} — Tài khoản và menu nhanh`);
   }
+  syncAccountMenuUser(state.currentUser);
 
   renderSidebar();
   const firstAllowed = FLAT_NAV.find((i) => can(i.perm))?.id || 'overview';
@@ -767,8 +770,9 @@ function openProfileModal() {
             if (acctBtn) {
               const uTitle = `${data.user.display_name || data.user.username} (${ROLE_LABELS[data.user.role] || data.user.role})`;
               acctBtn.setAttribute('title', `${uTitle} — Tài khoản & đổi mật khẩu`);
-              acctBtn.setAttribute('aria-label', `${uTitle} — Tài khoản & đổi mật khẩu`);
+              acctBtn.setAttribute('aria-label', `${uTitle} — Tài khoản và menu nhanh`);
             }
+            syncAccountMenuUser(data.user);
           }
           if (can('users')) refreshUsersAndAudit().then(() => { if (state.activeTab === 'users') renderUsers(state, refreshUsersAndAudit); }).catch(() => {});
           toast(newPw ? 'Đã cập nhật thông tin và đổi mật khẩu thành công.' : 'Đã cập nhật thông tin tài khoản.');
@@ -820,6 +824,54 @@ function openProfileModal() {
   });
 }
 
+function isMobileHeader() {
+  return window.matchMedia('(max-width: 900px)').matches;
+}
+
+function syncAccountMenuUser(user) {
+  if (!user) return;
+  const nameEl = $('#account-menu-name');
+  const roleEl = $('#account-menu-role');
+  if (nameEl) nameEl.textContent = user.display_name || user.username || 'Quản trị viên';
+  if (roleEl) roleEl.textContent = `${user.username || ''} · ${ROLE_LABELS[user.role] || user.role || ''}`.replace(/^\s*·\s*|\s*·\s*$/g, '');
+}
+
+function closeAccountMenu() {
+  const menu = $('#account-menu');
+  const btn = $('#account-btn');
+  if (menu) menu.hidden = true;
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function toggleAccountMenu() {
+  const menu = $('#account-menu');
+  const btn = $('#account-btn');
+  if (!menu || !btn) return;
+  const willOpen = menu.hidden;
+  menu.hidden = !willOpen;
+  btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+}
+
+async function performLogout() {
+  closeAccountMenu();
+  clearIdleState();
+  await apiFetch('logout', {}).catch(() => null);
+  clearSensitiveState();
+  resetPasswordVisibility();
+  $('#auth-pw2').value = '';
+  const saved = await loadRememberedCred();
+  if (saved) {
+    $('#auth-user').value = saved.username;
+    $('#auth-pw').value = saved.password;
+    $('#auth-remember').checked = true;
+  } else {
+    $('#auth-pw').value = '';
+    $('#auth-remember').checked = false;
+  }
+  setAuthMessage('');
+  showAuthScreen(state.currentMode === 'env' ? 'env' : 'login');
+}
+
 async function boot() {
   bindPasswordToggles();
   bindIdleListeners();
@@ -829,29 +881,48 @@ async function boot() {
     }
   });
 
-  $('#account-btn')?.addEventListener('click', () => openProfileModal());
+  $('#account-btn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (isMobileHeader()) {
+      toggleAccountMenu();
+    } else {
+      closeAccountMenu();
+      openProfileModal();
+    }
+  });
+
+  $('#account-menu-profile')?.addEventListener('click', () => {
+    closeAccountMenu();
+    openProfileModal();
+  });
+
+  $('#account-menu-home')?.addEventListener('click', () => {
+    closeAccountMenu();
+  });
+
+  $('#account-menu-logout')?.addEventListener('click', () => {
+    void performLogout();
+  });
+
+  document.addEventListener('click', (e) => {
+    const wrap = $('#account-menu-wrap');
+    if (wrap && !wrap.contains(e.target)) closeAccountMenu();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeAccountMenu();
+  });
+
+  window.addEventListener('resize', () => {
+    if (!isMobileHeader()) closeAccountMenu();
+  });
 
   $('#auth-remember')?.addEventListener('change', (e) => {
     if (!e.target.checked) void clearRememberedCred();
   });
 
-  $('#logout-btn').addEventListener('click', async () => {
-    clearIdleState();
-    await apiFetch('logout', {}).catch(() => null);
-    clearSensitiveState();
-    resetPasswordVisibility();
-    $('#auth-pw2').value = '';
-    const saved = await loadRememberedCred();
-    if (saved) {
-      $('#auth-user').value = saved.username;
-      $('#auth-pw').value = saved.password;
-      $('#auth-remember').checked = true;
-    } else {
-      $('#auth-pw').value = '';
-      $('#auth-remember').checked = false;
-    }
-    setAuthMessage('');
-    showAuthScreen(state.currentMode === 'env' ? 'env' : 'login');
+  $('#logout-btn').addEventListener('click', () => {
+    void performLogout();
   });
 
   $('#auth-form').addEventListener('submit', async (e) => {
