@@ -684,8 +684,8 @@ export function serviceDetailView(D, sv) {
         <div class="detail-media hero-illustration-wrap">${mediaBlock({ img: sv.img || '/assets/brand/hero-platform.svg', title: sv.title }, 'detail-media-inner', sv.title, true)}</div>
         ${
           matchedPlans.length
-            ? `<div class="editor-card">
-                <h2 style="font-size:1.12rem;margin-bottom:10px">Gói dịch vụ phù hợp</h2>
+            ? `<div class="detail-sidebar-card">
+                <h2>Gói dịch vụ phù hợp</h2>
                 <div class="related-plan-list">
                   ${matchedPlans
                     .map(
@@ -704,9 +704,9 @@ export function serviceDetailView(D, sv) {
         }
         ${
           otherServices.length
-            ? `<div class="editor-card">
-                <h2 style="font-size:1.12rem;margin-bottom:10px">Dịch vụ cùng nhóm</h2>
-                <ul class="footer-list">
+            ? `<div class="detail-sidebar-card">
+                <h2>Dịch vụ cùng nhóm</h2>
+                <ul class="related-link-list">
                   ${otherServices.map((o) => `<li><a href="/services/${esc(o.id)}">${esc(o.title)} ${icons.arrowRight(13)}</a></li>`).join('')}
                 </ul>
               </div>`
@@ -739,10 +739,10 @@ export function servicesPageView(D) {
           <div class="faq-list">
             ${items
               .map(
-                (i, iIdx) => `<details class="faq-item service-accordion">
+                (i) => `<details class="service-accordion">
                   <summary>
-                    <span class="service-acc-title">
-                      <strong>${esc(i.title)}</strong>
+                    <span class="service-acc-head">
+                      <strong class="service-acc-title">${esc(i.title)}</strong>
                       <span class="service-acc-sub">${esc(i.desc)}</span>
                     </span>
                   </summary>

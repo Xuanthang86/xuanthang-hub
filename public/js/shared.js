@@ -219,10 +219,10 @@ export const DEFAULT_BRAND = {
   primaryHoverColor: '#0875CE',
   cyanColor: '#12A6C7',
   darkColor: '#123F61',
-  headerStartColor: '#0B6EC2',
-  headerEndColor: '#0A7C93',
-  footerStartColor: '#103A59',
-  footerEndColor: '#0C6275',
+  headerStartColor: '#17618F',
+  headerEndColor: '#287889',
+  footerStartColor: '#183F5B',
+  footerEndColor: '#285B6D',
 };
 
 export function isValidHexColor(raw) {
