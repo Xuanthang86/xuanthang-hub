@@ -96,7 +96,7 @@ export function projectCard(p, compact = false) {
       ${modPreview.length ? `<ul class="card-fit-list">${modPreview.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
       <div class="card-actions">
         <a class="text-link" href="/p/${esc(p.id)}">Xem chi tiết ${icons.arrowRight(14)}</a>
-        ${!compact && demo ? `<a class="btn btn-sm btn-outline" href="${esc(demo)}" target="_blank" rel="noopener noreferrer">Xem demo ${icons.external(14)}</a>` : ''}
+        ${!compact && demo ? `<a class="btn btn-sm btn-outline" href="${esc(demo)}" target="_blank" rel="noopener noreferrer">Xem website ${icons.external(14)}</a>` : ''}
       </div>
     </div>
   </article>`;
@@ -286,7 +286,7 @@ export function processBlock(D, summaryOnly = false) {
 }
 
 function renderPlanCard(x, summaryOnly = false) {
-  const highlights = splitLines(x.features).slice(0, summaryOnly ? 3 : 4);
+  const highlights = splitLines(x.features).slice(0, summaryOnly ? 4 : 6);
   const shortDesc = String(x.desc || '').trim();
   const planUrl = `/plans/${esc(x.id || '')}`;
 
@@ -311,9 +311,11 @@ export function planDetailView(D, plan) {
   const highlights = splitLines(plan.features);
 
   return `<nav class="breadcrumb" aria-label="Đường dẫn">
-      <a href="/">Trang chủ</a> <span aria-hidden="true">/</span>
-      <a href="/services#plans">Dịch vụ &amp; Báo giá</a> <span aria-hidden="true">/</span>
-      <span>Gói ${esc(plan.name)}</span>
+      <a href="/">Trang chủ</a>
+      <span class="breadcrumb-sep" aria-hidden="true">›</span>
+      <a href="/services#plans">Dịch vụ &amp; Báo giá</a>
+      <span class="breadcrumb-sep" aria-hidden="true">›</span>
+      <span class="breadcrumb-current" aria-current="page">Gói ${esc(plan.name)}</span>
     </nav>
     <div class="plan-detail-grid">
       <div class="plan-detail-panel">
@@ -387,12 +389,6 @@ export function planDetailView(D, plan) {
             : ''
         }
       </div>
-    </div>
-    <div class="cost-note content-copy">
-      <strong>Phân loại chi phí vận hành minh bạch:</strong>
-      (1) <em>Bắt buộc</em>: tên miền riêng hàng năm và chi phí thiết kế/phát triển theo phạm vi thống nhất.
-      (2) <em>Theo mức sử dụng</em>: hạ tầng Cloudflare Pages, Functions, D1 có gói miễn phí phù hợp quy mô nhỏ; hạn mức có thể thay đổi và phát sinh phí khi lưu lượng vượt giới hạn.
-      (3) <em>Tùy chọn</em>: API AI (Gemini/OpenAI/Claude), dịch vụ lưu trữ media lớn (R2/ImageKit), email chuyên nghiệp hoặc gói bảo trì sau bàn giao.
     </div>
     ${ctaBand()}`;
 }
@@ -469,12 +465,6 @@ export function plansSection(D, compactHeader = false, showCompare = compactHead
     }
     <div class="plans-grid">${plans.map((x) => renderPlanCard(x, false)).join('')}</div>
     ${showCompare ? planCompareTable(plans) : ''}
-    <div class="cost-note content-copy">
-      <strong>Phân loại chi phí vận hành minh bạch:</strong>
-      (1) <em>Bắt buộc</em>: tên miền riêng hàng năm và chi phí thiết kế/phát triển theo phạm vi thống nhất.
-      (2) <em>Theo mức sử dụng</em>: hạ tầng Cloudflare Pages, Functions, D1 có gói miễn phí phù hợp quy mô nhỏ; hạn mức có thể thay đổi và phát sinh phí khi lưu lượng vượt giới hạn.
-      (3) <em>Tùy chọn</em>: API AI (Gemini/OpenAI/Claude), dịch vụ lưu trữ media lớn (R2/ImageKit), email chuyên nghiệp hoặc gói bảo trì sau bàn giao.
-    </div>
   </section>`;
 }
 
@@ -509,13 +499,13 @@ export function notFoundView() {
 
 export function ctaBand() {
   return `<section class="cta-band" aria-label="Kêu gọi tư vấn">
-    <div>
+    <div class="cta-band-copy">
       <h2>Bạn đang cần xây dựng website hoặc nâng cấp hệ thống hiện tại?</h2>
       <p>Hãy gửi nhu cầu để được tư vấn phạm vi chức năng, gói triển khai và phương án phù hợp với ngân sách thực tế.</p>
     </div>
-    <div class="hero-actions">
+    <div class="cta-band-actions">
       <a class="btn btn-nav-cta btn-lg" href="/contact">Nhận tư vấn xây dựng website ${icons.arrowRight(16)}</a>
-      <a class="btn btn-ghost-dark btn-lg" href="/plans">Xem bảng giá</a>
+      <a class="btn btn-ghost-dark btn-lg" href="/services#plans">Xem bảng giá</a>
     </div>
   </section>`;
 }
@@ -523,7 +513,7 @@ export function ctaBand() {
 export function homeView(D) {
   const h = D.home || {};
   const s = D.settings || {};
-  const maxHomeProjects = Math.min(6, Math.max(1, Number(h.maxHomeProjects) || 3));
+  const maxHomeProjects = Math.min(8, Math.max(1, Number(h.maxHomeProjects) || 4));
   const refProjects = sortedProjects(D).slice(0, maxHomeProjects);
   const visibleMap = new Map((h.sections || []).map((sec) => [sec.id, sec.visible !== false]));
   const isShown = (id) => (visibleMap.has(id) ? visibleMap.get(id) : true);
@@ -620,9 +610,11 @@ export function projectDetailView(D, p) {
   const demo = safeHref(p.demo);
   const mods = (p.mods || []).map((m) => `<li>${esc(m)}</li>`).join('');
   return `<nav class="breadcrumb" aria-label="Đường dẫn">
-      <a href="/">Trang chủ</a> <span aria-hidden="true">/</span>
-      <a href="/solutions#reference-projects">Giải pháp &amp; Dự án</a> <span aria-hidden="true">/</span>
-      <span>${esc(p.title)}</span>
+      <a href="/">Trang chủ</a>
+      <span class="breadcrumb-sep" aria-hidden="true">›</span>
+      <a href="/solutions#reference-projects">Giải pháp &amp; Dự án</a>
+      <span class="breadcrumb-sep" aria-hidden="true">›</span>
+      <span class="breadcrumb-current" aria-current="page">${esc(p.title)}</span>
     </nav>
     <div class="detail-grid">
       <div>${mediaBlock(p, 'detail-media', p.title, true)}</div>
@@ -645,7 +637,7 @@ export function projectDetailView(D, p) {
           </li>
         </ul>
         <div class="detail-actions">
-          ${demo ? `<a class="btn btn-primary" href="${esc(demo)}" target="_blank" rel="noopener noreferrer">Xem website demo ${icons.external(15)}</a>` : ''}
+          ${demo ? `<a class="btn btn-primary" href="${esc(demo)}" target="_blank" rel="noopener noreferrer">Xem website ${icons.external(15)}</a>` : ''}
           <a class="btn btn-outline" href="/contact/project-${esc(p.id)}">Tư vấn xây dựng website tương tự</a>
         </div>
       </div>
@@ -659,9 +651,11 @@ export function solutionsPageView(D, slug, activeGroup = '', searchQuery = '') {
     const s = list.find((x) => x.id === slug);
     if (s) {
       return `<nav class="breadcrumb" aria-label="Đường dẫn">
-          <a href="/">Trang chủ</a> <span aria-hidden="true">/</span>
-          <a href="/solutions">Giải pháp &amp; Dự án</a> <span aria-hidden="true">/</span>
-          <span>${esc(s.title)}</span>
+          <a href="/">Trang chủ</a>
+          <span class="breadcrumb-sep" aria-hidden="true">›</span>
+          <a href="/solutions">Giải pháp &amp; Dự án</a>
+          <span class="breadcrumb-sep" aria-hidden="true">›</span>
+          <span class="breadcrumb-current" aria-current="page">${esc(s.title)}</span>
         </nav>
         <div class="detail-grid">
           <div>${mediaBlock(s, 'detail-media', s.title, true)}</div>
@@ -734,9 +728,11 @@ export function serviceDetailView(D, sv) {
   const otherServices = sortedServices(D).filter((x) => x.group === sv.group && x.id !== sv.id).slice(0, 4);
 
   return `<nav class="breadcrumb" aria-label="Đường dẫn">
-      <a href="/">Trang chủ</a> <span aria-hidden="true">/</span>
-      <a href="/services">Dịch vụ</a> <span aria-hidden="true">/</span>
-      <span>${esc(sv.title)}</span>
+      <a href="/">Trang chủ</a>
+      <span class="breadcrumb-sep" aria-hidden="true">›</span>
+      <a href="/services">Dịch vụ &amp; Báo giá</a>
+      <span class="breadcrumb-sep" aria-hidden="true">›</span>
+      <span class="breadcrumb-current" aria-current="page">${esc(sv.title)}</span>
     </nav>
     <div class="detail-grid">
       <div class="detail-panel service-detail-content">
@@ -875,9 +871,11 @@ export function blogView(D, slug, activeBlogCat) {
       return {
         post,
         html: `<nav class="breadcrumb" aria-label="Đường dẫn">
-            <a href="/">Trang chủ</a> <span aria-hidden="true">/</span>
-            <a href="/blog">Kiến thức</a> <span aria-hidden="true">/</span>
-            <span>${esc(post.title)}</span>
+            <a href="/">Trang chủ</a>
+            <span class="breadcrumb-sep" aria-hidden="true">›</span>
+            <a href="/blog">Kiến thức</a>
+            <span class="breadcrumb-sep" aria-hidden="true">›</span>
+            <span class="breadcrumb-current" aria-current="page">${esc(post.title)}</span>
           </nav>
           <article class="article-body">
             ${post.img ? `<div class="article-cover">${mediaBlock({ img: post.img, title: post.title }, 'detail-media', post.title, true)}</div>` : ''}
@@ -1047,9 +1045,9 @@ export function contactView(D, target) {
               <input id="lead-email" name="email" type="email" maxlength="160" placeholder="email@domain.com" autocomplete="email">
             </div>
           </div>
-          <fieldset class="field" style="border:0;padding:0;margin:0">
-            <legend style="font-size:0.89rem;font-weight:600;color:var(--primary-dark);margin-bottom:6px">Bạn là</legend>
-            <div class="choice-grid">
+          <fieldset class="contact-fieldset">
+            <legend class="fieldset-legend">Bạn là</legend>
+            <div class="choice-grid choice-grid-4">
               ${customerTypes
                 .map(
                   (ct) => `<label class="choice-card">
@@ -1072,12 +1070,12 @@ export function contactView(D, target) {
               <input id="lead-industry" name="industry" type="text" maxlength="120" placeholder="Ví dụ: Bán lẻ, dịch vụ, du lịch">
             </div>
           </div>
-          <fieldset class="field" style="border:0;padding:0;margin:0">
-            <legend style="font-size:0.89rem;font-weight:600;color:var(--primary-dark);margin-bottom:6px">Ngân sách dự kiến (không bắt buộc)</legend>
-            <div class="choice-grid-compact">
+          <fieldset class="contact-fieldset">
+            <legend class="fieldset-legend">Ngân sách dự kiến (không bắt buộc)</legend>
+            <div class="choice-grid choice-grid-5">
               ${budgets
                 .map(
-                  (b) => `<label class="choice-chip">
+                  (b) => `<label class="choice-card">
                     <input type="radio" name="budget" value="${esc(b.value)}">
                     <span>${esc(b.label)}</span>
                   </label>`
@@ -1185,12 +1183,10 @@ export function renderFooterHtml(D) {
                 ${s.phone ? `<li><a href="tel:${esc(String(s.phone).replace(/[^+\d]/g, ''))}">${icons.phone(14)} ${esc(s.phone)}</a></li>` : ''}
                 ${zaloHref ? `<li><a href="${esc(zaloHref)}" target="_blank" rel="noopener noreferrer">Zalo (${esc(s.zalo)}) ${icons.external(13)}</a></li>` : ''}
                 ${fbHref ? `<li><a href="${esc(fbHref)}" target="_blank" rel="noopener noreferrer">Facebook ${icons.external(13)}</a></li>` : ''}
-                <li><button type="button" class="footer-link-btn" id="privacy-prefs-btn">Tùy chọn thống kê</button></li>
               </ul>`
             : `<p class="footer-contact-note">Gửi yêu cầu trực tiếp qua biểu mẫu để nhận phản hồi tư vấn.</p>
                <div class="footer-cta-row">
                  <a class="btn btn-primary btn-sm" href="/contact">Nhận tư vấn</a>
-                 <button type="button" class="footer-link-btn" id="privacy-prefs-btn">Tùy chọn thống kê</button>
                </div>`
         }
       </div>

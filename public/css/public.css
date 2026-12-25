@@ -64,11 +64,21 @@
 }
 
 .page-intro {
-  margin-bottom: 34px;
-  padding: 28px 30px;
+  margin-bottom: 28px;
+  padding: 24px 28px;
   background: linear-gradient(135deg, #ffffff 0%, #edf6fc 72%, #edf8f8 100%);
   border-radius: var(--radius-lg);
   max-width: none;
+}
+
+.page-intro h1 {
+  font-size: clamp(1.42rem, 2.05vw, 1.9rem);
+  margin-bottom: 8px;
+}
+
+.page-intro p {
+  margin: 0;
+  font-size: 0.96rem;
 }
 
 /* Hero Section - Calm Soft Tech Blue Canvas */
@@ -311,13 +321,13 @@
 /* Reference Projects Grid */
 .projects-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 22px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
 }
 
 .projects-grid-3 {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 20px;
 }
 
@@ -563,19 +573,40 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 11px 14px;
+  gap: 12px;
+  padding: 13px 16px;
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg);
-  font-size: 0.89rem;
+  font-size: 0.92rem;
   font-weight: 600;
   color: var(--primary-dark);
   text-decoration: none;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.related-plan-item strong {
+  display: block;
+  color: var(--primary-dark);
+  font-size: 0.94rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.related-plan-item .field-hint {
+  margin-top: 2px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ink-muted);
 }
 
 .related-plan-item:hover {
   background: var(--light-blue);
+  border-color: var(--primary);
+  color: var(--primary-hover);
+}
+
+.related-plan-item:hover strong {
   color: var(--primary-hover);
 }
 
@@ -613,12 +644,12 @@
 /* Solutions Grid */
 .solutions-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 20px;
 }
 
 .solutions-grid-wide {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .solution-card {
@@ -771,7 +802,7 @@
 
 .services-card-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 20px;
 }
 
@@ -838,7 +869,13 @@
   flex-wrap: wrap;
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 1199px) {
+  .services-card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
   .services-card-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -975,17 +1012,7 @@
   margin: 12px 0 18px;
 }
 
-.cost-note {
-  width: 100%;
-  max-width: none;
-  margin-top: 24px;
-  padding: 20px 24px;
-  background: #edf6fc;
-  border-radius: var(--radius);
-  font-size: 0.92rem;
-  line-height: 1.78;
-  color: var(--primary-dark);
-}
+
 
 /* Process Timeline - clean padded cards */
 .process-grid {
@@ -1045,10 +1072,10 @@
   margin: 0;
 }
 
-/* Blog / Knowledge */
+/* Blog / Knowledge — 2 columns x 2 rows on laptop/desktop & tablet */
 .posts-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 22px;
 }
 
@@ -1145,7 +1172,7 @@
 
 .contact-info-card h1 {
   color: var(--primary-dark);
-  font-size: clamp(1.6rem, 2.6vw, 2.15rem);
+  font-size: clamp(1.38rem, 1.95vw, 1.8rem);
 }
 
 .contact-info-card p {
@@ -1222,50 +1249,77 @@
   padding-top: 26px;
 }
 
-/* CTA Band - harmonized with calm Navy → Teal header & footer */
+/* CTA Band - clean balanced 2-column banner */
 .cta-band {
-  margin-top: 44px;
+  margin-top: 40px;
   margin-bottom: 0;
-  padding: 36px 40px;
+  padding: 32px 36px;
   border-radius: var(--radius-lg);
   background: linear-gradient(120deg, var(--header-start) 0%, var(--header-end) 100%);
   color: #fff;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  flex-wrap: wrap;
+  gap: 24px 36px;
   box-shadow: 0 12px 28px rgba(23, 97, 143, 0.16);
+}
+
+.cta-band-copy {
+  min-width: 0;
 }
 
 .cta-band h2 {
   color: #fff;
-  margin-bottom: 6px;
+  font-size: clamp(1.22rem, 1.8vw, 1.56rem);
+  line-height: 1.3;
+  margin: 0 0 8px;
+  text-wrap: balance;
 }
 
 .cta-band p {
-  color: rgba(255, 255, 255, 0.92);
+  color: rgba(255, 255, 255, 0.94);
   margin: 0;
-  max-width: 56ch;
+  max-width: 60ch;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.cta-band-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 
 /* Responsive */
+@media (max-width: 1199px) {
+  .projects-grid,
+  .projects-grid-3,
+  .solutions-grid,
+  .solutions-grid-wide,
+  .service-group-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 1080px) {
   .cap-grid,
   .cap-grid-compact,
   .plans-grid,
   .process-grid,
-  .process-grid-summary,
-  .projects-grid,
-  .projects-grid-3 {
+  .process-grid-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .solutions-grid,
-  .solutions-grid-wide,
-  .service-group-grid,
-  .posts-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .cta-band {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .cta-band-actions {
+    flex-wrap: wrap;
   }
 
   .hero {
@@ -1280,6 +1334,16 @@
 
   .hero-img-wrap.is-main {
     min-height: 240px;
+  }
+}
+
+@media (max-width: 960px) {
+  .projects-grid,
+  .projects-grid-3,
+  .solutions-grid,
+  .solutions-grid-wide,
+  .service-group-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -1380,7 +1444,8 @@
 }
 .hero h1 {
   color: #0c3d66;
-  letter-spacing: -.035em;
+  font-size: clamp(1.68rem, 2.5vw, 2.28rem);
+  letter-spacing: -.028em;
 }
 .hero-kicker {
   background: #dff3ff;
@@ -1436,9 +1501,7 @@
   background: linear-gradient(145deg, #087fe5, #087eaa);
   box-shadow: 0 5px 12px rgba(8, 107, 177, .22);
 }
-.cost-note {
-  background: linear-gradient(110deg, #e7f4ff, #e5f8f8);
-}
+
 .cta-band {
   background:
     radial-gradient(circle at 90% 10%, rgba(255,255,255,.16), transparent 30%),

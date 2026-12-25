@@ -1,5 +1,5 @@
 import { DEFAULT_BRAND, apiFetch, applyBrandTheme, loadSiteData, safeHref, validateLeadInput } from '../shared.js';
-import { initAnalytics, openPrivacyBar, trackCta, trackFormStart, trackFormSubmit, trackPageView } from './analytics.js';
+import { trackCta, trackFormStart, trackFormSubmit, trackPageView } from './analytics.js';
 import { updateSeo } from './seo.js';
 import {
   aboutView,
@@ -51,7 +51,8 @@ function wireImageFallbacks() {
 
 function getBreakpoint() {
   const w = window.innerWidth;
-  if (w >= 1081) return 'desktop';
+  if (w >= 1200) return 'wide';
+  if (w >= 961) return 'desktop';
   if (w >= 641) return 'tablet';
   return 'mobile';
 }
@@ -59,10 +60,18 @@ function getBreakpoint() {
 function getPageSize(kind) {
   const bp = getBreakpoint();
   if (kind === 'solutions') {
+    if (bp === 'wide') return 8;
     if (bp === 'desktop') return 6;
     if (bp === 'tablet') return 4;
     return 3;
   }
+  if (kind === 'blog') {
+    // 2 columns x 2 rows on laptop/PC & tablet
+    if (bp === 'mobile') return 2;
+    return 4;
+  }
+  // projects
+  if (bp === 'wide') return 4;
   if (bp === 'desktop') return 3;
   return 2;
 }
@@ -219,18 +228,22 @@ function parseRoute() {
 }
 
 let navTimer = null;
+let navClearTimer = null;
 function triggerPageTransition() {
   const bar = $('#nav-progress');
   const appEl = $('#app');
   if (bar) {
     if (navTimer) clearTimeout(navTimer);
+    if (navClearTimer) clearTimeout(navClearTimer);
     bar.classList.remove('is-done');
+    bar.classList.remove('is-running');
+    void bar.offsetWidth;
     bar.classList.add('is-running');
     navTimer = setTimeout(() => {
       bar.classList.remove('is-running');
       bar.classList.add('is-done');
-      setTimeout(() => bar.classList.remove('is-done'), 320);
-    }, 180);
+      navClearTimer = setTimeout(() => bar.classList.remove('is-done'), 380);
+    }, 220);
   }
   if (appEl) {
     appEl.classList.remove('is-entering');
@@ -279,7 +292,7 @@ function render(animate = false) {
         path: `/p/${p.id}`,
         breadcrumbs: [
           { name: 'Trang chủ', path: '/' },
-          { name: 'Dự án tham khảo', path: '/products' },
+          { name: 'Giải pháp & Dự án', path: '/solutions#reference-projects' },
           { name: p.title, path: `/p/${p.id}` },
         ],
       });
@@ -314,7 +327,7 @@ function render(animate = false) {
         path: `/services/${sv.id}`,
         breadcrumbs: [
           { name: 'Trang chủ', path: '/' },
-          { name: 'Dịch vụ', path: '/services' },
+          { name: 'Dịch vụ & Báo giá', path: '/services' },
           { name: sv.title, path: `/services/${sv.id}` },
         ],
       });
@@ -329,7 +342,7 @@ function render(animate = false) {
         path: '/services',
         breadcrumbs: [
           { name: 'Trang chủ', path: '/' },
-          { name: 'Dịch vụ', path: '/services' },
+          { name: 'Dịch vụ & Báo giá', path: '/services' },
         ],
       });
     }
@@ -344,7 +357,7 @@ function render(animate = false) {
         path: `/plans/${plan.id}`,
         breadcrumbs: [
           { name: 'Trang chủ', path: '/' },
-          { name: 'Bảng giá', path: '/plans' },
+          { name: 'Dịch vụ & Báo giá', path: '/services#plans' },
           { name: `Gói ${plan.name}`, path: `/plans/${plan.id}` },
         ],
       });
@@ -566,13 +579,6 @@ function isSpaHref(href) {
 }
 
 function handleGlobalClick(e) {
-  const prefBtn = e.target.closest('#privacy-prefs-btn');
-  if (prefBtn) {
-    e.preventDefault();
-    openPrivacyBar(true);
-    return;
-  }
-
   const link = e.target.closest('a[href]');
   if (!link) return;
   const rawHref = link.getAttribute('href') || '';
@@ -640,11 +646,7 @@ async function init() {
     }
     if (brandEl) brandEl.setAttribute('aria-label', `${brandName} - Trang chủ`);
     $('#foot').innerHTML = renderFooterHtml(D);
-    render();
-    initAnalytics(() => {
-      const cur = parseRoute();
-      trackPageView(cur.pathname, cur.route, cur.id, '');
-    });
+    render(true);
   } catch {
     $('#app').innerHTML = '<div class="empty-state"><h2>Chưa tải được dữ liệu</h2><p>Vui lòng tải lại trang sau ít phút.</p></div>';
   }

@@ -60,7 +60,12 @@
   </header>
 
   <main id="app" class="container site-main" tabindex="-1">
-    <div class="loading-state">Đang tải nội dung…</div>
+    <div class="page-loader" role="status" aria-live="polite" aria-label="Đang tải nội dung">
+      <div class="loader-orbit">
+        <span class="loader-ring" aria-hidden="true"></span>
+        <img class="loader-logo" src="/assets/brand/logo-mach-so-mark.png" alt="MẠCH SỐ" width="52" height="52">
+      </div>
+    </div>
   </main>
 
   <footer class="site-footer" id="foot"></footer>

@@ -35,12 +35,18 @@ const mediaStore = [
   { id: 2, url: '/assets/dadexplore.jpg', name: 'DAD Explore – Du lịch minh họa', category: 'Dự án', alt: 'DAD Explore', mime: 'image/jpeg', size: 0, created_by: 'system', created: '2026-12-24 00:00:00' },
   { id: 3, url: '/assets/autopost.jpg', name: 'Autopost – Marketing minh họa', category: 'Dự án', alt: 'Autopost', mime: 'image/jpeg', size: 0, created_by: 'system', created: '2026-12-24 00:00:00' },
   { id: 4, url: '/assets/webdulich.jpg', name: 'Wanderer’s Journeys minh họa', category: 'Dự án', alt: 'Wanderer’s Journeys', mime: 'image/jpeg', size: 0, created_by: 'system', created: '2026-12-24 00:00:00' },
+  { id: 5, url: '/assets/solutions/retail-store.jpg', name: 'Giải pháp cửa hàng bán lẻ', category: 'Giải pháp', alt: 'Website cho cửa hàng bán lẻ', mime: 'image/jpeg', size: 0, created_by: 'system', created: '2026-12-24 00:00:00' },
+  { id: 6, url: '/assets/solutions/corporate-web.jpg', name: 'Giải pháp website doanh nghiệp', category: 'Giải pháp', alt: 'Website cho doanh nghiệp', mime: 'image/jpeg', size: 0, created_by: 'system', created: '2026-12-24 00:00:00' },
+  { id: 7, url: '/assets/solutions/service-booking.jpg', name: 'Giải pháp website dịch vụ', category: 'Giải pháp', alt: 'Website dịch vụ', mime: 'image/jpeg', size: 0, created_by: 'system', created: '2026-12-24 00:00:00' },
+  { id: 8, url: '/assets/solutions/crm-dashboard.jpg', name: 'Giải pháp CMS / CRM nội bộ', category: 'Giải pháp', alt: 'Hệ thống quản lý nội bộ CMS CRM', mime: 'image/jpeg', size: 0, created_by: 'system', created: '2026-12-24 00:00:00' },
+  { id: 9, url: '/assets/solutions/custom-digital.jpg', name: 'Giải pháp số theo yêu cầu', category: 'Giải pháp', alt: 'Giải pháp số theo yêu cầu', mime: 'image/jpeg', size: 0, created_by: 'system', created: '2026-12-24 00:00:00' },
+  { id: 10, url: '/assets/blog/web-foundation.jpg', name: 'Bài viết nền tảng website', category: 'Kiến thức', alt: 'Nền tảng chức năng website', mime: 'image/jpeg', size: 0, created_by: 'system', created: '2026-12-24 00:00:00' },
 ];
 const usersStore = [];
 const sessionsStore = new Map(); // tokenHash -> { userId, expiresAt, ip, ua, created }
 const auditStore = [];
 const analyticsEventsStore = [];
-let seq = { lead: 1, note: 1, hist: 1, media: 5, user: 1, audit: 1, analytics: 1 };
+let seq = { lead: 1, note: 1, hist: 1, media: 11, user: 1, audit: 1, analytics: 1 };
 
 const nowStr = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
 const sha256Hex = (data) => createHash('sha256').update(data).digest('hex');
@@ -814,6 +820,10 @@ app.use('/admin', (req, res, next) => {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.setHeader('Cache-Control', 'no-store');
   next();
+});
+
+app.get(['/admin', '/admin/'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 });
 
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));

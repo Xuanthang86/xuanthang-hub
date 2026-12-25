@@ -54,24 +54,24 @@ h4 {
 }
 
 h1 {
-  font-size: clamp(1.95rem, 3.6vw, 2.95rem);
+  font-size: clamp(1.52rem, 2.35vw, 2.15rem);
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.022em;
 }
 
 h2 {
-  font-size: clamp(1.4rem, 2.4vw, 1.95rem);
+  font-size: clamp(1.22rem, 1.8vw, 1.58rem);
   font-weight: 700;
-  letter-spacing: -0.018em;
+  letter-spacing: -0.016em;
 }
 
 h3 {
-  font-size: 1.12rem;
+  font-size: 1.03rem;
   font-weight: 700;
 }
 
 h4 {
-  font-size: 0.98rem;
+  font-size: 0.94rem;
   font-weight: 700;
 }
 
@@ -114,10 +114,7 @@ p {
 .detail-callout,
 .detail-callout p,
 .faq-answer,
-.cost-note,
-.cta-band p,
-.contact-info-card p,
-.privacy-bar p {
+.contact-info-card p {
   text-align: justify;
   text-align-last: start;
   text-justify: inter-word;
@@ -137,22 +134,75 @@ p {
   left: 0;
   height: 3px;
   width: 0;
-  background: linear-gradient(90deg, #ffad55, #80dcf2, #087fe5);
+  background: linear-gradient(90deg, #ffad55, #62c8f4, #087fe5);
+  box-shadow: 0 1px 8px rgba(8, 127, 229, 0.35);
   z-index: 250;
   pointer-events: none;
   opacity: 0;
-  transition: width 0.28s ease, opacity 0.2s ease;
+  transition: width 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
 }
 
 .nav-progress.is-running {
   opacity: 1;
-  width: 78%;
+  width: 82%;
 }
 
 .nav-progress.is-done {
   opacity: 0;
   width: 100%;
-  transition: width 0.14s ease, opacity 0.24s ease 0.08s;
+  transition: width 0.16s ease, opacity 0.28s ease 0.1s;
+}
+
+/* Centered Brand Logo Ring Loader */
+.page-loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56vh;
+  padding: 40px 16px;
+}
+
+.loader-orbit {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 96px;
+}
+
+.loader-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid rgba(8, 127, 229, 0.16);
+  border-top-color: #087fe5;
+  border-right-color: #00a6c7;
+  animation: logoSpin 0.85s linear infinite;
+}
+
+.loader-logo {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  animation: logoPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes logoSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes logoPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
 }
 
 @keyframes pageEnter {
@@ -167,7 +217,7 @@ p {
 }
 
 .site-main.is-entering {
-  animation: pageEnter 0.28s ease both;
+  animation: pageEnter 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @media (max-width: 600px) {
@@ -192,10 +242,7 @@ p {
   .detail-callout,
   .detail-callout p,
   .faq-answer,
-  .cost-note,
-  .cta-band p,
-  .contact-info-card p,
-  .privacy-bar p {
+  .contact-info-card p {
     text-align: justify;
     text-align-last: start;
     text-justify: inter-word;
@@ -227,7 +274,7 @@ p {
   width: 100%;
   max-width: var(--container);
   margin-inline: auto;
-  padding-inline: 20px;
+  padding-inline: clamp(16px, 2.5vw, 36px);
 }
 
 .skip-link {

@@ -1,40 +1,15 @@
 import { apiFetch, sanitizeAnalyticsPath } from '../shared.js';
 
-const CONSENT_KEY = 'ms_analytics_consent';
 const SESSION_KEY = 'ms_analytics_sid';
 const LANDING_KEY = 'ms_analytics_landed';
 
 let recentSent = new Map();
-let barNode = null;
-let onGrantCallback = null;
 
 function isDntEnabled() {
   try {
     return navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.msDoNotTrack === '1';
   } catch {
     return false;
-  }
-}
-
-export function getAnalyticsConsent() {
-  if (isDntEnabled()) return 'essential';
-  try {
-    const val = localStorage.getItem(CONSENT_KEY);
-    return val === 'granted' || val === 'essential' ? val : null;
-  } catch {
-    return null;
-  }
-}
-
-function setAnalyticsConsent(value) {
-  try {
-    localStorage.setItem(CONSENT_KEY, value);
-    if (value !== 'granted') {
-      sessionStorage.removeItem(SESSION_KEY);
-      sessionStorage.removeItem(LANDING_KEY);
-    }
-  } catch {
-    // ignore storage quota / privacy mode errors
   }
 }
 
@@ -67,7 +42,7 @@ function consumeIsLanding() {
 }
 
 export function trackEvent(eventType, path = window.location.pathname, label = '') {
-  if (getAnalyticsConsent() !== 'granted') return;
+  if (isDntEnabled()) return;
   const cleanPath = sanitizeAnalyticsPath(path);
   if (!cleanPath) return;
   const cleanLabel = String(label || '').trim().slice(0, 100);
@@ -115,65 +90,4 @@ export function trackFormStart(path = window.location.pathname) {
 
 export function trackFormSubmit(pick = '', path = window.location.pathname) {
   trackEvent('form_submit', path, pick || 'Tư vấn chung');
-}
-
-function closeBar() {
-  if (barNode) {
-    barNode.remove();
-    barNode = null;
-  }
-}
-
-export function openPrivacyBar(force = false) {
-  if (barNode) return;
-  if (!force && getAnalyticsConsent() !== null) return;
-
-  const node = document.createElement('aside');
-  node.className = 'privacy-bar';
-  node.setAttribute('role', 'region');
-  node.setAttribute('aria-label', 'Tùy chọn thống kê truy cập ẩn danh');
-
-  const p = document.createElement('p');
-  p.textContent =
-    'Website sử dụng thống kê nội bộ ẩn danh (không lưu IP gốc, không cookie quảng cáo, không chia sẻ bên thứ ba) để cải thiện nội dung. Bạn có thể chọn chỉ dùng thiết yếu.';
-
-  const actions = document.createElement('div');
-  actions.className = 'privacy-bar-actions';
-
-  const acceptBtn = document.createElement('button');
-  acceptBtn.type = 'button';
-  acceptBtn.className = 'btn btn-primary btn-sm';
-  acceptBtn.textContent = 'Chấp nhận thống kê ẩn danh';
-  acceptBtn.addEventListener('click', () => {
-    setAnalyticsConsent('granted');
-    closeBar();
-    if (typeof onGrantCallback === 'function') onGrantCallback();
-  });
-
-  const essentialBtn = document.createElement('button');
-  essentialBtn.type = 'button';
-  essentialBtn.className = 'btn btn-outline btn-sm';
-  essentialBtn.textContent = 'Chỉ dùng thiết yếu';
-  essentialBtn.addEventListener('click', () => {
-    setAnalyticsConsent('essential');
-    closeBar();
-  });
-
-  const policyLink = document.createElement('a');
-  policyLink.href = '/legal';
-  policyLink.className = 'text-link';
-  policyLink.style.fontSize = '0.82rem';
-  policyLink.textContent = 'Chính sách';
-
-  actions.append(acceptBtn, essentialBtn, policyLink);
-  node.append(p, actions);
-  document.body.appendChild(node);
-  barNode = node;
-}
-
-export function initAnalytics(onGranted) {
-  onGrantCallback = onGranted;
-  if (getAnalyticsConsent() === null && !isDntEnabled()) {
-    openPrivacyBar(false);
-  }
 }

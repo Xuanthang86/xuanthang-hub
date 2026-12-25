@@ -1,24 +1,7 @@
-/admin /admin.html 200
-/admin/ /admin.html 200
-/products /index.html 200
-/products/ /index.html 200
-/p/* /index.html 200
-/solutions /index.html 200
-/solutions/ /index.html 200
-/solutions/* /index.html 200
-/services /index.html 200
-/services/ /index.html 200
-/services/* /index.html 200
-/plans /index.html 200
-/plans/ /index.html 200
-/plans/* /index.html 200
-/blog /index.html 200
-/blog/ /index.html 200
-/blog/* /index.html 200
-/about /index.html 200
-/about/ /index.html 200
-/contact /index.html 200
-/contact/ /index.html 200
-/contact/* /index.html 200
-/legal /index.html 200
-/legal/ /index.html 200
+# Cloudflare Pages handles:
+# - Clean URLs (/admin -> /admin.html) automatically without 200 rewrite loops.
+# - SPA fallback (/services, /solutions, /blog, /about, /contact, /plans, /products, /legal, /p/*)
+#   automatically by serving /index.html when no 404.html exists.
+#
+# Do NOT add "/admin /admin.html 200" here: combining Pretty URLs with a 200 rewrite
+# to a .html file causes an infinite 308 redirect loop (ERR_TOO_MANY_REDIRECTS) on Cloudflare Pages.
