@@ -114,6 +114,33 @@
   display: none;
 }
 
+.admin-home-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.admin-home-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+  border-color: #ffffff;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.admin-home-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
 .admin-header-logout {
   background: rgba(255, 255, 255, 0.94);
   color: var(--primary-dark);
@@ -159,6 +186,10 @@
     gap: 8px;
   }
 
+  .admin-home-btn {
+    display: inline-flex;
+  }
+
   .admin-account-btn {
     width: 36px;
     height: 36px;
@@ -174,8 +205,8 @@
 
 @media (max-width: 480px) {
   .admin-brand-logo {
-    height: 36px;
-    max-width: 162px;
+    height: 34px;
+    max-width: 140px;
   }
 
   .admin-brand-title {
