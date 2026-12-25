@@ -22,7 +22,7 @@ import {
   validateMediaInput,
 } from '../_lib/validation';
 
-interface Env {
+export interface Env {
   DB: D1Database;
   SESSION_SECRET?: string;
   ADMIN_SALT?: string;
@@ -504,11 +504,11 @@ function buildAnalyticsReport(
   };
 }
 
-export const onRequest: PagesFunction<Env> = async ({
-  request: req,
-  env,
-  waitUntil,
-}) => {
+export async function handleApi(
+  req: Request,
+  env: Env,
+  waitUntil: (promise: Promise<unknown>) => void
+): Promise<Response> {
   try {
     const url = new URL(req.url);
     const path = url.pathname.replace(/^\/api\/?/, '').replace(/\/+$/, '');
@@ -521,7 +521,7 @@ export const onRequest: PagesFunction<Env> = async ({
     }
     if (!env?.DB) {
       return json(
-        { error: 'Chưa gắn kết cơ sở dữ liệu D1 (binding DB) trên Cloudflare Pages.' },
+        { error: 'Chưa gắn kết cơ sở dữ liệu D1 (binding DB) cho Cloudflare Worker.' },
         503
       );
     }
@@ -1236,4 +1236,7 @@ export const onRequest: PagesFunction<Env> = async ({
       500
     );
   }
-};
+}
+
+export const onRequest: PagesFunction<Env> = ({ request, env, waitUntil }) =>
+  handleApi(request, env, (promise) => waitUntil(promise));

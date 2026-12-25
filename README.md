@@ -71,36 +71,44 @@ Mở `http://localhost:3000` (trang chủ) và `http://localhost:3000/admin` (qu
 - `content_manager`: Tổng quan, Thống kê, Trang chủ, Dự án, Giải pháp, Dịch vụ, Bảng giá, Kiến thức, Cài đặt/SEO/Pháp lý và Media.
 - `sales`: Tổng quan, Thống kê và CRM khách hàng tiềm năng (xem, lọc, cập nhật trạng thái, ghi chú, xuất CSV).
 
-## Triển khai Cloudflare (`xuanthang.io.vn`)
+## Triển khai Cloudflare Workers (`xuanthang.io.vn`)
 
-> Không ghi đè database hoặc thay đổi DNS khi chưa sao lưu.
+> Production sử dụng Cloudflare Workers + Workers Static Assets + D1. Không xóa Pages project cũ hoặc đổi domain trước khi Worker mới được kiểm tra thành công.
 
-1. Tạo D1 (nếu chưa có): `npx wrangler d1 create xuanthang`. **Không** ghi giá trị mẫu hoặc placeholder vào `wrangler.toml`. Repository để D1 binding ở cấp Cloudflare Pages project; sau khi tạo database, liên kết trực tiếp trong Pages Settings (bước 3).
-2. Áp dụng schema/migration an toàn:
-   - Database mới: `npx wrangler d1 execute xuanthang --remote --file=schema.sql`
-   - Database đã chạy `0001_init.sql`: sao lưu trước (`npx wrangler d1 export xuanthang --remote --output=backup.sql`), sau đó chạy `npx wrangler d1 execute xuanthang --remote --file=migrations/0002_crm_rbac.sql` và `npx wrangler d1 execute xuanthang --remote --file=migrations/0003_analytics.sql`.
-   - Database đã chạy đến `0002_crm_rbac.sql`: sao lưu trước rồi chạy thêm `npx wrangler d1 execute xuanthang --remote --file=migrations/0003_analytics.sql`.
-3. Gắn D1 binding trong Cloudflare Pages → **Settings → Bindings → D1 database** tên biến `DB`.
-4. Cấu hình Secrets tùy chọn (nếu dùng đăng nhập env fallback thay cho khởi tạo `users` lần đầu):
+1. **D1 database**: Worker đã khai báo binding `DB` tới database `xuanthang-hub-db` (ID được cấu hình trong `wrangler.toml`). Đây là database mới, cần khởi tạo schema một lần:
    ```bash
-   node hash.mjs 'mat-khau-manh-it-nhat-10-ky-tu'
-   npx wrangler pages secret put ADMIN_SALT --project-name xuanthang-hub
-   npx wrangler pages secret put ADMIN_HASH --project-name xuanthang-hub
-   npx wrangler pages secret put SESSION_SECRET --project-name xuanthang-hub
-   # Tùy chọn (phải là https:// công khai):
-   npx wrangler pages secret put WEBHOOK_URL --project-name xuanthang-hub
+   npx wrangler d1 execute xuanthang-hub-db --remote --file=schema.sql
    ```
-5. Cấu hình Git integration/build trong Cloudflare Pages:
-   - Framework preset: **None** (hoặc cấu hình tùy chỉnh).
-   - Root directory: `/` (repository root).
+   Chỉ chạy lệnh trên với database mới, trống. Không chạy lại trên database đã có dữ liệu.
+2. **Secrets (khuyến nghị)**: tạo secret phiên đăng nhập ngẫu nhiên và thêm vào Worker:
+   ```bash
+   npx wrangler secret put SESSION_SECRET
+   ```
+   Có thể thêm webhook nếu sử dụng:
+   ```bash
+   npx wrangler secret put WEBHOOK_URL
+   ```
+   Không cần cấu hình `ADMIN_HASH`/`ADMIN_SALT` để tạo tài khoản lần đầu; trang `/admin` sẽ hiển thị quy trình thiết lập Super Admin một lần khi bảng `users` chưa có tài khoản.
+3. **Build & preview**:
+   ```bash
+   bun install
+   bun run build
+   bun run dev:worker
+   ```
+   Mở URL localhost do Wrangler hiển thị, kiểm tra trang chủ, `/admin`, các route SPA và API.
+4. **Cloudflare Workers Builds** (nếu kết nối GitHub):
+   - Framework preset: **None**.
+   - Root directory: repository root.
    - Build command: `bun run build`.
-   - Build output directory: `public`.
-   - Deploy command nếu giao diện đang yêu cầu lệnh deploy riêng: `bun run deploy`.
-   - Preview command: `bun run preview`.
-   - Trong repository, các script tương đương đã có: `bun run build`, `bun run deploy`, `bun run preview`.
-   - Đảm bảo Pages project có tên chính xác `xuanthang-hub` trước khi chạy lệnh deploy riêng. Với Git integration chuẩn của Pages, chọn project/repository/branch và để Pages tự build + publish; không cần gọi thêm `wrangler pages deploy` trong cùng một pipeline.
-   - Không cần xóa `public/assets/aistudio/` để Wrangler hoạt động; chỉ loại bỏ nếu chủ động không muốn công khai các tài nguyên đó.
-6. **Cloudflare Access vs RBAC nội bộ**: Nếu bật **Cloudflare Zero Trust Access** cho `/admin*` và `/api/admin/*`, đó là lớp xác thực biên (Zero Trust email OTP), còn tài khoản/RBAC trong bảng `users` kiểm soát quyền thao tác từng module bên trong ứng dụng.
+   - Deploy command: `bun run deploy` (tương đương `npx wrangler deploy`).
+   - Preview command: `bun run preview` (tương đương `npx wrangler preview`).
+5. **Deploy thủ công**:
+   ```bash
+   bun run deploy
+   ```
+   Sau khi deploy, kiểm tra `https://<worker-subdomain>.workers.dev/`, `/admin`, `/api/auth-status` và gửi thử một biểu mẫu kiểm tra. Sau khi xác nhận hoạt động ổn định mới gắn custom domain `xuanthang.io.vn` vào Worker.
+6. **Khởi tạo tài khoản quản trị**: truy cập `/admin`. Khi hệ thống báo chưa thiết lập, tạo tài khoản Super Admin đầu tiên với mật khẩu mạnh (tối thiểu 10 ký tự). Endpoint thiết lập chỉ hoạt động một lần; sau khi tài khoản đầu tiên được tạo, chế độ setup tự khóa.
+7. **Rollback**: giữ nguyên Pages project và cấu hình domain cũ cho đến khi Worker mới hoạt động ổn định. Chỉ chuyển domain sau khi hoàn tất kiểm thử; không xóa Pages project trong quá trình chuyển đổi.
 
 ## Phân loại chi phí vận hành
 
