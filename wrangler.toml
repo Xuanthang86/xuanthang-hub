@@ -1,13 +1,13 @@
 name = "xuanthang-hub"
-compatibility_date = "2026-12-01"
-pages_build_output_dir = "./public"
+main = "./worker.ts"
+compatibility_date = "2026-12-24"
 
-# Cloudflare Pages D1 binding is configured in:
-# Workers & Pages -> xuanthang-hub -> Settings -> Functions -> D1 database bindings
-# Variable name: DB
-# Select the existing production database: xuanthang
-#
-# Do not put a placeholder database_id here. Wrangler validates this value
-# during deployment and "THAY_ID_D1" is not a valid Cloudflare D1 database ID.
-# Keep database binding configuration in the Pages project settings so this
-# repository can be deployed safely without committing account-specific IDs.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api", "/api/*", "/admin", "/admin/", "/admin/*", "/admin.html"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "xuanthang-hub-db"
+database_id = "fac5bde3-5658-4db7-bcf0-15062deae3a9"
