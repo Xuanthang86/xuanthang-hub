@@ -553,7 +553,9 @@ export function homeView(D) {
         <div class="hero-actions">
           <a class="btn btn-primary btn-lg" href="/services">${esc(h.heroPrimaryCta || 'Khám phá dịch vụ')} ${icons.arrowRight(16)}</a>
           <a class="btn btn-outline btn-lg" href="/contact">${esc(h.heroSecondaryCta || 'Nhận tư vấn xây dựng website')}</a>
-          <a class="text-link" href="/solutions#reference-projects">${esc(h.heroTertiaryCta || 'Xem các dự án tham khảo')}</a>
+        </div>
+        <div class="hero-tertiary-wrap">
+          <a class="text-link hero-tertiary-link" href="/solutions#reference-projects">${esc(h.heroTertiaryCta || 'Xem các dự án tham khảo')} ${icons.arrowRight(15)}</a>
         </div>
       </div>
       <div class="hero-visual hero-visual-single">
