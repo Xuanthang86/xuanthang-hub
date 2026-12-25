@@ -1,4 +1,4 @@
-import { DEFAULT_BRAND, ROLE_LABELS, apiFetch, applyBrandTheme, hasPermission, loadSiteData, safeHref } from '../shared.js';
+import { DEFAULT_BRAND, ROLE_LABELS, apiFetch, applyBrandTheme, hasPermission, loadSiteData, safeHref, setAssetAttr } from '../shared.js';
 import { $, ADMIN_ICONS, clearToast, el, svgIcon, toast } from './dom.js';
 import { renderHomeEditor, renderPlans, renderPosts, renderProjects, renderServices, renderSolutions } from './views-cms.js';
 import { renderLeads, renderOverview, renderAnalytics } from './views-crm.js';
@@ -48,11 +48,11 @@ function syncAdminBrand(settings) {
   const linkEl = $('#admin-brand-link');
   const altText = `${brandName} - Kiến tạo giá trị số - Kết nối tương lai`;
   if (logoEl) {
-    logoEl.setAttribute('src', darkLogoHref);
+    setAssetAttr(logoEl, 'src', darkLogoHref);
     logoEl.setAttribute('alt', altText);
   }
   if (authLogoEl) {
-    authLogoEl.setAttribute('src', lightLogoHref);
+    setAssetAttr(authLogoEl, 'src', lightLogoHref);
     authLogoEl.setAttribute('alt', altText);
   }
   if (linkEl) linkEl.setAttribute('aria-label', `${brandName} — Trang chủ`);
@@ -422,18 +422,18 @@ async function readJsonSafe(res) {
   }
 }
 
-async function enterPanel(status) {
+async function enterPanel(status, preloadedData = null) {
   state.currentUser = status.user;
   state.currentMode = status.mode;
-  state.D = await loadSiteData();
+  state.D = preloadedData || (await loadSiteData());
   syncAdminBrand(state.D.settings);
-  const hRes = await apiFetch('admin/health');
-  if (hRes.ok) state.healthInfo = await hRes.json();
-  if (can('leads')) {
-    const lRes = await apiFetch('admin/leads');
-    if (lRes.ok) state.leads = await lRes.json();
-  }
-  await Promise.all([refreshMedia(), refreshUsersAndAudit(), refreshAnalytics(false)]);
+
+  const [hRes, lRes] = await Promise.all([
+    apiFetch('admin/health').catch(() => null),
+    can('leads') ? apiFetch('admin/leads').catch(() => null) : Promise.resolve(null),
+  ]);
+  if (hRes && hRes.ok) state.healthInfo = await hRes.json();
+  if (lRes && lRes.ok) state.leads = await lRes.json();
 
   $('#auth-view').hidden = true;
   $('#panel').hidden = false;
@@ -451,6 +451,8 @@ async function enterPanel(status) {
   renderSidebar();
   const firstAllowed = FLAT_NAV.find((i) => can(i.perm))?.id || 'overview';
   switchTab(can(FLAT_NAV.find((n) => n.id === state.activeTab)?.perm || 'dashboard') ? state.activeTab : firstAllowed);
+
+  Promise.all([refreshMedia(), refreshUsersAndAudit(), refreshAnalytics(false)]).catch(() => {});
 }
 
 async function boot() {
@@ -538,9 +540,11 @@ async function boot() {
   });
 
   try {
-    const publicData = await loadSiteData().catch(() => null);
+    const [publicData, res] = await Promise.all([
+      loadSiteData().catch(() => null),
+      apiFetch('auth-status'),
+    ]);
     if (publicData?.settings) syncAdminBrand(publicData.settings);
-    const res = await apiFetch('auth-status');
     const status = await readJsonSafe(res);
     if (!res.ok || !status || typeof status !== 'object') {
       showAuthScreen('login');
@@ -552,7 +556,7 @@ async function boot() {
       return;
     }
     if (status.authenticated) {
-      await enterPanel(status);
+      await enterPanel(status, publicData);
     } else {
       showAuthScreen(status.mode === 'setup' ? 'setup' : status.mode || 'login');
       await applyRememberedToForm();

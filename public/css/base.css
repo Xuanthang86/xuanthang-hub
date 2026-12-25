@@ -156,15 +156,13 @@ p {
   transition: width 0.16s ease, opacity 0.28s ease 0.1s;
 }
 
-/* Centered Fullscreen Brand Logo Ring Loader */
+/* Centered Brand Logo Ring Loader (keeps header visible immediately) */
 .page-loader {
-  position: fixed;
-  inset: 0;
-  z-index: 180;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--bg);
+  min-height: 62vh;
+  background: transparent;
   padding: 24px;
 }
 

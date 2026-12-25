@@ -1,4 +1,4 @@
-import { DEFAULT_BRAND, apiFetch, applyBrandTheme, loadSiteData, safeHref, validateLeadInput } from '../shared.js';
+import { DEFAULT_BRAND, apiFetch, applyBrandTheme, loadCachedSiteData, loadSiteData, safeHref, setAssetAttr, validateLeadInput } from '../shared.js';
 import { trackCta, trackFormStart, trackFormSubmit, trackPageView } from './analytics.js';
 import { updateSeo } from './seo.js';
 import {
@@ -632,8 +632,8 @@ async function init() {
     }
   });
 
-  try {
-    D = await loadSiteData();
+  const applySiteShell = (data, animate = false) => {
+    D = data;
     applyBrandTheme(D.settings);
     const s = D.settings || {};
     const brandName = s.name || DEFAULT_BRAND.name;
@@ -641,14 +641,33 @@ async function init() {
     const brandEl = $('#brand');
     const headerLogo = safeHref(s.logoDarkUrl || DEFAULT_BRAND.logoDarkUrl, true);
     if (brandLogoImg && headerLogo) {
-      brandLogoImg.setAttribute('src', headerLogo);
+      setAssetAttr(brandLogoImg, 'src', headerLogo);
       brandLogoImg.setAttribute('alt', `${brandName} - ${s.tagline || 'Kiến tạo giá trị số - Kết nối tương lai'}`);
     }
     if (brandEl) brandEl.setAttribute('aria-label', `${brandName} - Trang chủ`);
     $('#foot').innerHTML = renderFooterHtml(D);
-    render(true);
+    render(animate);
+  };
+
+  const cached = loadCachedSiteData();
+  let renderedFromCache = false;
+  let cachedJson = '';
+  if (cached) {
+    renderedFromCache = true;
+    cachedJson = JSON.stringify(cached);
+    applySiteShell(cached, false);
+  }
+
+  try {
+    const fresh = await loadSiteData();
+    if (!renderedFromCache || JSON.stringify(fresh) !== cachedJson) {
+      applySiteShell(fresh, false);
+    }
   } catch {
-    $('#app').innerHTML = '<div class="empty-state"><h2>Chưa tải được dữ liệu</h2><p>Vui lòng tải lại trang sau ít phút.</p></div>';
+    if (!renderedFromCache) {
+      $('#app').innerHTML = '<div class="empty-state"><h2>Chưa tải được dữ liệu</h2><p>Vui lòng kiểm tra kết nối mạng và thử lại.</p><button type="button" class="btn btn-primary btn-sm" id="retry-load-btn">Tải lại trang</button></div>';
+      $('#retry-load-btn')?.addEventListener('click', () => window.location.reload());
+    }
   }
 }
 

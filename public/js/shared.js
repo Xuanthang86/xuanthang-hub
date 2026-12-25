@@ -247,6 +247,13 @@ export function getContrastRatio(hex1, hex2) {
   return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
 }
 
+export function setAssetAttr(el, attr, href) {
+  if (!el || !href) return;
+  const cur = el.getAttribute(attr) || '';
+  if (cur && cur.split('?')[0] === href.split('?')[0]) return;
+  el.setAttribute(attr, href);
+}
+
 export function applyBrandTheme(settings) {
   if (typeof document === 'undefined' || !settings) return;
   const root = document.documentElement;
@@ -271,7 +278,7 @@ export function applyBrandTheme(settings) {
       fav.setAttribute('rel', 'icon');
       document.head.appendChild(fav);
     }
-    fav.setAttribute('href', favHref);
+    setAssetAttr(fav, 'href', favHref);
   }
   const appleHref = safeHref(settings.appleTouchIconUrl, true);
   if (appleHref) {
@@ -281,7 +288,7 @@ export function applyBrandTheme(settings) {
       apple.setAttribute('rel', 'apple-touch-icon');
       document.head.appendChild(apple);
     }
-    apple.setAttribute('href', appleHref);
+    setAssetAttr(apple, 'href', appleHref);
   }
 }
 
@@ -773,19 +780,56 @@ export async function apiFetch(endpoint, body = undefined) {
   return fetch(`/api/${endpoint}`, opts);
 }
 
+const SITE_CACHE_KEY = 'ms_site_data_v1';
+const SITE_CACHE_TTL_MS = 5 * 60 * 1000;
+
+async function fetchWithTimeout(url, opts = {}, timeoutMs = 8000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...opts, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function loadCachedSiteData() {
+  try {
+    const raw = sessionStorage.getItem(SITE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || !parsed.data || !parsed.ts) return null;
+    if (Date.now() - parsed.ts > SITE_CACHE_TTL_MS) return null;
+    return parsed.data;
+  } catch {
+    return null;
+  }
+}
+
+function saveCachedSiteData(data) {
+  try {
+    sessionStorage.setItem(SITE_CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
+  } catch {
+    // ignore quota errors
+  }
+}
+
 export async function loadSiteData() {
   const [seedRes, savedRes] = await Promise.all([
-    fetch('/data/projects.config.json', { cache: 'no-store' }),
-    fetch('/api/content', { cache: 'no-store' }).catch(() => null),
+    fetchWithTimeout('/data/projects.config.json', { cache: 'default' }),
+    fetchWithTimeout('/api/content', { cache: 'no-store' }).catch(() => null),
   ]);
+  if (!seedRes.ok) throw new Error('seed_load_failed');
   const seed = await seedRes.json();
   const saved = savedRes && savedRes.ok ? await savedRes.json().catch(() => ({})) : {};
-  return {
+  const merged = {
     ...seed,
     ...saved,
     settings: { ...seed.settings, ...(saved.settings || {}) },
     home: { ...seed.home, ...(saved.home || {}) },
   };
+  saveCachedSiteData(merged);
+  return merged;
 }
 
 export function formatDateVi(iso) {

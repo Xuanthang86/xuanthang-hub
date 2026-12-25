@@ -1,5 +1,6 @@
 import express from 'express';
 import { createHash, createHmac, pbkdf2Sync, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createGzip } from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -329,10 +330,79 @@ function buildAnalyticsReport(range, curEvents, prevEvents, curLeads, prevLeadCo
 const app = express();
 app.set('trust proxy', 1);
 
+const COMPRESSIBLE_RE = /^(?:text\/|application\/(?:json|javascript|xml|ld\+json)|image\/svg\+xml)/i;
+
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+
+  const acceptEncoding = String(req.headers['accept-encoding'] || '');
+  if (!acceptEncoding.includes('gzip') || req.method === 'HEAD') return next();
+
+  let gzip = null;
+  let decided = false;
+  const origWriteHead = res.writeHead.bind(res);
+  const origWrite = res.write.bind(res);
+  const origEnd = res.end.bind(res);
+
+  const ensureDecision = () => {
+    if (decided) return Boolean(gzip);
+    decided = true;
+    const sc = res.statusCode;
+    const ct = String(res.getHeader('Content-Type') || '');
+    const ce = res.getHeader('Content-Encoding');
+    const cl = Number(res.getHeader('Content-Length') || 0);
+    if (sc === 204 || sc === 304 || ce || !COMPRESSIBLE_RE.test(ct) || (cl > 0 && cl < 1024)) {
+      return false;
+    }
+    res.setHeader('Content-Encoding', 'gzip');
+    res.setHeader('Vary', 'Accept-Encoding');
+    res.removeHeader('Content-Length');
+    gzip = createGzip({ level: 6 });
+    gzip.on('data', (chunk) => {
+      if (!origWrite(chunk)) {
+        gzip.pause();
+        res.once('drain', () => gzip && gzip.resume());
+      }
+    });
+    gzip.on('end', () => origEnd());
+    gzip.on('drain', () => res.emit('drain'));
+    gzip.on('error', () => {
+      try { res.destroy(); } catch {}
+    });
+    res.once('close', () => {
+      if (gzip && !gzip.destroyed) gzip.destroy();
+    });
+    return true;
+  };
+
+  res.writeHead = (statusCode, ...args) => {
+    res.statusCode = statusCode;
+    if (args.length && typeof args[args.length - 1] === 'object' && args[args.length - 1] !== null) {
+      for (const [k, v] of Object.entries(args[args.length - 1])) res.setHeader(k, v);
+      args.pop();
+    }
+    ensureDecision();
+    return origWriteHead(statusCode, ...args);
+  };
+  res.write = (chunk, encoding, cb) => {
+    if (ensureDecision()) {
+      if (typeof encoding === 'function') return gzip.write(chunk, undefined, encoding);
+      return gzip.write(chunk, encoding, cb);
+    }
+    return origWrite(chunk, encoding, cb);
+  };
+  res.end = (chunk, encoding, cb) => {
+    if (ensureDecision()) {
+      if (typeof chunk === 'function') { gzip.end(chunk); return res; }
+      if (typeof encoding === 'function') { gzip.end(chunk, undefined, encoding); return res; }
+      if (chunk !== undefined && chunk !== null) gzip.end(chunk, encoding, cb);
+      else gzip.end(cb);
+      return res;
+    }
+    return origEnd(chunk, encoding, cb);
+  };
   next();
 });
 
@@ -831,9 +901,13 @@ app.use(express.static(path.join(__dirname, 'public'), {
   extensions: ['html'],
   setHeaders: (res, filePath) => {
     const norm = filePath.replace(/\\/g, '/');
-    if (norm.endsWith('.html') || norm.includes('/data/')) {
+    if (norm.endsWith('.html')) {
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-    } else if (norm.endsWith('.css') || norm.endsWith('.js') || norm.includes('/assets/brand/')) {
+    } else if (norm.includes('/data/')) {
+      res.setHeader('Cache-Control', 'public, max-age=300');
+    } else if (norm.includes('/assets/')) {
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+    } else if (norm.endsWith('.css') || norm.endsWith('.js')) {
       res.setHeader('Cache-Control', 'no-cache, must-revalidate');
     }
   },
