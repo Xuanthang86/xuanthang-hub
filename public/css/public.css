@@ -1412,7 +1412,7 @@
   }
 
   .cta-band-actions {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
   }
 
   .hero {
@@ -1552,6 +1552,21 @@
     width: 100%;
     white-space: normal;
     text-align: center;
+  }
+
+  .cta-band-actions {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .cta-band-actions .btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 12px;
+    font-size: 0.88rem;
+    gap: 6px;
+    white-space: nowrap;
   }
 }
 

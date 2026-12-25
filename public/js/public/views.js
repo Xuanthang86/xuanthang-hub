@@ -508,7 +508,7 @@ export function ctaBand() {
       <p>Hãy gửi nhu cầu để được tư vấn phạm vi chức năng, gói triển khai và phương án phù hợp với ngân sách thực tế.</p>
     </div>
     <div class="cta-band-actions">
-      <a class="btn btn-nav-cta btn-lg" href="/contact">Nhận tư vấn xây dựng website ${icons.arrowRight(16)}</a>
+      <a class="btn btn-nav-cta btn-lg" href="/contact">Nhận báo giá ${icons.arrowRight(16)}</a>
       <a class="btn btn-ghost-dark btn-lg" href="/services#plans">Xem bảng giá</a>
     </div>
   </section>`;
