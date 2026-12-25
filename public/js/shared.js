@@ -851,6 +851,12 @@ export function renderSafeMarkdown(raw) {
   return out.join('\n');
 }
 
+let unauthorizedHandler = null;
+
+export function setUnauthorizedHandler(fn) {
+  unauthorizedHandler = typeof fn === 'function' ? fn : null;
+}
+
 export async function apiFetch(endpoint, body = undefined, timeoutMs = 15000) {
   const isGet = body === undefined;
   const opts = {
@@ -869,6 +875,9 @@ export async function apiFetch(endpoint, body = undefined, timeoutMs = 15000) {
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const res = await fetch(`/api/${endpoint}`, { ...opts, signal: controller.signal });
+      if (res.status === 401 && String(endpoint).startsWith('admin/') && unauthorizedHandler) {
+        unauthorizedHandler();
+      }
       if (isGet && i < attempts - 1 && (res.status === 502 || res.status === 503 || res.status === 504)) {
         await new Promise((r) => setTimeout(r, 400));
         continue;

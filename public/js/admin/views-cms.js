@@ -1,4 +1,4 @@
-import { DEFAULT_BRAND, PLAN_COMPARE_ROWS, PLAN_COMPARE_VALUES, PROJECT_STATUSES, esc, safeHref } from '../shared.js?v=20261225k';
+import { DEFAULT_BRAND, PLAN_COMPARE_ROWS, PLAN_COMPARE_VALUES, PROJECT_STATUSES, esc, safeHref } from '../shared.js?v=20261225p';
 import { $, confirmActionButton, el, field, openAdminModal, statusBadge, toast } from './dom.js?v=20261225k';
 
 function collapsibleCard({ open = false, title, meta = '', badges = [], actions = [], body = [] }) {

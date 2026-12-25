@@ -1,4 +1,4 @@
-import { ANALYTICS_DEVICE_LABELS, ANALYTICS_SOURCE_LABELS, LEAD_STATUSES, apiFetch, formatAnalyticsPathLabel } from '../shared.js?v=20261225k';
+import { ANALYTICS_DEVICE_LABELS, ANALYTICS_SOURCE_LABELS, LEAD_STATUSES, apiFetch, formatAnalyticsPathLabel } from '../shared.js?v=20261225p';
 import { renderBreakdownBars, renderFunnelChart, renderTimeSeriesChart } from './charts.js?v=20261225n';
 import { $, ADMIN_ICONS, confirmActionButton, el, field, statusBadge, svgIcon, toast } from './dom.js?v=20261225k';
 
@@ -35,7 +35,12 @@ function kpiTile(label, value, iconDef, accentCls, subText = '', trend = undefin
   );
 }
 
-const CALENDAR_ICON_PATH = '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>';
+const CALENDAR_ICON_PATH = [
+  ['rect', { x: 3, y: 4, width: 18, height: 18, rx: 2, ry: 2 }],
+  ['line', { x1: 16, y1: 2, x2: 16, y2: 6 }],
+  ['line', { x1: 8, y1: 2, x2: 8, y2: 6 }],
+  ['line', { x1: 3, y1: 10, x2: 21, y2: 10 }],
+];
 
 function wrapDateInput(inputEl) {
   return el(

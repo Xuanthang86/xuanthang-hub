@@ -1,4 +1,4 @@
-import { DEFAULT_BRAND, MAX_LOGO_DATA_URI_LEN, ROLE_LABELS, ROLE_RANKS, USER_ROLES, apiFetch, getContrastRatio, isValidHexColor, loadSiteData, safeHref } from '../shared.js?v=20261225k';
+import { DEFAULT_BRAND, MAX_LOGO_DATA_URI_LEN, ROLE_LABELS, ROLE_RANKS, USER_ROLES, apiFetch, getContrastRatio, isValidHexColor, loadSiteData, safeHref } from '../shared.js?v=20261225p';
 import { $, confirmActionButton, confirmModal, el, field, makePasswordField, openAdminModal, statusBadge, toast } from './dom.js?v=20261225k';
 
 export function renderMedia(state, refreshMedia) {

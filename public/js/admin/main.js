@@ -1,7 +1,7 @@
-import { DEFAULT_BRAND, ROLE_LABELS, apiFetch, applyBrandTheme, hasPermission, loadCachedSiteData, loadSiteData, safeHref, setAssetAttr } from '../shared.js?v=20261225k';
+import { DEFAULT_BRAND, ROLE_LABELS, apiFetch, applyBrandTheme, hasPermission, loadCachedSiteData, loadSiteData, safeHref, setAssetAttr, setUnauthorizedHandler } from '../shared.js?v=20261225p';
 import { $, ADMIN_ICONS, clearToast, el, field, makePasswordField, openAdminModal, svgIcon, toast } from './dom.js?v=20261225k';
 import { renderHomeEditor, renderPlans, renderPosts, renderProjects, renderServices, renderSolutions } from './views-cms.js?v=20261225o';
-import { renderLeads, renderOverview, renderAnalytics } from './views-crm.js?v=20261225n';
+import { renderLeads, renderOverview, renderAnalytics } from './views-crm.js?v=20261225q';
 import { renderMedia, renderSettings, renderSystem, renderUsers } from './views-system.js?v=20261225k';
 
 const state = {
@@ -33,6 +33,7 @@ const state = {
   usersList: [],
   auditLogs: [],
   healthInfo: null,
+  idleExpired: false,
 };
 
 const can = (perm) => Boolean(state.currentUser && hasPermission(state.currentUser.role, perm));
@@ -442,6 +443,206 @@ async function readJsonSafe(res) {
   }
 }
 
+const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+const IDLE_CHECK_INTERVAL_MS = 15 * 1000;
+const ACTIVITY_THROTTLE_MS = 10 * 1000;
+const LAST_ACTIVITY_KEY = 'ms_admin_last_activity';
+const SESSION_EXPIRED_KEY = 'ms_admin_session_expired';
+const SESSION_EXPIRED_MSG = 'Phiên đăng nhập đã hết hạn, hãy đăng nhập để tiếp tục';
+
+let idleTimer = null;
+let idleInterval = null;
+let lastActivityWrite = 0;
+
+function getStoredLastActivity() {
+  try {
+    const val = Number(localStorage.getItem(LAST_ACTIVITY_KEY) || 0);
+    return Number.isFinite(val) && val > 0 ? val : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function setStoredLastActivity(ts = Date.now()) {
+  lastActivityWrite = ts;
+  try {
+    localStorage.setItem(LAST_ACTIVITY_KEY, String(ts));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function isSessionExpiredFlagged() {
+  try {
+    return localStorage.getItem(SESSION_EXPIRED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function setSessionExpiredFlag() {
+  try {
+    localStorage.setItem(SESSION_EXPIRED_KEY, '1');
+    localStorage.removeItem(LAST_ACTIVITY_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function stopIdleTimers() {
+  if (idleTimer) {
+    clearTimeout(idleTimer);
+    idleTimer = null;
+  }
+  if (idleInterval) {
+    clearInterval(idleInterval);
+    idleInterval = null;
+  }
+}
+
+function clearIdleState() {
+  stopIdleTimers();
+  state.idleExpired = false;
+  lastActivityWrite = 0;
+  try {
+    localStorage.removeItem(LAST_ACTIVITY_KEY);
+    localStorage.removeItem(SESSION_EXPIRED_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function clearSensitiveState() {
+  state.currentUser = null;
+  state.leads = [];
+  state.usersList = [];
+  state.auditLogs = [];
+  state.healthInfo = null;
+  state.analyticsData = null;
+  state.selectedLeadDetail = null;
+  state.mediaItems = [];
+}
+
+function triggerIdleLogout() {
+  if (state.idleExpired || !state.currentUser) return;
+  state.idleExpired = true;
+  stopIdleTimers();
+  setSessionExpiredFlag();
+  clearSensitiveState();
+  void apiFetch('logout', {}).catch(() => null);
+}
+
+function scheduleIdleTimer() {
+  if (idleTimer) {
+    clearTimeout(idleTimer);
+    idleTimer = null;
+  }
+  if (!state.currentUser || state.idleExpired) return;
+  const last = Math.max(lastActivityWrite, getStoredLastActivity());
+  const elapsed = last > 0 ? Date.now() - last : 0;
+  const remaining = IDLE_TIMEOUT_MS - elapsed;
+  if (remaining <= 0) {
+    triggerIdleLogout();
+    return;
+  }
+  idleTimer = setTimeout(checkIdleTimeout, remaining + 50);
+}
+
+function checkIdleTimeout() {
+  if (!state.currentUser || state.idleExpired) return;
+  const last = Math.max(lastActivityWrite, getStoredLastActivity());
+  if (last > 0 && Date.now() - last >= IDLE_TIMEOUT_MS) {
+    triggerIdleLogout();
+    return;
+  }
+  scheduleIdleTimer();
+}
+
+function recordUserActivity() {
+  if (!state.currentUser || state.idleExpired) return;
+  const now = Date.now();
+  const last = Math.max(lastActivityWrite, getStoredLastActivity());
+  if (last > 0 && now - last >= IDLE_TIMEOUT_MS) {
+    triggerIdleLogout();
+    return;
+  }
+  if (now - lastActivityWrite < ACTIVITY_THROTTLE_MS) return;
+  setStoredLastActivity(now);
+  scheduleIdleTimer();
+}
+
+function startIdleWatcher() {
+  stopIdleTimers();
+  state.idleExpired = false;
+  try {
+    localStorage.removeItem(SESSION_EXPIRED_KEY);
+  } catch {
+    // ignore storage errors
+  }
+  setStoredLastActivity(Date.now());
+  scheduleIdleTimer();
+  idleInterval = setInterval(checkIdleTimeout, IDLE_CHECK_INTERVAL_MS);
+}
+
+async function redirectToLoginExpired() {
+  const alreadyOnLogin = !state.currentUser && !state.idleExpired && $('#auth-view') && !$('#auth-view').hidden;
+  if (alreadyOnLogin) {
+    setAuthMessage(SESSION_EXPIRED_MSG, true);
+    return;
+  }
+  clearIdleState();
+  clearSensitiveState();
+  document.querySelectorAll('.admin-modal-backdrop').forEach((node) => node.remove());
+  clearToast();
+  resetPasswordVisibility();
+  const pw2El = $('#auth-pw2');
+  if (pw2El) pw2El.value = '';
+  showAuthScreen(state.currentMode === 'env' ? 'env' : 'login');
+  await applyRememberedToForm();
+  setAuthMessage(SESSION_EXPIRED_MSG, true);
+}
+
+function bindIdleListeners() {
+  const activityEvents = ['pointerdown', 'keydown', 'scroll', 'touchstart', 'input', 'change', 'wheel'];
+  activityEvents.forEach((evt) => {
+    document.addEventListener(evt, recordUserActivity, { passive: true, capture: true });
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!state.idleExpired) return;
+    e.preventDefault();
+    e.stopPropagation();
+    void redirectToLoginExpired();
+  }, true);
+
+  document.addEventListener('submit', (e) => {
+    if (!state.idleExpired) return;
+    e.preventDefault();
+    e.stopPropagation();
+    void redirectToLoginExpired();
+  }, true);
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) checkIdleTimeout();
+  });
+
+  window.addEventListener('focus', () => checkIdleTimeout());
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === LAST_ACTIVITY_KEY && e.newValue && state.currentUser && !state.idleExpired) {
+      const nextTs = Number(e.newValue);
+      if (Number.isFinite(nextTs) && nextTs > lastActivityWrite) {
+        lastActivityWrite = nextTs;
+        scheduleIdleTimer();
+      }
+    } else if (e.key === SESSION_EXPIRED_KEY && e.newValue === '1' && state.currentUser && !state.idleExpired) {
+      state.idleExpired = true;
+      stopIdleTimers();
+      clearSensitiveState();
+    }
+  });
+}
+
 function describeRequestError(err) {
   if (err?.name === 'AbortError') {
     return 'Máy chủ phản hồi quá lâu. Vui lòng thử lại sau ít giây.';
@@ -491,6 +692,7 @@ async function enterPanel(status, preloadedData = null) {
   const preferredNav = FLAT_NAV.find((n) => n.id === preferredTab);
   switchTab(preferredNav && can(preferredNav.perm) ? preferredNav.id : firstAllowed);
 
+  startIdleWatcher();
   Promise.all([refreshMedia(), refreshUsersAndAudit(), refreshAnalytics(false)]).catch(() => {});
 }
 
@@ -620,6 +822,12 @@ function openProfileModal() {
 
 async function boot() {
   bindPasswordToggles();
+  bindIdleListeners();
+  setUnauthorizedHandler(() => {
+    if (state.currentUser || state.idleExpired) {
+      void redirectToLoginExpired();
+    }
+  });
 
   $('#account-btn')?.addEventListener('click', () => openProfileModal());
 
@@ -628,9 +836,9 @@ async function boot() {
   });
 
   $('#logout-btn').addEventListener('click', async () => {
+    clearIdleState();
     await apiFetch('logout', {}).catch(() => null);
-    state.currentUser = null;
-    state.leads = [];
+    clearSensitiveState();
     resetPasswordVisibility();
     $('#auth-pw2').value = '';
     const saved = await loadRememberedCred();
@@ -745,6 +953,16 @@ async function boot() {
     return;
   }
   if (status.authenticated) {
+    const lastActive = getStoredLastActivity();
+    const expiredLocally = isSessionExpiredFlagged() || (lastActive > 0 && Date.now() - lastActive >= IDLE_TIMEOUT_MS);
+    if (expiredLocally) {
+      await apiFetch('logout', {}).catch(() => null);
+      clearIdleState();
+      showAuthScreen(status.mode === 'env' ? 'env' : 'login');
+      await applyRememberedToForm();
+      setAuthMessage(SESSION_EXPIRED_MSG, true);
+      return;
+    }
     try {
       await enterPanel(status, publicData);
     } catch (panelErr) {
@@ -752,8 +970,11 @@ async function boot() {
       toast('Không thể khởi tạo đầy đủ bảng điều khiển. Vui lòng tải lại trang.', true);
     }
   } else {
+    const wasExpired = isSessionExpiredFlagged();
+    clearIdleState();
     showAuthScreen(status.mode === 'setup' ? 'setup' : status.mode || 'login');
     await applyRememberedToForm();
+    if (wasExpired) setAuthMessage(SESSION_EXPIRED_MSG, true);
   }
 }
 
