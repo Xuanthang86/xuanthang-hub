@@ -4,7 +4,7 @@
 
 Website **dịch vụ xây dựng website, phần mềm & giải pháp số** cho cá nhân, hộ kinh doanh và doanh nghiệp (định vị service-first: dịch vụ, bảng giá, quy trình & kiến thức làm trọng tâm; các sản phẩm đã triển khai đóng vai trò **dự án tham khảo**), kèm hệ thống Admin CMS/CRM/RBAC.
 
-Kiến trúc chính: **Cloudflare Pages + Pages Functions + D1** (kèm `server.js` chạy Express preview cục bộ — dùng bộ nhớ RAM chỉ để thử nghiệm, **không** dùng RAM cho Production).
+Kiến trúc chính: **Cloudflare Pages + Pages Functions + D1** (kèm `server.js` chạy Express preview cục bộ — dùng bộ nhớ RAM chỉ để thử nghiệm, **không** dùng RAM cho Production). Build kiểm tra TypeScript/Node, không tạo thư mục `dist`; thư mục publish chính xác là `public`.
 
 ## Cấu trúc thư mục
 
@@ -75,7 +75,7 @@ Mở `http://localhost:3000` (trang chủ) và `http://localhost:3000/admin` (qu
 
 > Không ghi đè database hoặc thay đổi DNS khi chưa sao lưu.
 
-1. Tạo D1 (nếu chưa có): `npx wrangler d1 create xuanthang` và điền `database_id` thật vào `wrangler.toml`.
+1. Tạo D1 (nếu chưa có): `npx wrangler d1 create xuanthang`. **Không** ghi giá trị mẫu hoặc placeholder vào `wrangler.toml`. Repository để D1 binding ở cấp Cloudflare Pages project; sau khi tạo database, liên kết trực tiếp trong Pages Settings (bước 3).
 2. Áp dụng schema/migration an toàn:
    - Database mới: `npx wrangler d1 execute xuanthang --remote --file=schema.sql`
    - Database đã chạy `0001_init.sql`: sao lưu trước (`npx wrangler d1 export xuanthang --remote --output=backup.sql`), sau đó chạy `npx wrangler d1 execute xuanthang --remote --file=migrations/0002_crm_rbac.sql` và `npx wrangler d1 execute xuanthang --remote --file=migrations/0003_analytics.sql`.
@@ -90,11 +90,16 @@ Mở `http://localhost:3000` (trang chủ) và `http://localhost:3000/admin` (qu
    # Tùy chọn (phải là https:// công khai):
    npx wrangler pages secret put WEBHOOK_URL --project-name xuanthang-hub
    ```
-5. Deploy sau khi kiểm tra:
-   ```bash
-   npx wrangler pages deploy public --project-name xuanthang-hub
-   ```
-   (Loại bỏ thư mục `public/assets/aistudio/` nếu tồn tại trong workspace trước khi push lên GitHub hoặc deploy.)
+5. Cấu hình Git integration/build trong Cloudflare Pages:
+   - Framework preset: **None** (hoặc cấu hình tùy chỉnh).
+   - Root directory: `/` (repository root).
+   - Build command: `bun run build`.
+   - Build output directory: `public`.
+   - Deploy command nếu giao diện đang yêu cầu lệnh deploy riêng: `bunx wrangler pages deploy ./public --project-name=xuanthang-hub`.
+   - Preview command: `bunx wrangler pages dev ./public`.
+   - Trong repository, các script tương đương đã có: `bun run build`, `bun run deploy`, `bun run preview`.
+   - Đảm bảo Pages project có tên chính xác `xuanthang-hub` trước khi chạy lệnh deploy riêng. Với Git integration chuẩn của Pages, chọn project/repository/branch và để Pages tự build + publish; không cần gọi thêm `wrangler pages deploy` trong cùng một pipeline.
+   - Không cần xóa `public/assets/aistudio/` để Wrangler hoạt động; chỉ loại bỏ nếu chủ động không muốn công khai các tài nguyên đó.
 6. **Cloudflare Access vs RBAC nội bộ**: Nếu bật **Cloudflare Zero Trust Access** cho `/admin*` và `/api/admin/*`, đó là lớp xác thực biên (Zero Trust email OTP), còn tài khoản/RBAC trong bảng `users` kiểm soát quyền thao tác từng module bên trong ứng dụng.
 
 ## Phân loại chi phí vận hành
