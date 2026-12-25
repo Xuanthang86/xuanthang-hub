@@ -1,8 +1,8 @@
-import { DEFAULT_BRAND, ROLE_LABELS, apiFetch, applyBrandTheme, hasPermission, loadSiteData, safeHref, setAssetAttr } from '../shared.js?v=20261225e';
-import { $, ADMIN_ICONS, clearToast, el, field, makePasswordField, openAdminModal, svgIcon, toast } from './dom.js?v=20261225j';
-import { renderHomeEditor, renderPlans, renderPosts, renderProjects, renderServices, renderSolutions } from './views-cms.js?v=20261225h';
-import { renderLeads, renderOverview, renderAnalytics } from './views-crm.js?v=20261225h';
-import { renderMedia, renderSettings, renderSystem, renderUsers } from './views-system.js?v=20261225j';
+import { DEFAULT_BRAND, ROLE_LABELS, apiFetch, applyBrandTheme, hasPermission, loadSiteData, safeHref, setAssetAttr } from '../shared.js?v=20261225k';
+import { $, ADMIN_ICONS, clearToast, el, field, makePasswordField, openAdminModal, svgIcon, toast } from './dom.js?v=20261225k';
+import { renderHomeEditor, renderPlans, renderPosts, renderProjects, renderServices, renderSolutions } from './views-cms.js?v=20261225k';
+import { renderLeads, renderOverview, renderAnalytics } from './views-crm.js?v=20261225k';
+import { renderMedia, renderSettings, renderSystem, renderUsers } from './views-system.js?v=20261225k';
 
 const state = {
   D: null,
@@ -131,8 +131,18 @@ function renderSidebar() {
   $('#admin-sidebar').replaceChildren(...groups);
 }
 
+const ACTIVE_TAB_KEY = 'ms_admin_active_tab';
+
 function switchTab(id) {
   state.activeTab = id;
+  try {
+    sessionStorage.setItem(ACTIVE_TAB_KEY, id);
+    if (window.location.hash !== `#${id}`) {
+      history.replaceState(null, '', `#${id}`);
+    }
+  } catch {
+    // ignore storage/history errors
+  }
   clearToast();
   document.querySelectorAll('.sidebar-btn').forEach((b) => {
     b.classList.toggle('is-active', b.getAttribute('data-tab') === id);
@@ -459,7 +469,12 @@ async function enterPanel(status, preloadedData = null) {
 
   renderSidebar();
   const firstAllowed = FLAT_NAV.find((i) => can(i.perm))?.id || 'overview';
-  switchTab(can(FLAT_NAV.find((n) => n.id === state.activeTab)?.perm || 'dashboard') ? state.activeTab : firstAllowed);
+  const hashTab = String(window.location.hash || '').replace(/^#/, '').trim();
+  let savedTab = '';
+  try { savedTab = sessionStorage.getItem(ACTIVE_TAB_KEY) || ''; } catch { savedTab = ''; }
+  const preferredTab = hashTab || savedTab || state.activeTab;
+  const preferredNav = FLAT_NAV.find((n) => n.id === preferredTab);
+  switchTab(preferredNav && can(preferredNav.perm) ? preferredNav.id : firstAllowed);
 
   Promise.all([refreshMedia(), refreshUsersAndAudit(), refreshAnalytics(false)]).catch(() => {});
 }
@@ -567,7 +582,7 @@ function openProfileModal() {
     isEnv
       ? el('p', { class: 'form-feedback is-err', text: 'Tài khoản này cấu hình qua biến môi trường (Env). Vui lòng đổi mật khẩu trong Environment Variables.' })
       : null,
-    el('div', { class: 'form-row-2' }, field('Tên đăng nhập', userIn, '', true), field('Email', emailIn, 'Để trống sẽ tự đồng bộ theo tên đăng nhập')),
+    el('div', { class: 'form-row-2' }, field('Tên đăng nhập', userIn, '', true), field('Email', emailIn, 'Bỏ trống = trùng tên đăng nhập')),
     field('Tên hiển thị', nameIn),
     el('div', { class: 'profile-divider', text: 'Đổi mật khẩu (tùy chọn)' }),
     field('Mật khẩu hiện tại', makePasswordField(curPwIn, 'Hiện mật khẩu hiện tại')),

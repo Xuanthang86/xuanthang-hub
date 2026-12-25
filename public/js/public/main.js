@@ -1,6 +1,6 @@
-import { DEFAULT_BRAND, apiFetch, applyBrandTheme, loadCachedSiteData, loadSiteData, safeHref, setAssetAttr, validateLeadInput } from '../shared.js?v=20261225e';
-import { trackCta, trackFormStart, trackFormSubmit, trackPageView } from './analytics.js?v=20261225e';
-import { updateSeo } from './seo.js?v=20261225e';
+import { DEFAULT_BRAND, apiFetch, applyBrandTheme, loadCachedSiteData, loadSiteData, safeHref, setAssetAttr, validateLeadInput } from '../shared.js?v=20261225k';
+import { trackCta, trackFormStart, trackFormSubmit, trackPageView } from './analytics.js?v=20261225k';
+import { updateSeo } from './seo.js?v=20261225k';
 import {
   aboutView,
   blogView,
@@ -20,7 +20,7 @@ import {
   sortedProjects,
   sortedServices,
   sortedSolutions,
-} from './views.js?v=20261225i';
+} from './views.js?v=20261225k';
 
 const $ = (s) => document.querySelector(s);
 let D = null;
@@ -646,6 +646,24 @@ async function init() {
     $('#foot').innerHTML = renderFooterHtml(D);
     render(animate);
   };
+
+  const syncAuthHeaderButton = async () => {
+    try {
+      const res = await apiFetch('auth-status', undefined, 5000);
+      if (!res.ok) return;
+      const status = await res.json().catch(() => null);
+      if (status?.authenticated) {
+        document.querySelectorAll('a[href="/admin"]').forEach((link) => {
+          link.textContent = 'Quản trị';
+          link.setAttribute('title', 'Mở hệ thống quản trị');
+          link.setAttribute('aria-label', 'Mở hệ thống quản trị');
+        });
+      }
+    } catch {
+      // keep default login button silently
+    }
+  };
+  void syncAuthHeaderButton();
 
   const cached = loadCachedSiteData();
   let renderedFromCache = false;

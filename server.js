@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   CONTENT_KEYS,
+  ROLE_RANKS,
   USER_ROLES,
   classifyTrafficSource,
   detectDeviceCategory,
@@ -914,12 +915,18 @@ app.use('/api', (req, res) => {
     });
   }
 
+  const getActorRank = (primaryId) =>
+    user.source === 'env' || (user.role === 'super_admin' && user.id === primaryId)
+      ? 4
+      : ROLE_RANKS[user.role] || 0;
+
   if (apiPath === 'admin/users' && !isPost) {
     if (deny('users')) return;
     const primaryId = getPrimarySuperAdminId();
     return res.json(
       usersStore.map(({ password_salt, password_hash, ...safe }) => ({
         ...safe,
+        email: safe.email || safe.username,
         isPrimarySuperAdmin: safe.role === 'super_admin' && safe.id === primaryId,
       }))
     );
@@ -928,12 +935,14 @@ app.use('/api', (req, res) => {
   if (apiPath === 'admin/users' && isPost) {
     if (deny('users')) return;
     const primaryId = getPrimarySuperAdminId();
+    const actorRank = getActorRank(primaryId);
     const id = Number(body.id || 0);
     const rawUsername = String(body.username || '').trim().toLowerCase();
     const displayName = String(body.display_name || '').trim().slice(0, 80);
     const rawEmail = String(body.email || '').trim().slice(0, 160);
     const roleRaw = String(body.role || 'content_manager');
     const role = USER_ROLES.includes(roleRaw) ? roleRaw : 'content_manager';
+    const requestedRank = ROLE_RANKS[role] || 0;
     const active = body.active === false || body.active === 0 ? 0 : 1;
     const password = String(body.password || '');
 
@@ -941,16 +950,23 @@ app.use('/api', (req, res) => {
       const target = usersStore.find((u) => u.id === id);
       if (!target) return res.status(404).json({ error: 'Không tìm thấy tài khoản.' });
       const isPrimaryTarget = target.role === 'super_admin' && target.id === primaryId;
+      const targetRank = isPrimaryTarget ? 4 : ROLE_RANKS[target.role] || 0;
       if (isPrimaryTarget) {
         if (user.id !== target.id) {
-          return res.status(403).json({ error: 'Tài khoản quản trị cao nhất được bảo vệ, tài khoản khác không thể chỉnh sửa hoặc khóa.' });
+          return res.status(403).json({ error: 'Tài khoản quản trị cao nhất được bảo vệ, không thể chỉnh sửa hoặc khóa.' });
         }
         if (!active || role !== 'super_admin') {
           return res.status(403).json({ error: 'Tài khoản quản trị cao nhất được bảo vệ, không thể khóa hoặc hạ quyền.' });
         }
       }
-      if (id === user.id && (!active || role !== 'super_admin')) {
-        return res.status(400).json({ error: 'Không thể tự khóa hoặc hạ quyền tài khoản đang đăng nhập.' });
+      if (targetRank > actorRank) {
+        return res.status(403).json({ error: 'Bạn không có quyền thao tác với tài khoản cấp cao hơn.' });
+      }
+      if (requestedRank > actorRank) {
+        return res.status(403).json({ error: 'Bạn không thể gán vai trò cao hơn quyền hiện tại.' });
+      }
+      if (id === user.id && (!active || role !== target.role)) {
+        return res.status(400).json({ error: 'Không thể tự khóa hoặc thay đổi vai trò tài khoản đang đăng nhập.' });
       }
       if (password && password.length < 10) return res.status(400).json({ error: 'Mật khẩu mới cần ít nhất 10 ký tự.' });
       const email = rawEmail || target.username;
@@ -964,12 +980,24 @@ app.use('/api', (req, res) => {
       if (password) {
         target.password_salt = randomBytes(16).toString('hex');
         target.password_hash = hashPassword(password, target.password_salt);
+        if (id !== user.id) {
+          for (const [k, s] of sessionsStore.entries()) if (s.userId === id) sessionsStore.delete(k);
+        }
       }
       if (!active) {
         for (const [k, s] of sessionsStore.entries()) if (s.userId === id) sessionsStore.delete(k);
       }
-      logAudit(user, 'user.update', `user:${id}`, `role=${role}, active=${active}`, ip);
+      logAudit(
+        user,
+        password ? 'user.password_reset' : 'user.update',
+        `user:${id}`,
+        password ? `Đặt lại mật khẩu (role=${role}, active=${active})` : `role=${role}, active=${active}`,
+        ip
+      );
       return res.json({ ok: true });
+    }
+    if (requestedRank > actorRank) {
+      return res.status(403).json({ error: 'Bạn chỉ có thể tạo tài khoản có quyền ngang bằng hoặc thấp hơn quyền hiện tại.' });
     }
     if (!USERNAME_RE.test(rawUsername) || password.length < 10) {
       return res.status(400).json({ error: 'Tên đăng nhập gồm 3–60 ký tự hợp lệ (chữ thường, số, . _ - @ +) và mật khẩu ≥ 10 ký tự.' });
@@ -1002,8 +1030,14 @@ app.use('/api', (req, res) => {
     if (deny('users')) return;
     const id = Number(body.id);
     const primaryId = getPrimarySuperAdminId();
-    if (id === primaryId && user.id !== primaryId) {
-      return res.status(403).json({ error: 'Tài khoản quản trị cao nhất được bảo vệ, không thể thu hồi phiên từ tài khoản khác.' });
+    const actorRank = getActorRank(primaryId);
+    if (id === primaryId) {
+      return res.status(403).json({ error: 'Tài khoản quản trị cao nhất được bảo vệ, không thể thu hồi phiên.' });
+    }
+    const target = usersStore.find((u) => u.id === id);
+    if (!target) return res.status(404).json({ error: 'Không tìm thấy tài khoản.' });
+    if ((ROLE_RANKS[target.role] || 0) > actorRank) {
+      return res.status(403).json({ error: 'Bạn không có quyền thu hồi phiên của tài khoản cấp cao hơn.' });
     }
     for (const [k, s] of sessionsStore.entries()) if (s.userId === id) sessionsStore.delete(k);
     logAudit(user, 'user.revoke_sessions', `user:${id}`, 'Thu hồi toàn bộ phiên đăng nhập', ip);

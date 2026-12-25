@@ -829,6 +829,7 @@
       "pricing": {
         "basePrice": 2500000,
         "discountPercent": 0,
+        "vatPercent": 8,
         "items": [
           { "name": "Website Public hoàn chỉnh (Trang chủ, Giới thiệu, Dịch vụ, Liên hệ, Chính sách)", "price": 1200000, "included": true },
           { "name": "Giao diện Responsive tối ưu điện thoại, tablet và máy tính", "price": 600000, "included": true },
@@ -875,6 +876,7 @@
       "pricing": {
         "basePrice": 7000000,
         "discountPercent": 0,
+        "vatPercent": 8,
         "items": [
           { "name": "Mở rộng trang Dịch vụ chi tiết, Giải pháp, Dự án tham khảo & Bảng giá", "price": 1500000, "included": true },
           { "name": "CMS quản lý nhiều nhóm nội dung động, ẩn/hiện & sắp xếp section", "price": 1500000, "included": true },
@@ -920,6 +922,7 @@
       "pricing": {
         "basePrice": 15000000,
         "discountPercent": 0,
+        "vatPercent": 8,
         "items": [
           { "name": "Website bán hàng / dịch vụ chuyên sâu theo quy trình thực tế", "price": 3000000, "included": true },
           { "name": "Quản lý danh mục, sản phẩm/dịch vụ & biến thể thuộc tính", "price": 2500000, "included": true },
@@ -965,6 +968,7 @@
       "pricing": {
         "basePrice": 20000000,
         "discountPercent": 0,
+        "vatPercent": 8,
         "items": [
           { "name": "Khảo sát quy trình vận hành & phân tích yêu cầu chi tiết", "price": 3000000, "included": true },
           { "name": "Thiết kế kiến trúc dữ liệu, API & phân quyền riêng", "price": 5000000, "included": true },

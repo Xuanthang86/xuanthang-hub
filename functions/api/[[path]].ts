@@ -7,6 +7,7 @@ import {
 } from '../_lib/crypto';
 import {
   CONTENT_KEYS,
+  ROLE_RANKS,
   USER_ROLES,
   UserRole,
   classifyTrafficSource,
@@ -1290,17 +1291,23 @@ export async function handleApi(
     });
   }
 
-  // Admin: Users & RBAC (super_admin only)
+  // Admin: Users & RBAC (hierarchy: primary super_admin > super_admin > admin > content_manager/sales)
+  const getActorRank = (primaryId: number): number =>
+    user.source === 'env' || (user.role === 'super_admin' && user.id === primaryId)
+      ? 4
+      : ROLE_RANKS[user.role] || 0;
+
   if (path === 'admin/users' && !isPost) {
     const denied = requirePerm('users');
     if (denied) return denied;
     const primaryId = await getPrimarySuperAdminId(env);
     const { results } = await env.DB.prepare(
       'SELECT id, username, display_name, email, role, active, last_login, created FROM users ORDER BY id ASC'
-    ).all<{ id: number; role: string }>();
+    ).all<{ id: number; username: string; email: string; role: string }>();
     return json(
       results.map((u) => ({
         ...u,
+        email: u.email || u.username,
         isPrimarySuperAdmin: u.role === 'super_admin' && Number(u.id) === primaryId,
       }))
     );
@@ -1310,6 +1317,7 @@ export async function handleApi(
     const denied = requirePerm('users');
     if (denied) return denied;
     const primaryId = await getPrimarySuperAdminId(env);
+    const actorRank = getActorRank(primaryId);
     const id = Number(body.id || 0);
     const rawUsername = String(body.username || '').trim().toLowerCase();
     const displayName = String(body.display_name || '').trim().slice(0, 80);
@@ -1318,19 +1326,22 @@ export async function handleApi(
     const role: UserRole = (USER_ROLES as readonly string[]).includes(roleRaw)
       ? (roleRaw as UserRole)
       : 'content_manager';
+    const requestedRank = ROLE_RANKS[role] || 0;
     const active = body.active === false || body.active === 0 ? 0 : 1;
     const password = String(body.password || '');
 
     if (id > 0) {
       const target = await env.DB.prepare('SELECT id, username, role FROM users WHERE id = ?')
         .bind(id)
-        .first<{ id: number; username: string; role: string }>();
+        .first<{ id: number; username: string; role: UserRole }>();
       if (!target) return json({ error: 'Không tìm thấy tài khoản.' }, 404);
       const isPrimaryTarget = target.role === 'super_admin' && Number(target.id) === primaryId;
+      const targetRank = isPrimaryTarget ? 4 : ROLE_RANKS[target.role] || 0;
+
       if (isPrimaryTarget) {
         if (user.id !== Number(target.id)) {
           return json(
-            { error: 'Tài khoản quản trị cao nhất được bảo vệ, tài khoản khác không thể chỉnh sửa hoặc khóa.' },
+            { error: 'Tài khoản quản trị cao nhất được bảo vệ, không thể chỉnh sửa hoặc khóa.' },
             403
           );
         }
@@ -1341,8 +1352,14 @@ export async function handleApi(
           );
         }
       }
-      if (id === user.id && (!active || role !== 'super_admin')) {
-        return json({ error: 'Không thể tự khóa hoặc hạ quyền tài khoản đang đăng nhập.' }, 400);
+      if (targetRank > actorRank) {
+        return json({ error: 'Bạn không có quyền thao tác với tài khoản cấp cao hơn.' }, 403);
+      }
+      if (requestedRank > actorRank) {
+        return json({ error: 'Bạn không thể gán vai trò cao hơn quyền hiện tại.' }, 403);
+      }
+      if (id === user.id && (!active || role !== target.role)) {
+        return json({ error: 'Không thể tự khóa hoặc thay đổi vai trò tài khoản đang đăng nhập.' }, 400);
       }
       if (password && password.length < 10) {
         return json({ error: 'Mật khẩu mới cần ít nhất 10 ký tự.' }, 400);
@@ -1359,6 +1376,9 @@ export async function handleApi(
         )
           .bind(displayName || target.username, email, role, active, salt, hash, id)
           .run();
+        if (id !== user.id) {
+          await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id).run();
+        }
       } else {
         await env.DB.prepare(
           'UPDATE users SET display_name = ?, email = ?, role = ?, active = ?, updated = CURRENT_TIMESTAMP WHERE id = ?'
@@ -1369,10 +1389,23 @@ export async function handleApi(
       if (!active) {
         await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id).run();
       }
-      await logAudit(env, user, 'user.update', `user:${id}`, `role=${role}, active=${active}`, ip);
+      await logAudit(
+        env,
+        user,
+        password ? 'user.password_reset' : 'user.update',
+        `user:${id}`,
+        password ? `Đặt lại mật khẩu (role=${role}, active=${active})` : `role=${role}, active=${active}`,
+        ip
+      );
       return json({ ok: true });
     }
 
+    if (requestedRank > actorRank) {
+      return json(
+        { error: 'Bạn chỉ có thể tạo tài khoản có quyền ngang bằng hoặc thấp hơn quyền hiện tại.' },
+        403
+      );
+    }
     if (!USERNAME_RE.test(rawUsername) || password.length < 10) {
       return json(
         { error: 'Tên đăng nhập gồm 3–60 ký tự hợp lệ (chữ thường, số, . _ - @ +) và mật khẩu ≥ 10 ký tự.' },
@@ -1404,11 +1437,19 @@ export async function handleApi(
     const id = Number(body.id);
     if (!Number.isInteger(id) || id <= 0) return json({ error: 'Mã tài khoản không hợp lệ.' }, 400);
     const primaryId = await getPrimarySuperAdminId(env);
-    if (id === primaryId && user.id !== primaryId) {
+    const actorRank = getActorRank(primaryId);
+    if (id === primaryId) {
       return json(
-        { error: 'Tài khoản quản trị cao nhất được bảo vệ, không thể thu hồi phiên từ tài khoản khác.' },
+        { error: 'Tài khoản quản trị cao nhất được bảo vệ, không thể thu hồi phiên.' },
         403
       );
+    }
+    const target = await env.DB.prepare('SELECT id, role FROM users WHERE id = ?')
+      .bind(id)
+      .first<{ id: number; role: UserRole }>();
+    if (!target) return json({ error: 'Không tìm thấy tài khoản.' }, 404);
+    if ((ROLE_RANKS[target.role] || 0) > actorRank) {
+      return json({ error: 'Bạn không có quyền thu hồi phiên của tài khoản cấp cao hơn.' }, 403);
     }
     await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id).run();
     await logAudit(env, user, 'user.revoke_sessions', `user:${id}`, 'Thu hồi toàn bộ phiên đăng nhập', ip);

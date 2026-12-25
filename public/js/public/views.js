@@ -5,7 +5,7 @@ import {
   formatDateVi,
   renderSafeMarkdown,
   safeHref,
-} from '../shared.js?v=20261225e';
+} from '../shared.js?v=20261225k';
 import { iconForCapability, iconForServiceGroup, iconForSolution, icons } from './icons.js?v=20261225e';
 
 export function statusBadge(status) {

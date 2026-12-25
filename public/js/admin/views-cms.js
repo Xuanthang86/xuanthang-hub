@@ -1,7 +1,8 @@
-import { PLAN_COMPARE_ROWS, PLAN_COMPARE_VALUES, PROJECT_STATUSES } from '../shared.js?v=20261225e';
-import { $, confirmActionButton, el, field, statusBadge, toast } from './dom.js?v=20261225h';
+import { PLAN_COMPARE_ROWS, PLAN_COMPARE_VALUES, PROJECT_STATUSES } from '../shared.js?v=20261225k';
+import { $, confirmActionButton, el, field, statusBadge, toast } from './dom.js?v=20261225k';
 
 function collapsibleCard({ open = false, title, meta = '', badges = [], actions = [], body = [] }) {
+  const cleanBadges = badges.filter(Boolean);
   return el(
     'details',
     { class: 'admin-card-details', open: open ? true : undefined },
@@ -11,8 +12,12 @@ function collapsibleCard({ open = false, title, meta = '', badges = [], actions 
       el(
         'div',
         { class: 'admin-card-summary-left' },
-        el('strong', { text: title }),
-        ...badges.filter(Boolean),
+        el(
+          'div',
+          { class: 'admin-card-summary-top' },
+          el('strong', { text: title }),
+          ...cleanBadges
+        ),
         meta ? el('span', { class: 'admin-card-summary-meta', text: meta }) : null
       )
     ),
@@ -58,7 +63,7 @@ export function renderHomeEditor(state, saveContent) {
   });
   const sections = (h.sections || []).map((s) => ({ ...s }));
 
-  const secList = el('div', { class: 'editor-list' });
+  const secList = el('div', { class: 'section-reorder-list' });
   const drawSecs = () => {
     secList.replaceChildren(
       ...sections.map((s, idx) => {
@@ -212,7 +217,7 @@ export function renderProjects(state, saveContent) {
       el('div', { class: 'admin-section-heading' }, el('h2', { text: 'Quản lý Dự án tham khảo' }), el('span', { class: 'admin-count-badge', text: `${items.length} dự án` })),
       addBtn
     ),
-    el('div', { class: 'editor-list' }, ...cards)
+    el('div', { class: 'editor-list admin-item-list' }, ...cards)
   );
 }
 
@@ -240,7 +245,7 @@ export function renderSolutions(state, saveContent) {
     ),
     el(
       'div',
-      { class: 'editor-list' },
+      { class: 'editor-list admin-item-list' },
       ...items.map((s, idx) => {
         const idIn = el('input', { value: s.id || '' });
         const titleIn = el('input', { value: s.title || '' });
@@ -258,7 +263,7 @@ export function renderSolutions(state, saveContent) {
         return collapsibleCard({
           open: idx === 0,
           title: s.title || 'Giải pháp',
-          meta: `/solutions/${s.id || ''} · Thứ tự ${s.order ?? idx + 1}`,
+          meta: `Thứ tự hiển thị: ${s.order ?? idx + 1}`,
           badges: [statusBadge(s.published !== false ? 'Công khai' : 'Ẩn')],
           actions: [
             s.id ? el('a', { class: 'btn btn-soft btn-sm', href: `/solutions/${s.id}`, target: '_blank', rel: 'noopener noreferrer' }, 'Xem trang ↗') : null,
@@ -310,7 +315,7 @@ export function renderServices(state, saveContent) {
   const items = state.D.services || [];
   const groups = Array.from(new Set(items.map((s) => s.group).filter(Boolean)));
   const countEl = el('span', { class: 'field-hint' });
-  const listWrap = el('div', { class: 'editor-list' });
+  const listWrap = el('div', { class: 'editor-list admin-item-list' });
 
   const qIn = el('input', { type: 'search', value: state.serviceSearch || '', placeholder: 'Tìm tên, mô tả, slug dịch vụ…' });
   const gSel = el('select', {});
@@ -349,7 +354,7 @@ export function renderServices(state, saveContent) {
       return collapsibleCard({
         open: listIdx === 0 && visible.length <= 4,
         title: s.title || 'Dịch vụ',
-        meta: `${s.group || ''} · /services/${s.id || ''}`,
+        meta: [s.group || 'Dịch vụ', `Thứ tự ${s.order ?? idx + 1}`].filter(Boolean).join(' · '),
         badges: [statusBadge(s.published !== false ? 'Công khai' : 'Ẩn')],
         actions: [
           s.id ? el('a', { class: 'btn btn-soft btn-sm', href: `/services/${s.id}`, target: '_blank', rel: 'noopener noreferrer' }, 'Xem trang ↗') : null,
@@ -458,9 +463,11 @@ const formatVnd = (amount) => `${vndFmt.format(Math.max(0, Math.round(Number(amo
 
 function buildDefaultPricingDraft(plan) {
   if (plan && plan.pricing && typeof plan.pricing === 'object') {
+    const vatRaw = plan.pricing.vatPercent !== undefined ? Number(plan.pricing.vatPercent) : 8;
     return {
       basePrice: Math.max(0, Math.round(Number(plan.pricing.basePrice) || 0)),
       discountPercent: Math.min(90, Math.max(0, Math.round((Number(plan.pricing.discountPercent) || 0) * 10) / 10)),
+      vatPercent: Math.min(30, Math.max(0, Math.round((Number.isFinite(vatRaw) ? vatRaw : 0) * 10) / 10)),
       items: Array.isArray(plan.pricing.items)
         ? plan.pricing.items.map((it) => ({
             name: String(it?.name || ''),
@@ -474,6 +481,7 @@ function buildDefaultPricingDraft(plan) {
   return {
     basePrice: 0,
     discountPercent: 0,
+    vatPercent: 8,
     items: sourceLines.slice(0, 40).map((name) => ({ name, price: 0, included: true })),
   };
 }
@@ -485,14 +493,32 @@ function calcPricingTotals(draft) {
   const subtotal = basePrice + addonsTotal;
   const discountPercent = Math.min(90, Math.max(0, Math.round((Number(draft.discountPercent) || 0) * 10) / 10));
   const discountAmount = Math.round((subtotal * discountPercent) / 100);
-  const total = Math.max(0, subtotal - discountAmount);
-  return { basePrice, includedCount: includedItems.length, includedItems, addonsTotal, subtotal, discountPercent, discountAmount, total };
+  const afterDiscount = Math.max(0, subtotal - discountAmount);
+  const vatRaw = draft.vatPercent !== undefined ? Number(draft.vatPercent) : 8;
+  const vatPercent = Math.min(30, Math.max(0, Math.round((Number.isFinite(vatRaw) ? vatRaw : 0) * 10) / 10));
+  const vatAmount = Math.round((afterDiscount * vatPercent) / 100);
+  const total = afterDiscount + vatAmount;
+  return {
+    basePrice,
+    includedCount: includedItems.length,
+    includedItems,
+    addonsTotal,
+    subtotal,
+    discountPercent,
+    discountAmount,
+    afterDiscount,
+    vatPercent,
+    vatAmount,
+    total,
+  };
 }
 
 function sanitizePricingDraft(draft) {
+  const vatRaw = draft.vatPercent !== undefined ? Number(draft.vatPercent) : 8;
   return {
     basePrice: Math.max(0, Math.round(Number(draft.basePrice) || 0)),
     discountPercent: Math.min(90, Math.max(0, Math.round((Number(draft.discountPercent) || 0) * 10) / 10)),
+    vatPercent: Math.min(30, Math.max(0, Math.round((Number.isFinite(vatRaw) ? vatRaw : 0) * 10) / 10)),
     items: (draft.items || [])
       .filter((it) => String(it.name || '').trim())
       .slice(0, 40)
@@ -534,6 +560,9 @@ function buildPricingCalculator(state, items, saveContent) {
   const subValEl = el('span', { class: 'pricing-summary-val' });
   const discountLabelEl = el('span', { text: 'Chiết khấu' });
   const discountValEl = el('span', { class: 'pricing-summary-val pricing-discount-val' });
+  const afterDiscountValEl = el('span', { class: 'pricing-summary-val' });
+  const vatLabelEl = el('span', { text: 'Thuế VAT' });
+  const vatValEl = el('span', { class: 'pricing-summary-val' });
   const totalValEl = el('strong', { class: 'pricing-total-value' });
   const previewPriceEl = el('span', { class: 'field-hint' });
 
@@ -545,9 +574,12 @@ function buildPricingCalculator(state, items, saveContent) {
     subValEl.textContent = formatVnd(t.subtotal);
     discountLabelEl.textContent = `Chiết khấu (${t.discountPercent}%)`;
     discountValEl.textContent = t.discountAmount > 0 ? `-${formatVnd(t.discountAmount)}` : '0đ';
+    afterDiscountValEl.textContent = formatVnd(t.afterDiscount);
+    vatLabelEl.textContent = `Thuế VAT (${t.vatPercent}%)`;
+    vatValEl.textContent = formatVnd(t.vatAmount);
     totalValEl.textContent = formatVnd(t.total);
     const nextPriceText = activePlan.priceType === 'from' ? `Từ ${formatVnd(t.total)}` : formatVnd(t.total);
-    previewPriceEl.textContent = `Giá hiển thị nếu áp dụng: ${nextPriceText}`;
+    previewPriceEl.textContent = `Giá hiển thị nếu áp dụng (gồm VAT ${t.vatPercent}%): ${nextPriceText}`;
   };
 
   const baseIn = el('input', {
@@ -571,6 +603,20 @@ function buildPricingCalculator(state, items, saveContent) {
     placeholder: '0',
     onInput: () => {
       draft.discountPercent = Math.min(90, Math.max(0, Number(discountIn.value) || 0));
+      updateSummary();
+    },
+  });
+
+  const vatIn = el('input', {
+    type: 'number',
+    min: '0',
+    max: '30',
+    step: '0.5',
+    value: String(draft.vatPercent ?? 8),
+    placeholder: '8',
+    onInput: () => {
+      const raw = Number(vatIn.value);
+      draft.vatPercent = Math.min(30, Math.max(0, Number.isFinite(raw) ? raw : 0));
       updateSummary();
     },
   });
@@ -696,6 +742,7 @@ function buildPricingCalculator(state, items, saveContent) {
       state.pricingDrafts[draftKey] = {
         basePrice: cleanPricing.basePrice,
         discountPercent: cleanPricing.discountPercent,
+        vatPercent: cleanPricing.vatPercent,
         items: cleanPricing.items.map((it) => ({ ...it })),
       };
       toast(
@@ -722,11 +769,13 @@ function buildPricingCalculator(state, items, saveContent) {
           lines.push(`  • ${it.name.trim()}: ${formatVnd(it.price)}`);
         });
       }
+      lines.push(`- Tạm tính: ${formatVnd(t.subtotal)}`);
       if (t.discountPercent > 0) {
-        lines.push(`- Tạm tính: ${formatVnd(t.subtotal)}`);
         lines.push(`- Chiết khấu (${t.discountPercent}%): -${formatVnd(t.discountAmount)}`);
+        lines.push(`- Giá sau chiết khấu: ${formatVnd(t.afterDiscount)}`);
       }
-      lines.push(`=> TỔNG CHI PHÍ DỰ KIẾN: ${formatVnd(t.total)}`);
+      lines.push(`- Thuế VAT (${t.vatPercent}%): ${formatVnd(t.vatAmount)}`);
+      lines.push(`=> TỔNG CHI PHÍ (GỒM VAT): ${formatVnd(t.total)}`);
       try {
         await navigator.clipboard.writeText(lines.join('\n'));
         toast('Đã sao chép bảng tính báo giá vào clipboard.');
@@ -762,9 +811,10 @@ function buildPricingCalculator(state, items, saveContent) {
         { class: 'pricing-calc-left' },
         el(
           'div',
-          { class: 'form-row-2' },
-          field('Chi phí nền của gói (VNĐ)', baseIn, 'Giá khung trước khi cộng chức năng mở rộng'),
-          field('Chiết khấu / ưu đãi (%)', discountIn, 'Từ 0% đến 90%')
+          { class: 'form-row-3' },
+          field('Chi phí nền (VNĐ)', baseIn, 'Giá khung trước khi cộng chức năng'),
+          field('Chiết khấu (%)', discountIn, 'Từ 0% đến 90%'),
+          field('Thuế VAT (%)', vatIn, 'Từ 0% đến 30%')
         ),
         el(
           'div',
@@ -790,10 +840,12 @@ function buildPricingCalculator(state, items, saveContent) {
         el('div', { class: 'pricing-summary-row' }, addonLabelEl, addonValEl),
         el('div', { class: 'pricing-summary-row pricing-summary-sub' }, el('span', { text: 'Tạm tính' }), subValEl),
         el('div', { class: 'pricing-summary-row' }, discountLabelEl, discountValEl),
+        el('div', { class: 'pricing-summary-row' }, el('span', { text: 'Sau chiết khấu' }), afterDiscountValEl),
+        el('div', { class: 'pricing-summary-row pricing-summary-vat' }, vatLabelEl, vatValEl),
         el(
           'div',
           { class: 'pricing-summary-total' },
-          el('span', { text: 'Tổng chi phí' }),
+          el('span', { text: 'Tổng (gồm VAT)' }),
           totalValEl
         ),
         previewPriceEl,
@@ -853,7 +905,7 @@ export function renderPlans(state, saveContent) {
     calcCard,
     el(
       'div',
-      { class: 'editor-list' },
+      { class: 'editor-list admin-item-list' },
       ...items.map((x, idx) => {
         const idIn = el('input', { value: x.id || '' });
         const ordIn = el('input', { type: 'number', value: String(x.order ?? idx + 1) });
@@ -896,7 +948,7 @@ export function renderPlans(state, saveContent) {
         return collapsibleCard({
           open: false,
           title: x.name || 'Gói dịch vụ',
-          meta: `${x.price || 'Liên hệ báo giá'} · /plans`,
+          meta: x.price || 'Liên hệ báo giá',
           badges: [x.hot ? statusBadge('Phổ biến') : null, statusBadge(x.published !== false ? 'Công khai' : 'Ẩn')],
           actions: [
             el('button', {
@@ -952,7 +1004,7 @@ export function renderPosts(state, saveContent) {
   const items = state.D.posts || [];
   const cats = Array.from(new Set(items.map((p) => p.category).filter(Boolean)));
   const countEl = el('span', { class: 'field-hint' });
-  const listWrap = el('div', { class: 'editor-list' });
+  const listWrap = el('div', { class: 'editor-list admin-item-list' });
 
   const qIn = el('input', { type: 'search', value: state.postSearch || '', placeholder: 'Tìm tiêu đề, slug bài viết…' });
   const cSel = el('select', {});

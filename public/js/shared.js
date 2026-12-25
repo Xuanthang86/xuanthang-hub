@@ -57,12 +57,60 @@ export const ROLE_LABELS = {
   sales: 'Quản lý khách hàng (Sales)',
 };
 
+export const ROLE_RANKS = {
+  super_admin: 3,
+  admin: 2,
+  content_manager: 1,
+  sales: 1,
+};
+
 export const ROLE_PERMISSIONS = {
   super_admin: ['dashboard', 'analytics', 'content', 'media', 'leads', 'leads_delete', 'users', 'audit', 'backup', 'restore'],
-  admin: ['dashboard', 'analytics', 'content', 'media', 'leads', 'leads_delete', 'audit', 'backup'],
+  admin: ['dashboard', 'analytics', 'content', 'media', 'leads', 'leads_delete', 'users', 'audit', 'backup'],
   content_manager: ['dashboard', 'analytics', 'content', 'media'],
   sales: ['dashboard', 'analytics', 'leads'],
 };
+
+const STATIC_PAGE_LABELS = {
+  '/': 'Trang chủ',
+  '/services': 'Dịch vụ & Báo giá',
+  '/plans': 'Gói dịch vụ',
+  '/solutions': 'Giải pháp & Dự án',
+  '/products': 'Dự án tham khảo',
+  '/blog': 'Kiến thức',
+  '/about': 'Giới thiệu',
+  '/contact': 'Liên hệ',
+  '/legal': 'Chính sách & Pháp lý',
+};
+
+export function formatAnalyticsPathLabel(rawPath, siteData = null) {
+  const clean = String(rawPath || '').trim().split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
+  if (STATIC_PAGE_LABELS[clean]) return STATIC_PAGE_LABELS[clean];
+  const parts = clean.split('/').filter(Boolean);
+  if (parts.length >= 2) {
+    const [section, slug] = parts;
+    if (section === 'services') {
+      const found = (siteData?.services || []).find((x) => x.id === slug);
+      return found?.title ? `Dịch vụ: ${found.title}` : `Dịch vụ: ${slug}`;
+    }
+    if (section === 'solutions') {
+      const found = (siteData?.solutions || []).find((x) => x.id === slug);
+      return found?.title ? `Giải pháp: ${found.title}` : `Giải pháp: ${slug}`;
+    }
+    if (section === 'products' || section === 'projects') {
+      const found = (siteData?.projects || []).find((x) => x.id === slug);
+      return found?.title ? `Dự án: ${found.title}` : `Dự án: ${slug}`;
+    }
+    if (section === 'blog') {
+      const found = (siteData?.posts || []).find((x) => x.id === slug || x.slug === slug);
+      return found?.title ? `Bài viết: ${found.title}` : `Bài viết: ${slug}`;
+    }
+    if (section === 'p' || section === 'legal') {
+      return `Trang thông tin: ${slug}`;
+    }
+  }
+  return clean === '/' ? 'Trang chủ' : clean.replace(/^\/+/, '');
+}
 
 export const ANALYTICS_EVENT_TYPES = [
   'pageview',
@@ -309,9 +357,25 @@ export function isSafeLinkUrl(raw, allowRelativeAsset = false) {
   }
 }
 
+export const MAX_LOGO_DATA_URI_LEN = 220000;
+const SAFE_RASTER_DATA_URI_RE = /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/;
+
+export function isSafeLogoAsset(raw) {
+  const s = String(raw ?? '').trim();
+  if (!s) return true;
+  if (s.startsWith('data:')) {
+    return s.length <= MAX_LOGO_DATA_URI_LEN && SAFE_RASTER_DATA_URI_RE.test(s);
+  }
+  return s.length <= 300 && isSafeLinkUrl(s, true);
+}
+
 export function safeHref(raw, allowRelativeAsset = false) {
   const s = String(raw ?? '').trim();
-  return s && isSafeLinkUrl(s, allowRelativeAsset) ? s : '';
+  if (!s) return '';
+  if (allowRelativeAsset && s.startsWith('data:')) {
+    return isSafeLogoAsset(s) ? s : '';
+  }
+  return isSafeLinkUrl(s, allowRelativeAsset) ? s : '';
 }
 
 export function isSafeWebhookUrl(raw) {
@@ -522,6 +586,8 @@ export function validateContentPayload(key, value) {
         const rp = raw.pricing;
         const basePrice = Math.max(0, Math.round(Number(rp.basePrice) || 0));
         const discountPercent = Math.min(90, Math.max(0, Math.round((Number(rp.discountPercent) || 0) * 10) / 10));
+        const vatRaw = rp.vatPercent !== undefined ? Number(rp.vatPercent) : 8;
+        const vatPercent = Math.min(30, Math.max(0, Math.round((Number.isFinite(vatRaw) ? vatRaw : 0) * 10) / 10));
         const itemsOut = Array.isArray(rp.items)
           ? rp.items
               .filter((it) => it && typeof it === 'object' && cleanStr(it.name, 140))
@@ -532,7 +598,7 @@ export function validateContentPayload(key, value) {
                 included: it.included !== false,
               }))
           : [];
-        pricingOut = { basePrice, discountPercent, items: itemsOut };
+        pricingOut = { basePrice, discountPercent, vatPercent, items: itemsOut };
       }
       out.push({
         id: cleanSlug(raw.id, 60) || `goi-${out.length + 1}`,
@@ -655,25 +721,25 @@ export function validateContentPayload(key, value) {
   if (domain && !isSafeLinkUrl(domain)) return { ok: false, error: 'Domain phải bắt đầu bằng https://' };
   const facebook = cleanStr(value.facebook, 300);
   if (facebook && !isSafeLinkUrl(facebook)) return { ok: false, error: 'Link Facebook phải bắt đầu bằng https://' };
-  const logoUrl = cleanStr(value.logoUrl, 300);
-  const logoDarkUrl = cleanStr(value.logoDarkUrl, 300);
-  const logoMarkUrl = cleanStr(value.logoMarkUrl, 300);
-  const logoMarkLightUrl = cleanStr(value.logoMarkLightUrl, 300);
-  const logoStackedUrl = cleanStr(value.logoStackedUrl, 300);
-  const faviconUrl = cleanStr(value.faviconUrl, 300);
-  const appleTouchIconUrl = cleanStr(value.appleTouchIconUrl, 300);
+  const logoUrl = cleanStr(value.logoUrl, MAX_LOGO_DATA_URI_LEN);
+  const logoDarkUrl = cleanStr(value.logoDarkUrl, MAX_LOGO_DATA_URI_LEN);
+  const logoMarkUrl = cleanStr(value.logoMarkUrl, MAX_LOGO_DATA_URI_LEN);
+  const logoMarkLightUrl = cleanStr(value.logoMarkLightUrl, MAX_LOGO_DATA_URI_LEN);
+  const logoStackedUrl = cleanStr(value.logoStackedUrl, MAX_LOGO_DATA_URI_LEN);
+  const faviconUrl = cleanStr(value.faviconUrl, MAX_LOGO_DATA_URI_LEN);
+  const appleTouchIconUrl = cleanStr(value.appleTouchIconUrl, MAX_LOGO_DATA_URI_LEN);
   const ogImage = cleanStr(value.ogImage, 300);
   if (
-    !isSafeLinkUrl(logoUrl, true) ||
-    !isSafeLinkUrl(logoDarkUrl, true) ||
-    !isSafeLinkUrl(logoMarkUrl, true) ||
-    !isSafeLinkUrl(logoMarkLightUrl, true) ||
-    !isSafeLinkUrl(logoStackedUrl, true) ||
-    !isSafeLinkUrl(faviconUrl, true) ||
-    !isSafeLinkUrl(appleTouchIconUrl, true) ||
+    !isSafeLogoAsset(logoUrl) ||
+    !isSafeLogoAsset(logoDarkUrl) ||
+    !isSafeLogoAsset(logoMarkUrl) ||
+    !isSafeLogoAsset(logoMarkLightUrl) ||
+    !isSafeLogoAsset(logoStackedUrl) ||
+    !isSafeLogoAsset(faviconUrl) ||
+    !isSafeLogoAsset(appleTouchIconUrl) ||
     !isSafeLinkUrl(ogImage, true)
   ) {
-    return { ok: false, error: 'Đường dẫn ảnh logo/favicon/OG không hợp lệ.' };
+    return { ok: false, error: 'Đường dẫn ảnh logo/favicon/OG không hợp lệ (chỉ chấp nhận https://, /assets/ hoặc ảnh tải lên PNG/WebP/JPEG).' };
   }
   const colorFields = {
     primaryColor: cleanStr(value.primaryColor, 10),

@@ -1,6 +1,6 @@
-import { ANALYTICS_DEVICE_LABELS, ANALYTICS_SOURCE_LABELS, LEAD_STATUSES, apiFetch } from '../shared.js?v=20261225e';
-import { renderBreakdownBars, renderFunnelChart, renderTimeSeriesChart } from './charts.js?v=20261225h';
-import { $, ADMIN_ICONS, confirmActionButton, el, field, statusBadge, svgIcon, toast } from './dom.js?v=20261225h';
+import { ANALYTICS_DEVICE_LABELS, ANALYTICS_SOURCE_LABELS, LEAD_STATUSES, apiFetch, formatAnalyticsPathLabel } from '../shared.js?v=20261225k';
+import { renderBreakdownBars, renderFunnelChart, renderTimeSeriesChart } from './charts.js?v=20261225k';
+import { $, ADMIN_ICONS, confirmActionButton, el, field, statusBadge, svgIcon, toast } from './dom.js?v=20261225k';
 
 const PAGE_SIZE = 15;
 
@@ -162,7 +162,10 @@ export function renderOverview(state, can, switchTab) {
         { class: 'editor-card' },
         el('h2', { text: 'Trang được xem nhiều' }),
         renderBreakdownBars(
-          (ana?.topPages || []).slice(0, 6).map((p) => ({ key: p.path, count: p.views })),
+          (ana?.topPages || []).slice(0, 6).map((p) => ({
+            key: formatAnalyticsPathLabel(p.path, state.D),
+            count: p.views,
+          })),
           { emptyText: 'Chưa có dữ liệu lượt xem trang.' }
         )
       ),
@@ -351,21 +354,26 @@ export function renderAnalytics(state, can, refreshAnalytics) {
           el(
             'table',
             { class: 'data-table' },
-            el('thead', {}, el('tr', {}, el('th', { text: 'Đường dẫn (Path)' }), el('th', { text: 'Lượt xem' }), el('th', { text: 'Phiên' }), el('th', { text: 'Thoát' }), el('th', { text: 'Tỷ lệ thoát' }))),
+            el('thead', {}, el('tr', {}, el('th', { text: 'Trang' }), el('th', { text: 'Lượt xem' }), el('th', { text: 'Phiên' }), el('th', { text: 'Thoát' }), el('th', { text: 'Tỷ lệ thoát' }))),
             el(
               'tbody',
               {},
-              ...ana.topPages.map((p) =>
-                el(
+              ...ana.topPages.map((p) => {
+                const pageLabel = formatAnalyticsPathLabel(p.path, state.D);
+                return el(
                   'tr',
                   {},
-                  el('td', { style: 'font-family:var(--font-mono);font-size:0.84rem', text: p.path }),
+                  el(
+                    'td',
+                    {},
+                    el('div', { style: 'font-weight:600;color:var(--primary-dark)', text: pageLabel })
+                  ),
                   el('td', { class: 'tabular', text: String(p.views) }),
                   el('td', { class: 'tabular', text: String(p.sessions) }),
                   el('td', { class: 'tabular', text: String(p.exits) }),
                   el('td', { class: 'tabular', text: `${p.exitRate}%` })
-                )
-              )
+                );
+              })
             )
           )
         )

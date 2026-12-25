@@ -1,4 +1,4 @@
-import { apiFetch, sanitizeAnalyticsPath } from '../shared.js?v=20261225e';
+import { apiFetch, sanitizeAnalyticsPath } from '../shared.js?v=20261225k';
 
 const SESSION_KEY = 'ms_analytics_sid';
 const LANDING_KEY = 'ms_analytics_landed';

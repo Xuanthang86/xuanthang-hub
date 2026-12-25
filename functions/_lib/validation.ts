@@ -54,9 +54,16 @@ export const USER_ROLES = [
 
 export type UserRole = (typeof USER_ROLES)[number];
 
+export const ROLE_RANKS: Record<UserRole, number> = {
+  super_admin: 3,
+  admin: 2,
+  content_manager: 1,
+  sales: 1,
+};
+
 export const ROLE_PERMISSIONS: Record<UserRole, readonly string[]> = {
   super_admin: ['dashboard', 'analytics', 'content', 'media', 'leads', 'leads_delete', 'users', 'audit', 'backup', 'restore'],
-  admin: ['dashboard', 'analytics', 'content', 'media', 'leads', 'leads_delete', 'audit', 'backup'],
+  admin: ['dashboard', 'analytics', 'content', 'media', 'leads', 'leads_delete', 'users', 'audit', 'backup'],
   content_manager: ['dashboard', 'analytics', 'content', 'media'],
   sales: ['dashboard', 'analytics', 'leads'],
 };
@@ -214,6 +221,18 @@ export function isSafeLinkUrl(raw: unknown, allowRelativeAsset = false): boolean
   } catch {
     return false;
   }
+}
+
+export const MAX_LOGO_DATA_URI_LEN = 220000;
+const SAFE_RASTER_DATA_URI_RE = /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/;
+
+export function isSafeLogoAsset(raw: unknown): boolean {
+  const s = String(raw ?? '').trim();
+  if (!s) return true;
+  if (s.startsWith('data:')) {
+    return s.length <= MAX_LOGO_DATA_URI_LEN && SAFE_RASTER_DATA_URI_RE.test(s);
+  }
+  return s.length <= 300 && isSafeLinkUrl(s, true);
 }
 
 export function isValidHexColor(raw: unknown): boolean {
@@ -483,11 +502,13 @@ export function validateContentPayload(
           }
         }
       }
-      let pricingOut: { basePrice: number; discountPercent: number; items: Array<{ name: string; price: number; included: boolean }> } | undefined;
+      let pricingOut: { basePrice: number; discountPercent: number; vatPercent: number; items: Array<{ name: string; price: number; included: boolean }> } | undefined;
       if (x.pricing && typeof x.pricing === 'object' && !Array.isArray(x.pricing)) {
         const rp = x.pricing as Record<string, unknown>;
         const basePrice = Math.max(0, Math.round(Number(rp.basePrice) || 0));
         const discountPercent = Math.min(90, Math.max(0, Math.round((Number(rp.discountPercent) || 0) * 10) / 10));
+        const vatRaw = rp.vatPercent !== undefined ? Number(rp.vatPercent) : 8;
+        const vatPercent = Math.min(30, Math.max(0, Math.round((Number.isFinite(vatRaw) ? vatRaw : 0) * 10) / 10));
         const itemsOut = Array.isArray(rp.items)
           ? rp.items
               .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === 'object' && cleanStr((it as Record<string, unknown>).name, 140)))
@@ -498,7 +519,7 @@ export function validateContentPayload(
                 included: it.included !== false,
               }))
           : [];
-        pricingOut = { basePrice, discountPercent, items: itemsOut };
+        pricingOut = { basePrice, discountPercent, vatPercent, items: itemsOut };
       }
       out.push({
         id: cleanSlug(x.id, 60) || `goi-${out.length + 1}`,
@@ -651,25 +672,25 @@ export function validateContentPayload(
   if (domain && !isSafeLinkUrl(domain)) return { ok: false, error: 'Domain phải bắt đầu bằng https://' };
   const facebook = cleanStr(s.facebook, 300);
   if (facebook && !isSafeLinkUrl(facebook)) return { ok: false, error: 'Link Facebook phải bắt đầu bằng https://' };
-  const logoUrl = cleanStr(s.logoUrl, 300);
-  const logoDarkUrl = cleanStr(s.logoDarkUrl, 300);
-  const logoMarkUrl = cleanStr(s.logoMarkUrl, 300);
-  const logoMarkLightUrl = cleanStr(s.logoMarkLightUrl, 300);
-  const logoStackedUrl = cleanStr(s.logoStackedUrl, 300);
-  const faviconUrl = cleanStr(s.faviconUrl, 300);
-  const appleTouchIconUrl = cleanStr(s.appleTouchIconUrl, 300);
+  const logoUrl = cleanStr(s.logoUrl, MAX_LOGO_DATA_URI_LEN);
+  const logoDarkUrl = cleanStr(s.logoDarkUrl, MAX_LOGO_DATA_URI_LEN);
+  const logoMarkUrl = cleanStr(s.logoMarkUrl, MAX_LOGO_DATA_URI_LEN);
+  const logoMarkLightUrl = cleanStr(s.logoMarkLightUrl, MAX_LOGO_DATA_URI_LEN);
+  const logoStackedUrl = cleanStr(s.logoStackedUrl, MAX_LOGO_DATA_URI_LEN);
+  const faviconUrl = cleanStr(s.faviconUrl, MAX_LOGO_DATA_URI_LEN);
+  const appleTouchIconUrl = cleanStr(s.appleTouchIconUrl, MAX_LOGO_DATA_URI_LEN);
   const ogImage = cleanStr(s.ogImage, 300);
   if (
-    !isSafeLinkUrl(logoUrl, true) ||
-    !isSafeLinkUrl(logoDarkUrl, true) ||
-    !isSafeLinkUrl(logoMarkUrl, true) ||
-    !isSafeLinkUrl(logoMarkLightUrl, true) ||
-    !isSafeLinkUrl(logoStackedUrl, true) ||
-    !isSafeLinkUrl(faviconUrl, true) ||
-    !isSafeLinkUrl(appleTouchIconUrl, true) ||
+    !isSafeLogoAsset(logoUrl) ||
+    !isSafeLogoAsset(logoDarkUrl) ||
+    !isSafeLogoAsset(logoMarkUrl) ||
+    !isSafeLogoAsset(logoMarkLightUrl) ||
+    !isSafeLogoAsset(logoStackedUrl) ||
+    !isSafeLogoAsset(faviconUrl) ||
+    !isSafeLogoAsset(appleTouchIconUrl) ||
     !isSafeLinkUrl(ogImage, true)
   ) {
-    return { ok: false, error: 'Đường dẫn ảnh logo/favicon/OG không hợp lệ.' };
+    return { ok: false, error: 'Đường dẫn ảnh logo/favicon/OG không hợp lệ (chỉ chấp nhận https://, /assets/ hoặc ảnh tải lên PNG/WebP/JPEG).' };
   }
   const colorFields = {
     primaryColor: cleanStr(s.primaryColor, 10),

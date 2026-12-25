@@ -1,4 +1,4 @@
-import { el } from './dom.js?v=20261225h';
+import { el } from './dom.js?v=20261225k';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -113,21 +113,36 @@ export function renderTimeSeriesChart(daily) {
   drawSeries('sessions', '#12A6C7', 2);
   drawSeries('leads', '#F28C45', 2);
 
-  // X-axis date ticks (max ~8 ticks)
-  const stride = Math.max(1, Math.ceil(daily.length / 8));
-  daily.forEach((d, i) => {
-    if (i === 0 || i === daily.length - 1 || i % stride === 0) {
-      const lbl = svgEl('text', {
-        x: xAt(i),
-        y: H - 10,
-        'text-anchor': 'middle',
-        fill: '#637789',
-        'font-size': 11,
-        'font-family': 'inherit',
-      });
-      lbl.textContent = shortDate(d.day);
-      svg.append(lbl);
+  // X-axis date ticks with guaranteed spacing so labels never overlap
+  const minGap = 56;
+  const tickIndices = [];
+  const lastIdx = daily.length - 1;
+  const lastX = xAt(lastIdx);
+  let prevX = -Infinity;
+  for (let i = 0; i <= lastIdx; i += 1) {
+    const x = xAt(i);
+    if (i === 0) {
+      tickIndices.push(0);
+      prevX = x;
+    } else if (i === lastIdx) {
+      if (lastX - prevX >= 36 || tickIndices.length === 1) tickIndices.push(lastIdx);
+    } else if (x - prevX >= minGap && lastX - x >= minGap) {
+      tickIndices.push(i);
+      prevX = x;
     }
+  }
+  tickIndices.forEach((i) => {
+    const anchor = daily.length === 1 ? 'middle' : i === 0 ? 'start' : i === lastIdx ? 'end' : 'middle';
+    const lbl = svgEl('text', {
+      x: xAt(i),
+      y: H - 10,
+      'text-anchor': anchor,
+      fill: '#637789',
+      'font-size': 11,
+      'font-family': 'inherit',
+    });
+    lbl.textContent = shortDate(daily[i].day);
+    svg.append(lbl);
   });
 
   // Interactive hover cursor & tooltip
