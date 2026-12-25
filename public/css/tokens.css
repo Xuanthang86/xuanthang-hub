@@ -1,40 +1,40 @@
-/* MẠCH SỐ — Design Tokens (Fresh Tech Blue System) */
+/* MẠCH SỐ - Design Tokens (Fresh Tech Blue System) */
 :root {
-  /* Core Brand Palette — Fresh Tech Blue */
-  --primary: #168beb;
-  --primary-hover: #0875ce;
-  --cyan: #12a6c7;
-  --sky: #65c5f5;
-  --primary-dark: #123f61;
-  --primary-dark-soft: #1a527a;
-  --light-blue: #e7f4fc;
-  --light-blue-hover: #d4ebfa;
-  --pale-cyan: #e7f8f8;
+  /* Core Brand Palette - Fresh Tech Blue */
+  --primary: #087fe5;
+  --primary-hover: #0668bd;
+  --cyan: #00a6c7;
+  --sky: #62c8f4;
+  --primary-dark: #103653;
+  --primary-dark-soft: #174d70;
+  --light-blue: #e5f3ff;
+  --light-blue-hover: #cfe9ff;
+  --pale-cyan: #e1f8fb;
   --pale-cyan-border: #bfe6ea;
 
   /* Configurable Header & Footer Brand Surfaces (WCAG AA tuned for white text) */
-  --header-start: #17618f;
-  --header-end: #287889;
-  --footer-start: #183f5b;
-  --footer-end: #285b6d;
-  --footer-ink: #edf4f8;
-  --footer-muted: #c7d8e3;
-  --footer-link: #e2edf3;
-  --footer-accent: #c2deeb;
+  --header-start: #075a9c;
+  --header-end: #087fae;
+  --footer-start: #0b2d4d;
+  --footer-end: #075b70;
+  --footer-ink: #f5faff;
+  --footer-muted: #d1e3f1;
+  --footer-link: #f0f7ff;
+  --footer-accent: #80dcf2;
 
   /* Neutrals */
-  --bg: #f3f8fc;
+  --bg: #f3f8fe;
   --surface: #ffffff;
-  --surface-muted: #eaf2f8;
-  --ink: #263746;
-  --ink-muted: #4f6477;
-  --ink-secondary: #637789;
+  --surface-muted: #e9f2fa;
+  --ink: #1d3447;
+  --ink-muted: #425d73;
+  --ink-secondary: #526c80;
   --border: #dce7f0;
   --border-strong: #b9cede;
 
   /* Semantic & Accent */
-  --accent: #f28c45;
-  --accent-hover: #de752e;
+  --accent: #f18a38;
+  --accent-hover: #d96e1f;
   --accent-soft: #fff4ec;
   --success: #168653;
   --success-bg: #eaf7f1;

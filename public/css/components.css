@@ -1,6 +1,6 @@
-/* MẠCH SỐ — Reusable UI Components */
+/* MẠCH SỐ - Reusable UI Components */
 
-/* Buttons — Primary Blue Default (Orange reserved only for targeted accents) */
+/* Buttons - Primary Blue Default (Orange reserved only for targeted accents) */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -148,7 +148,7 @@
   text-decoration: underline;
 }
 
-/* Badges — semantic status & categories */
+/* Badges - semantic status & categories */
 .badge {
   display: inline-flex;
   align-items: center;
@@ -532,7 +532,7 @@ textarea:focus {
   text-decoration: underline;
 }
 
-/* Accessible FAQ Accordion — open editorial hairline style */
+/* Accessible FAQ Accordion - open editorial hairline style */
 .faq-list {
   display: grid;
   gap: 0;
@@ -731,7 +731,7 @@ textarea:focus {
   margin: 0;
 }
 
-/* Service Catalog Accordion — clean hairline editorial rows */
+/* Service Catalog Accordion - clean hairline editorial rows */
 .service-accordion {
   background: transparent;
   border: 0;

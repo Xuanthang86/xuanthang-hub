@@ -129,7 +129,7 @@ function render() {
       viewTitle = p.title;
       html = projectDetailView(D, p);
       updateSeo(s, {
-        title: `${p.title} – Dự án tham khảo | ${brandName}`,
+        title: `${p.title} - Dự án tham khảo | ${brandName}`,
         description: p.desc,
         image: p.img,
         path: `/p/${p.id}`,
@@ -267,7 +267,7 @@ function render() {
     updateSeo(s, { path: '/' });
   } else {
     html = notFoundView();
-    updateSeo(s, { title: `404 – Không tìm thấy trang | ${brandName}`, path: pathname });
+    updateSeo(s, { title: `404 - Không tìm thấy trang | ${brandName}`, path: pathname });
   }
 
   appEl.innerHTML = html;
@@ -439,15 +439,12 @@ async function init() {
     applyBrandTheme(D.settings);
     const s = D.settings || {};
     const brandName = s.name || DEFAULT_BRAND.name;
-    const brandNameEl = $('#brand-name');
-    const brandSubEl = $('#brand-sub');
-    const brandMarkImg = $('#brand-mark-img');
+    const brandLogoImg = $('#brand-logo-img');
     const brandEl = $('#brand');
-    if (brandNameEl) brandNameEl.textContent = brandName;
-    if (brandSubEl) brandSubEl.textContent = s.englishDesc || DEFAULT_BRAND.englishDesc;
-    const headerMark = safeHref(s.logoMarkLightUrl || DEFAULT_BRAND.logoMarkLightUrl, true);
-    if (brandMarkImg && headerMark) {
-      brandMarkImg.setAttribute('src', headerMark);
+    const headerLogo = safeHref(s.logoDarkUrl || DEFAULT_BRAND.logoDarkUrl, true);
+    if (brandLogoImg && headerLogo) {
+      brandLogoImg.setAttribute('src', headerLogo);
+      brandLogoImg.setAttribute('alt', `${brandName} - ${s.englishDesc || DEFAULT_BRAND.englishDesc}`);
     }
     if (brandEl) brandEl.setAttribute('aria-label', `${brandName} - Trang chủ`);
     $('#foot').innerHTML = renderFooterHtml(D);

@@ -479,7 +479,7 @@ export function homeView(D) {
   return `<section class="hero">
       <div class="hero-copy">
         <div class="hero-kicker">${esc(h.heroKicker || 'Dịch vụ xây dựng website & giải pháp số')}</div>
-        <h1>${esc(h.heroTitle || 'Xây dựng website chuyên nghiệp – Giải pháp số cho kinh doanh hiện đại')}</h1>
+        <h1>${esc(h.heroTitle || 'Xây dựng website chuyên nghiệp - Giải pháp số cho kinh doanh hiện đại')}</h1>
         <p class="hero-lead content-copy">${esc(h.heroLead || s.seoDescription || '')}</p>
         <div class="hero-actions">
           <a class="btn btn-primary btn-lg" href="/services">${esc(h.heroPrimaryCta || 'Khám phá dịch vụ')} ${icons.arrowRight(16)}</a>
@@ -841,7 +841,7 @@ export function aboutView(D) {
   return `<div class="page-intro">
       <span class="section-kicker">Về chúng tôi</span>
       <h1>Giới thiệu ${esc(brand)}</h1>
-      <p class="muted content-copy">${esc(s.tagline || DEFAULT_BRAND.tagline)}${s.taglineEn ? ` — ${esc(s.taglineEn)}` : ''}</p>
+      <p class="muted content-copy">${esc(s.tagline || DEFAULT_BRAND.tagline)}${s.taglineEn ? ` - ${esc(s.taglineEn)}` : ''}</p>
     </div>
     <div class="about-grid">
       <div class="legal-item">
@@ -896,8 +896,8 @@ export function contactView(D, target) {
   const budgets = [
     { value: '', label: 'Chưa xác định' },
     { value: 'Dưới 5 triệu', label: 'Dưới 5 triệu' },
-    { value: '5 – 15 triệu', label: '5 – 15 triệu' },
-    { value: '15 – 30 triệu', label: '15 – 30 triệu' },
+    { value: '5 - 15 triệu', label: '5 - 15 triệu' },
+    { value: '15 - 30 triệu', label: '15 - 30 triệu' },
     { value: 'Trên 30 triệu', label: 'Trên 30 triệu' },
   ];
 
@@ -981,7 +981,7 @@ export function contactView(D, target) {
               <option value="Trao đổi thêm">Trao đổi thêm</option>
               <option value="Trong 2 tuần">Trong 2 tuần</option>
               <option value="Trong 1 tháng">Trong 1 tháng</option>
-              <option value="Trong 1–3 tháng">Trong 1–3 tháng</option>
+              <option value="Trong 1-3 tháng">Trong 1-3 tháng</option>
             </select>
           </div>
           <div class="field">
@@ -1025,7 +1025,7 @@ export function legalView(D) {
 export function renderFooterHtml(D) {
   const s = D.settings || {};
   const brand = s.name || DEFAULT_BRAND.name;
-  const markUrl = safeHref(s.logoMarkLightUrl || DEFAULT_BRAND.logoMarkLightUrl, true);
+  const footerLogoUrl = safeHref(s.logoDarkUrl || DEFAULT_BRAND.logoDarkUrl, true);
   const year = new Date().getFullYear();
   const zaloHref = s.zalo ? safeHref(`https://zalo.me/${String(s.zalo).replace(/\D/g, '')}`) : '';
   const fbHref = safeHref(s.facebook);
@@ -1036,8 +1036,7 @@ export function renderFooterHtml(D) {
     <div class="footer-grid">
       <div class="footer-col">
         <a class="footer-brand" href="/">
-          ${markUrl ? `<img class="brand-mark-img" src="${esc(markUrl)}" alt="" width="34" height="34">` : `<span class="brand-mark" aria-hidden="true">${esc(s.shortName || DEFAULT_BRAND.shortName)}</span>`}
-          <span>${esc(brand)}</span>
+          ${footerLogoUrl ? `<img class="footer-logo-img" src="${esc(footerLogoUrl)}" alt="${esc(brand)} - ${esc(s.englishDesc || DEFAULT_BRAND.englishDesc)}" width="248" height="56">` : `<span class="brand-mark" aria-hidden="true">${esc(s.shortName || DEFAULT_BRAND.shortName)}</span><span>${esc(brand)}</span>`}
         </a>
         <p class="footer-desc content-copy">${esc(s.footerNote || 'Chúng tôi xây dựng website và giải pháp số phù hợp với nhu cầu thực tế, giúp khách hàng phát triển kinh doanh và từng bước chuyển đổi số.')}</p>
         <span class="footer-tagline">${esc(s.tagline || DEFAULT_BRAND.tagline)}</span>
@@ -1061,7 +1060,7 @@ export function renderFooterHtml(D) {
         <ul class="footer-list">
           ${products
             .map((p) => {
-              const shortName = String(p.title || '').split('–')[0].trim();
+              const shortName = String(p.title || '').split(' - ')[0].trim();
               return `<li><a href="${esc(safeHref(p.demo))}" target="_blank" rel="noopener noreferrer">${esc(shortName)} ${icons.external(13)}</a></li>`;
             })
             .join('')}
